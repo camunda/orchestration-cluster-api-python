@@ -1,0 +1,269 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Mapping, TypedDict, Literal
+<<<<<<< HEAD
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+=======
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+
+>>>>>>> 45b5a878 (fix(config): stop configuration errors echoing credentials (#431))
+CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC"]
+CamundaSdkLogLevel = Literal[
+    "silent",
+    "error",
+    "warn",
+    "info",
+    "debug",
+    "trace",
+    "silly",
+]
+CamundaBackpressureProfile = Literal["BALANCED", "LEGACY"]
+<<<<<<< HEAD
+class CamundaSdkConfigPartial(TypedDict):
+=======
+SECRET_CONFIG_KEYS: frozenset[str] = frozenset(
+    {
+        "CAMUNDA_CLIENT_SECRET",
+        "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
+        "CAMUNDA_BASIC_AUTH_PASSWORD",
+        "CAMUNDA_MTLS_KEY",
+        "CAMUNDA_MTLS_KEY_PASSPHRASE",
+    }
+)
+REDACTED = "***redacted***"
+
+def _render_config_value(key: str, value: object) -> str: ...
+def _redact_secret_values(values: Mapping[str, object]) -> dict[str, object]: ...
+def _configuration_error_without_secrets(
+    merged: Mapping[str, object], original: ValidationError
+) -> Exception: ...
+def _error_signatures(
+    error: ValidationError,
+) -> list[tuple[tuple[str | int, ...], str, str]]: ...
+
+class CamundaSdkConfigPartial(TypedDict, total=False):
+>>>>>>> 45b5a878 (fix(config): stop configuration errors echoing credentials (#431))
+    ZEEBE_REST_ADDRESS: str
+    CAMUNDA_REST_ADDRESS: str
+    CAMUNDA_TOKEN_AUDIENCE: str
+    CAMUNDA_OAUTH_URL: str
+    CAMUNDA_AUTH_STRATEGY: CamundaAuthStrategy
+    CAMUNDA_BASIC_AUTH_USERNAME: str
+    CAMUNDA_BASIC_AUTH_PASSWORD: str
+    CAMUNDA_CLIENT_ID: str
+    CAMUNDA_CLIENT_SECRET: str
+    CAMUNDA_CLIENT_AUTH_CLIENTID: str
+    CAMUNDA_CLIENT_AUTH_CLIENTSECRET: str
+    CAMUNDA_SDK_LOG_LEVEL: CamundaSdkLogLevel
+    CAMUNDA_TOKEN_CACHE_DIR: str
+    CAMUNDA_TOKEN_DISK_CACHE_DISABLE: str
+    CAMUNDA_SDK_BACKPRESSURE_PROFILE: str
+    CAMUNDA_TENANT_ID: str
+    CAMUNDA_WORKER_TIMEOUT: str
+    CAMUNDA_WORKER_MAX_CONCURRENT_JOBS: str
+    CAMUNDA_WORKER_REQUEST_TIMEOUT: str
+    CAMUNDA_WORKER_NAME: str
+    CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS: str
+    CAMUNDA_USER_AGENT: str
+    CAMUNDA_LOAD_ENVFILE: str
+    CAMUNDA_MTLS_CERT_PATH: str
+    CAMUNDA_MTLS_KEY_PATH: str
+    CAMUNDA_MTLS_CA_PATH: str
+    CAMUNDA_MTLS_CERT: str
+    CAMUNDA_MTLS_KEY: str
+    CAMUNDA_MTLS_CA: str
+    CAMUNDA_MTLS_KEY_PASSPHRASE: str
+CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
+    "ZEEBE_REST_ADDRESS",
+    "CAMUNDA_REST_ADDRESS",
+    "CAMUNDA_TOKEN_AUDIENCE",
+    "CAMUNDA_OAUTH_URL",
+    "CAMUNDA_AUTH_STRATEGY",
+    "CAMUNDA_BASIC_AUTH_USERNAME",
+    "CAMUNDA_BASIC_AUTH_PASSWORD",
+    "CAMUNDA_CLIENT_ID",
+    "CAMUNDA_CLIENT_SECRET",
+    "CAMUNDA_CLIENT_AUTH_CLIENTID",
+    "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
+    "CAMUNDA_SDK_LOG_LEVEL",
+    # Optional OAuth disk cache / tarpit persistence
+    "CAMUNDA_TOKEN_CACHE_DIR",
+    "CAMUNDA_TOKEN_DISK_CACHE_DISABLE",
+    # Backpressure
+    "CAMUNDA_SDK_BACKPRESSURE_PROFILE",
+    # Tenant
+    "CAMUNDA_TENANT_ID",
+    # Worker defaults
+    "CAMUNDA_WORKER_TIMEOUT",
+    "CAMUNDA_WORKER_MAX_CONCURRENT_JOBS",
+    "CAMUNDA_WORKER_REQUEST_TIMEOUT",
+    "CAMUNDA_WORKER_NAME",
+    "CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS",
+    # Application user agent
+    "CAMUNDA_USER_AGENT",
+    # mTLS
+    "CAMUNDA_MTLS_CERT_PATH",
+    "CAMUNDA_MTLS_KEY_PATH",
+    "CAMUNDA_MTLS_CA_PATH",
+    "CAMUNDA_MTLS_CERT",
+    "CAMUNDA_MTLS_KEY",
+    "CAMUNDA_MTLS_CA",
+    "CAMUNDA_MTLS_KEY_PASSPHRASE",
+)
+def _dotenv_values_for(load_envfile: Any) -> dict[str, str]: ...
+def read_environment(environ: Mapping[str, str] | None = None) -> CamundaSdkConfigPartial: ...
+class CamundaSdkConfiguration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ZEEBE_REST_ADDRESS: str = Field(
+            default="http://localhost:8080/v2",
+            description="REST API base URL (alias for CAMUNDA_REST_ADDRESS).",
+        )
+    CAMUNDA_REST_ADDRESS: str = Field(
+            default="http://localhost:8080/v2",
+            description="REST API base URL. `/v2` is appended automatically if missing.",
+        )
+    CAMUNDA_TOKEN_AUDIENCE: str = Field(
+            default="zeebe.camunda.io",
+            description="OAuth token audience.",
+        )
+    CAMUNDA_OAUTH_URL: str = Field(
+            default="https://login.cloud.camunda.io/oauth/token",
+            description="OAuth token endpoint URL.",
+        )
+    CAMUNDA_CLIENT_ID: str | None = Field(
+            default=None,
+            description="OAuth client ID.",
+        )
+    CAMUNDA_CLIENT_SECRET: str | None = Field(
+            default=None,
+            description="OAuth client secret.",
+        )
+    CAMUNDA_CLIENT_AUTH_CLIENTID: str | None = Field(
+            default=None,
+            description="Alias for CAMUNDA_CLIENT_ID.",
+        )
+    CAMUNDA_CLIENT_AUTH_CLIENTSECRET: str | None = Field(
+            default=None,
+            description="Alias for CAMUNDA_CLIENT_SECRET.",
+        )
+    CAMUNDA_AUTH_STRATEGY: CamundaAuthStrategy = Field(
+            default="NONE",
+            description="Authentication strategy: NONE, OAUTH, or BASIC. Auto-inferred from credentials if omitted.",
+        )
+    CAMUNDA_BASIC_AUTH_USERNAME: str | None = Field(
+            default=None,
+            description="Basic auth username. Required when CAMUNDA_AUTH_STRATEGY=BASIC.",
+        )
+    CAMUNDA_BASIC_AUTH_PASSWORD: str | None = Field(
+            default=None,
+            description="Basic auth password. Required when CAMUNDA_AUTH_STRATEGY=BASIC.",
+        )
+    CAMUNDA_SDK_LOG_LEVEL: CamundaSdkLogLevel = Field(
+            default="error",
+            description="SDK log level: silent, error, warn, info, debug, trace, or silly.",
+        )
+    CAMUNDA_TOKEN_CACHE_DIR: str | None = Field(
+            default=None,
+            description="Directory for OAuth token disk cache. Disabled if unset.",
+        )
+    CAMUNDA_TOKEN_DISK_CACHE_DISABLE: bool = Field(
+            default=False,
+            description="Disable OAuth token disk caching.",
+        )
+    CAMUNDA_SDK_BACKPRESSURE_PROFILE: CamundaBackpressureProfile = Field(
+            default="BALANCED",
+            description="Backpressure profile: BALANCED (adaptive gating, default) or LEGACY (observe-only, no gating).",
+        )
+    CAMUNDA_TENANT_ID: str | None = Field(
+            default=None,
+            description="Default tenant ID applied to all operations that accept a tenant_id parameter.",
+        )
+    CAMUNDA_WORKER_TIMEOUT: int | None = Field(
+            default=None,
+            description="Default job timeout in milliseconds for all workers.",
+        )
+    CAMUNDA_WORKER_MAX_CONCURRENT_JOBS: int | None = Field(
+            default=None,
+            description="Default maximum concurrent jobs per worker.",
+        )
+    CAMUNDA_WORKER_REQUEST_TIMEOUT: int | None = Field(
+            default=None,
+            description="Default long-poll request timeout in milliseconds for all workers.",
+        )
+    CAMUNDA_WORKER_NAME: str | None = Field(
+            default=None,
+            description="Default worker name for all workers.",
+        )
+    CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS: float | None = Field(
+            default=None,
+            description="Default maximum startup jitter in seconds for all workers.",
+        )
+    CAMUNDA_USER_AGENT: str | None = Field(
+            default=None,
+            description=(
+                "Application user agent appended to the SDK ``User-Agent`` header. "
+                "Every request leads with ``camunda-orchestration-sdk-python/<version>``; "
+                "this value is appended after it, never replacing it."
+            ),
+        )
+    CAMUNDA_MTLS_CERT_PATH: str | None = Field(
+            default=None,
+            description="Path to client certificate (PEM) for mTLS.",
+        )
+    CAMUNDA_MTLS_KEY_PATH: str | None = Field(
+            default=None,
+            description="Path to client private key (PEM) for mTLS.",
+        )
+    CAMUNDA_MTLS_CA_PATH: str | None = Field(
+            default=None,
+            description="Path to CA certificate bundle (PEM) for mTLS. Optional.",
+        )
+    CAMUNDA_MTLS_CERT: str | None = Field(
+            default=None,
+            description="Inline PEM client certificate. Overrides CAMUNDA_MTLS_CERT_PATH.",
+        )
+    CAMUNDA_MTLS_KEY: str | None = Field(
+            default=None,
+            description="Inline PEM client private key. Overrides CAMUNDA_MTLS_KEY_PATH.",
+        )
+    CAMUNDA_MTLS_CA: str | None = Field(
+            default=None,
+            description="Inline PEM CA bundle. Overrides CAMUNDA_MTLS_CA_PATH.",
+        )
+    CAMUNDA_MTLS_KEY_PASSPHRASE: str | None = Field(
+            default=None,
+            description="Passphrase for encrypted private key.",
+        )
+    @staticmethod
+    def _normalize_rest_address(value: str) -> str: ...
+    @model_validator(mode="after")
+    def _validate_required_when(self) -> "CamundaSdkConfiguration": ...
+@dataclass(frozen=True)
+class ResolvedCamundaSdkConfiguration:
+    effective: CamundaSdkConfiguration
+    environment: CamundaSdkConfigPartial
+    explicit: CamundaSdkConfigPartial | None
+class ConfigurationResolver:
+    _ALIAS_PAIRS: tuple[tuple[str, str, str | None], ...] = (
+            ("ZEEBE_REST_ADDRESS", "CAMUNDA_REST_ADDRESS", "http://localhost:8080/v2"),
+            ("CAMUNDA_CLIENT_ID", "CAMUNDA_CLIENT_AUTH_CLIENTID", None),
+            ("CAMUNDA_CLIENT_SECRET", "CAMUNDA_CLIENT_AUTH_CLIENTSECRET", None),
+        )
+    def __init__(self, environment: CamundaSdkConfigPartial | Mapping[str, Any], explicit_configuration: CamundaSdkConfigPartial
+        | Mapping[str, Any]
+        | None = None) -> None: ...
+    def resolve(self) -> ResolvedCamundaSdkConfiguration: ...
+    @staticmethod
+    def _filter_partial_config(values: Mapping[str, Any]) -> CamundaSdkConfigPartial: ...
+    @classmethod
+    def _apply_alias_resolution(cls, merged: dict[str, Any], environment: Mapping[str, Any], explicit: Mapping[str, Any] | None) -> dict[str, Any]: ...
+    @staticmethod
+    def _resolve_alias_value(*, left: str, right: str, environment: Mapping[str, Any], explicit: Mapping[str, Any], default: str | None) -> Any: ...
