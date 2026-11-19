@@ -1,0 +1,14 @@
+from enum import Enum
+class IncidentSearchQuerySortRequestField(str, Enum):
+    CREATIONTIME = "creationTime"
+    ELEMENTID = "elementId"
+    ELEMENTINSTANCEKEY = "elementInstanceKey"
+    ERRORTYPE = "errorType"
+    INCIDENTKEY = "incidentKey"
+    JOBKEY = "jobKey"
+    PROCESSDEFINITIONID = "processDefinitionId"
+    PROCESSDEFINITIONKEY = "processDefinitionKey"
+    PROCESSINSTANCEKEY = "processInstanceKey"
+    STATE = "state"
+    TENANTID = "tenantId"
+    def __str__(self) -> str: ...

@@ -1,0 +1,427 @@
+name: Publish
+
+on:
+  push:
+    branches:
+      - main
+      - 'stable/**'
+  workflow_dispatch:
+    inputs:
+      spec_ref:
+        description: "Git ref/branch/tag/SHA in camunda/camunda.git to fetch the OpenAPI spec from (temporary override)."
+        required: false
+        default: ""
+      api_break_approved:
+        description: >-
+          Release even though the public API breaks compatibility with the last release on
+          this stable branch (for breaks with no PR to label, e.g. from upstream spec drift).
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # The generator needs Python >= 3.11, but the SDK supports 3.10: generate once here, on
+  # the pinned interpreter, and test that output on every matrix leg (#384).
+  build-sdk:
+    runs-on: ubuntu-latest
+    env:
+      # Default is stable/8.9 for this branch (pinned to Camunda 8.9 spec).
+      # Temporary override options:
+      # - Repo variable: SPEC_REF_OVERRIDE
+      # - Manual run: workflow_dispatch input spec_ref
+      SPEC_REF: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.9' }}
+      SPEC_REF_OVERRIDE_ACK: ${{ vars.SPEC_REF_OVERRIDE_ACK || '' }}
+      SPEC_REF_OVERRIDE_EXPIRES: ${{ vars.SPEC_REF_OVERRIDE_EXPIRES || '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Guard spec ref override
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "SPEC_REF=${SPEC_REF}"
+
+          # stable/8.9 is the expected default for this branch — only guard
+          # if SPEC_REF_OVERRIDE or the workflow_dispatch spec_ref input
+          # moves it to something else.
+          if [[ "${SPEC_REF}" != "stable/8.9" ]]; then
+            if [[ "${SPEC_REF_OVERRIDE_ACK}" != "true" ]]; then
+              echo "::error::SPEC_REF is overridden but SPEC_REF_OVERRIDE_ACK is not 'true'. Set the repo variable to acknowledge this is temporary."
+              exit 1
+            fi
+            if [[ -z "${SPEC_REF_OVERRIDE_EXPIRES}" ]]; then
+              echo "::error::SPEC_REF is overridden but SPEC_REF_OVERRIDE_EXPIRES is not set (expected YYYY-MM-DD)."
+              exit 1
+            fi
+            today="$(date -u +%F)"
+            if [[ "${today}" > "${SPEC_REF_OVERRIDE_EXPIRES}" ]]; then
+              echo "::error::SPEC_REF override expired on ${SPEC_REF_OVERRIDE_EXPIRES}. Remove SPEC_REF_OVERRIDE (or extend expiry) now that upstream main should be fixed."
+              exit 1
+            fi
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      # No UV_PYTHON here: uv uses .python-version, which must stay >= 3.11 for the generator.
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      # TODO: Restore binary download when camunda-schema-bundler repo is public.
+      # - name: Download camunda-schema-bundler
+      #   env:
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   run: |
+      #     gh release download --repo camunda/camunda-schema-bundler --pattern 'camunda-schema-bundler-linux-x64' --dir /tmp/bundler
+      #     chmod +x /tmp/bundler/camunda-schema-bundler-linux-x64
+      #     echo "BUNDLER_BIN=/tmp/bundler/camunda-schema-bundler-linux-x64" >> "$GITHUB_ENV"
+
+      - name: Set up Node.js (for npx camunda-schema-bundler)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Generate SDK
+        run: make generate SPEC_REF="${SPEC_REF}"
+
+      # Ship the whole generation footprint (SDK, bundled spec, other regenerated files) so
+      # later jobs test and publish exactly this output.
+      - name: Pack generation output
+        run: bash scripts/generation-artifact.sh pack generation-output.tgz
+
+      - name: Upload generation output
+        uses: actions/upload-artifact@v7
+        with:
+          name: generation-output
+          path: generation-output.tgz
+          if-no-files-found: error
+
+  test:
+    needs: build-sdk
+    runs-on: ubuntu-latest
+    env:
+      # Make every uv command in this leg use the matrix interpreter. Without this, uv
+      # follows .python-version (3.11) and every leg silently tests on 3.11 (#384).
+      UV_PYTHON: ${{ matrix.python-version }}
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev --group itest
+
+      # Guard against #384 regressing: fail if this leg is not running the interpreter it
+      # is named after.
+      - name: Verify interpreter matches matrix
+        env:
+          EXPECTED: ${{ matrix.python-version }}
+        run: |
+          uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; print('Python', sys.version); sys.exit(0 if v == os.environ['EXPECTED'] else 'leg runs Python %s, expected %s' % (v, os.environ['EXPECTED']))"
+
+      - name: Download generation output
+        uses: actions/download-artifact@v8
+        with:
+          name: generation-output
+          path: ${{ runner.temp }}/generation-output
+
+      # Replaces generated/ and external-spec/ (so stale files cannot linger) and overlays
+      # the other regenerated files, e.g. the bundled spec the coverage checks read.
+      - name: Restore generation output
+        run: bash scripts/generation-artifact.sh restore "${{ runner.temp }}/generation-output/generation-output.tgz"
+
+      - name: Run unit tests (acceptance)
+        run: make test
+
+      - name: Start Docker Compose
+        run: docker compose -f docker/docker-compose.yaml up -d --wait
+
+      - name: Run integration tests
+        run: make itest-only
+
+  generate:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      # Default is stable/8.9 for this branch (pinned to Camunda 8.9 spec).
+      # Temporary override options:
+      # - Repo variable: SPEC_REF_OVERRIDE
+      # - Manual run: workflow_dispatch input spec_ref
+      SPEC_REF: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.9' }}
+      SPEC_REF_OVERRIDE_ACK: ${{ vars.SPEC_REF_OVERRIDE_ACK || '' }}
+      SPEC_REF_OVERRIDE_EXPIRES: ${{ vars.SPEC_REF_OVERRIDE_EXPIRES || '' }}
+    outputs:
+      has_changes: ${{ steps.check_changes.outputs.has_changes }}
+    steps:
+      # This job pushes directly to a ruleset-protected branch. GITHUB_TOKEN can never
+      # bypass a ruleset (the GitHub Actions app is not an eligible bypass actor), so the
+      # push is made as camunda-sdk-automation, which is registered as one.
+      - name: Import secrets
+        id: secrets
+        uses: hashicorp/vault-action@v4.0.0
+        with:
+          url: ${{ secrets.VAULT_ADDR }}
+          method: jwt
+          path: ${{ secrets.VAULT_JWT_PATH }}
+          role: ${{ secrets.VAULT_JWT_ROLE }}
+          jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
+          exportEnv: false
+          secrets: |
+            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_ID | APP_ID ;
+            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_PRIVATE_KEY | APP_PRIVATE_KEY ;
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ steps.secrets.outputs.APP_ID }}
+          private-key: ${{ steps.secrets.outputs.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Guard spec ref override
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "SPEC_REF=${SPEC_REF}"
+
+          # stable/8.9 is the expected default for this branch — only guard
+          # if SPEC_REF_OVERRIDE or the workflow_dispatch spec_ref input
+          # moves it to something else.
+          if [[ "${SPEC_REF}" != "stable/8.9" ]]; then
+            if [[ "${SPEC_REF_OVERRIDE_ACK}" != "true" ]]; then
+              echo "::error::SPEC_REF is overridden but SPEC_REF_OVERRIDE_ACK is not 'true'. Set the repo variable to acknowledge this is temporary."
+              exit 1
+            fi
+            if [[ -z "${SPEC_REF_OVERRIDE_EXPIRES}" ]]; then
+              echo "::error::SPEC_REF is overridden but SPEC_REF_OVERRIDE_EXPIRES is not set (expected YYYY-MM-DD)."
+              exit 1
+            fi
+            today="$(date -u +%F)"
+            if [[ "${today}" > "${SPEC_REF_OVERRIDE_EXPIRES}" ]]; then
+              echo "::error::SPEC_REF override expired on ${SPEC_REF_OVERRIDE_EXPIRES}. Remove SPEC_REF_OVERRIDE (or extend expiry) now that upstream main should be fixed."
+              exit 1
+            fi
+          fi
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: "pyproject.toml"
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      # TODO: Restore binary download when camunda-schema-bundler repo is public.
+      # - name: Download camunda-schema-bundler
+      #   env:
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   run: |
+      #     gh release download --repo camunda/camunda-schema-bundler --pattern 'camunda-schema-bundler-linux-x64' --dir /tmp/bundler
+      #     chmod +x /tmp/bundler/camunda-schema-bundler-linux-x64
+      #     echo "BUNDLER_BIN=/tmp/bundler/camunda-schema-bundler-linux-x64" >> "$GITHUB_ENV"
+
+      - name: Set up Node.js (for npx camunda-schema-bundler)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # Commit the output the test matrix validated; regenerating here could publish an SDK
+      # that never passed the tests (moving spec ref, unpinned bundler).
+      - name: Download tested generation output
+        uses: actions/download-artifact@v8
+        with:
+          name: generation-output
+          path: ${{ runner.temp }}/generation-output
+
+      - name: Restore tested generation output
+        run: bash scripts/generation-artifact.sh restore "${{ runner.temp }}/generation-output/generation-output.tgz"
+
+      - name: Check for changes
+        id: check_changes
+        run: |
+          if [[ -n $(git status -s) ]]; then
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit generated changes
+        if: steps.check_changes.outputs.has_changes == 'true'
+        env:
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "chore(generation): update generated SDK [skip ci]"
+          git push
+
+  release:
+    env:
+      UV_PYTHON: "3.12"
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    environment: pypi
+    steps:
+      # semantic-release commits and pushes to a ruleset-protected branch; GITHUB_TOKEN
+      # cannot bypass a ruleset, so it runs as camunda-sdk-automation instead.
+      - name: Import secrets
+        id: secrets
+        uses: hashicorp/vault-action@v4.0.0
+        with:
+          url: ${{ secrets.VAULT_ADDR }}
+          method: jwt
+          path: ${{ secrets.VAULT_JWT_PATH }}
+          role: ${{ secrets.VAULT_JWT_ROLE }}
+          jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
+          exportEnv: false
+          secrets: |
+            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_ID | APP_ID ;
+            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_PRIVATE_KEY | APP_PRIVATE_KEY ;
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ steps.secrets.outputs.APP_ID }}
+          private-key: ${{ steps.secrets.outputs.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev --group ci
+
+      - name: Configure git
+        env:
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+
+      - name: Check if release needed (dry run)
+        id: check_release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          OUTPUT=$(uv run semantic-release version --print 2>&1) || true
+          if echo "$OUTPUT" | grep -q "No release will be made"; then
+            echo "release_needed=false" >> $GITHUB_OUTPUT
+          else
+            echo "release_needed=true" >> $GITHUB_OUTPUT
+            NEW_VERSION=$(uv run semantic-release version --print 2>/dev/null | tail -1)
+            echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Validate version matches stable branch
+        if: steps.check_release.outputs.release_needed == 'true' && startsWith(github.ref_name, 'stable/')
+        run: |
+          # Extract expected major from branch name (e.g., stable/9 -> 9)
+          BRANCH_MAJOR=$(echo "${{ github.ref_name }}" | sed 's|stable/||')
+          NEW_VERSION="${{ steps.check_release.outputs.new_version }}"
+
+          if [[ ! "$NEW_VERSION" =~ ^${BRANCH_MAJOR}\. ]]; then
+            echo "::error::Version $NEW_VERSION doesn't match branch constraint ${BRANCH_MAJOR}.x"
+            echo "Stable branches should only receive patch and minor releases."
+            echo "Use a BREAKING CHANGE footer on main to bump the major version."
+            exit 1
+          fi
+
+          echo "Version $NEW_VERSION matches branch constraint ${BRANCH_MAJOR}.x"
+
+      # Compares the public API about to be released (generated/ as committed by the
+      # generate job) with the newest release of this stable major on PyPI. This covers
+      # generated code from upstream spec drift that no PR reviewed. Override: the
+      # api-break-approved label on any PR merged since that release, or the
+      # api_break_approved input of a manual run. scripts/semantic-release-with-retry.sh
+      # repeats it if a retry moves to a newer branch tip.
+      - name: API compatibility gate (stable branches)
+        if: steps.check_release.outputs.release_needed == 'true' && startsWith(github.ref_name, 'stable/')
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DISPATCH_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.api_break_approved }}
+        run: bash scripts/api-compat-gate.sh "$GITHUB_REF_NAME"
+
+      - name: Create release
+        if: steps.check_release.outputs.release_needed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DISPATCH_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.api_break_approved }}
+        run: |
+          bash scripts/semantic-release-with-retry.sh
+          uv run semantic-release publish
+
+      - name: Build package
+        if: steps.check_release.outputs.release_needed == 'true'
+        run: uv build
+
+      - name: Publish to PyPI
+        if: steps.check_release.outputs.release_needed == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+      - name: Summary
+        run: |
+          if [[ "${{ steps.check_release.outputs.release_needed }}" == "true" ]]; then
+            echo "### Release Published :rocket:" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Version:** ${{ steps.check_release.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
+            echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+            if [[ "${{ github.ref_name }}" == "main" ]]; then
+              echo "**Type:** Dev pre-release" >> $GITHUB_STEP_SUMMARY
+              echo "" >> $GITHUB_STEP_SUMMARY
+              echo "Install with: \`pip install camunda-orchestration-sdk --pre\`" >> $GITHUB_STEP_SUMMARY
+            else
+              STABLE_MAJOR=$(echo "${{ github.ref_name }}" | sed 's|stable/||')
+              echo "**Type:** Stable release" >> $GITHUB_STEP_SUMMARY
+              echo "" >> $GITHUB_STEP_SUMMARY
+              echo "Install with: \`pip install \"camunda-orchestration-sdk>=${STABLE_MAJOR}.0.0,<$((STABLE_MAJOR+1)).0.0\"\`" >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "### No Release Needed" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "No commits requiring a release were found." >> $GITHUB_STEP_SUMMARY
+          fi

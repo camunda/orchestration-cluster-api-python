@@ -1,0 +1,12 @@
+packageName: camunda_orchestration_sdk
+projectName: camunda-orchestration-sdk
+packageVersion: 0.1.0
+library: httpx
+pythonAttrNoneIfUnset: true
+generateSourceCodeOnly: true
+enumUnknownDefaultCase: true
+disallowAdditionalPropertiesIfNotPresent: false
+useOneOfDiscriminatorLookup: true
+prependFormOrBodyParameters: true
+generateAliasAsModel: true
+
