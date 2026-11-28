@@ -2,6 +2,34 @@
 
 <!-- version list -->
 
+## v10.2.3 (2026-11-28)
+
+### Bug Fixes
+
+- **worker**: Retry job commands only when not applied; no fail_job after unknown outcome
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+- **worker**: Retry job commands only when not applied; no fail_job after unknown outcome (backport
+  #499 to stable/10) ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+### Chores
+
+- **generation**: Regenerate SDK for job-command retry rule backport
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`9a23b81`](https://github.com/camunda/orchestration-cluster-api-python/commit/9a23b819993d4bd96664885de7fda85bedebfa5d))
+
+### Documentation
+
+- Align job-command 404 log level with worker behavior
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+
 ## v10.2.2 (2026-11-21)
 
 ### Bug Fixes
