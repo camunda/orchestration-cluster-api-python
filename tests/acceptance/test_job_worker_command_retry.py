@@ -351,6 +351,7 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
 
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
+<<<<<<< HEAD
     # Only the handler's own command went out: no auto-complete, no auto/fallback fail. The
     # handler's command follows the worker's retry rule (issue #501): an unknown-outcome
     # complete is retried until the budget runs out; unfenced fail/error and 404 are not.
@@ -358,6 +359,59 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
     retried = command == "complete" and outcome != "404"
     expected = worker._job_command_max_attempts if retried else 1  # pyright: ignore[reportPrivateUsage]
     assert len(sent) == expected
+=======
+    # Exactly the handler's own command went out (scoped-client calls are not retried):
+    # no auto-complete, no auto/fallback fail, no duplicate.
+    _, suffix = _COMMANDS[command]
+    assert len(sent) == 1 and sent[0].endswith(suffix), sent
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("after_cancel", ["return", "raise", "propagate"])
+async def test_handler_command_cancelled_in_flight_suppresses_auto_action(
+    command: str, after_cancel: str
+) -> None:
+    import asyncio
+
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+    in_flight = asyncio.Event()
+
+    async def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        if len(sent) == 1:  # only the handler's own command hangs
+            in_flight.set()
+            await asyncio.Event().wait()  # never answers: cancelled mid-send
+        return httpx.Response(204)
+
+    issue = _handler_issues(command, swallow=False, sync=False)
+
+    async def handler(job: Any) -> Any:
+        task = asyncio.ensure_future(issue(job))
+        await in_flight.wait()  # deterministic: the command is in flight
+        task.cancel()
+        if after_cancel == "propagate":
+            await task
+        try:
+            await task
+        except asyncio.CancelledError:
+            if after_cancel == "raise":
+                raise RuntimeError("handler gave up") from None
+        return {"x": 1}
+
+    client = CamundaAsyncClient(httpx_args={"transport": httpx.MockTransport(transport)})
+    worker = JobWorker(
+        client, handler, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    if after_cancel == "propagate":
+        with pytest.raises(asyncio.CancelledError):
+            await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+    else:
+        await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert len(sent) == 1 and sent[0].endswith(suffix), sent
+>>>>>>> 0132522 (chore: address review comments — assert single request and cover in-flight cancellation)
 
 
 @pytest.mark.asyncio
