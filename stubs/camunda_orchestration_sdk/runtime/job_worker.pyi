@@ -170,11 +170,11 @@ def _note_handler_command_error(
     scoped: object, job_key: object, exc: BaseException
 ) -> None: ...
 async def _scoped_send(
-    scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[Any]]
+    scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[object]]
 ) -> Any: ...
 def _scoped_send_sync(
-    scoped: object, command: str, job_key: object, send: Callable[[], Any]
-) -> Any: ...
+    scoped: object, command: str, job_key: object, send: Callable[[], object]
+) -> object: ...
 
 class _JobScopedAsyncClient:
     def __init__(
@@ -183,7 +183,10 @@ class _JobScopedAsyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
-        send_command: Callable[[str, Callable[[], Any]], Any] | None = None,
+        send_command: Callable[
+            [str, Callable[[], Awaitable[object]]], Awaitable[object]
+        ]
+        | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
@@ -203,7 +206,7 @@ class _JobScopedSyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
-        send_command: Callable[[str, Callable[[], Any]], Any] | None = None,
+        send_command: Callable[[str, Callable[[], object]], object] | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
