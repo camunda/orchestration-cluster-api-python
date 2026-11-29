@@ -169,6 +169,12 @@ def _with_lease_token(
 def _note_handler_command_error(
     scoped: object, job_key: object, exc: BaseException
 ) -> None: ...
+async def _scoped_send(
+    scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[Any]]
+) -> Any: ...
+def _scoped_send_sync(
+    scoped: object, command: str, job_key: object, send: Callable[[], Any]
+) -> Any: ...
 
 class _JobScopedAsyncClient:
     def __init__(
@@ -177,6 +183,7 @@ class _JobScopedAsyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[[str, Callable[[], Any]], Any] | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
@@ -196,6 +203,7 @@ class _JobScopedSyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[[str, Callable[[], Any]], Any] | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
@@ -254,6 +262,13 @@ class JobWorker:
     _job_command_max_attempts: int = 5
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
+    def _job_command_run(
+        self,
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> "_JobCommandRetryRun": ...
     async def _send_job_command(
         self,
         command: str,
@@ -263,4 +278,26 @@ class JobWorker:
         lease_token: str | None = None,
         deadline_ms: int | None = None,
     ) -> object: ...
+    def _send_job_command_sync(
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], object],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
+    ) -> object: ...
     async def _execute_job(self, job_item: ActivatedJobResult) -> None: ...
+
+class _JobCommandRetryRun:
+    def __init__(
+        self,
+        worker: "JobWorker",
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> None: ...
+    def _past_cutoff(self, at_s: float) -> bool: ...
+    def before_send(self) -> None: ...
+    def after_error(self, exc: Exception) -> float | None: ...
