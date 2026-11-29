@@ -463,3 +463,36 @@ def _handler_worker(
     worker._job_command_backoff_base_s = 0.001  # pyright: ignore[reportPrivateUsage]
     worker._job_command_backoff_max_s = 0.001  # pyright: ignore[reportPrivateUsage]
     return worker
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strategy", ["async", "thread"])
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("swallow", [True, False])
+async def test_handler_command_retries_exhausted_warns_once(
+    strategy: str, command: str, swallow: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exhausting the retry budget on a handler-issued command logs the exhaustion warning
+    exactly once, whether the handler catches the error or lets it propagate."""
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return _status(503)(len(sent))
+
+    worker = _handler_worker(
+        transport, _handler_issues(command, swallow, sync=strategy == "thread"), strategy
+    )
+    warnings: list[str] = []
+    monkeypatch.setattr(
+        worker.logger, "warning", lambda msg, *a, **k: warnings.append(str(msg))
+    )
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    attempts = worker._job_command_max_attempts  # pyright: ignore[reportPrivateUsage]
+    assert len(sent) == attempts and all(p.endswith(suffix) for p in sent), sent
+    exhausted = [w for w in warnings if f"outcome unknown after {attempts} attempts" in w]
+    assert len(exhausted) == 1, warnings
+    assert "will time out and be re-activated" in exhausted[0]

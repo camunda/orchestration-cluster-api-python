@@ -1646,12 +1646,10 @@ class JobWorker:
                         # This is a system error in the worker infrastructure, not the job logic
                         raise RuntimeError(f"Worker execution error: {error_details}")
 
-        except JobCommandRetriesExhausted as e:
+        except JobCommandRetriesExhausted:
             # Never fail_job here: the engine is unreachable, so it would fail the same way.
-            self.logger.warning(
-                f"job {job_item.job_key}: {e.command} outcome unknown after {e.attempts} "
-                "attempts; the job will time out and be re-activated"
-            )
+            # The exhaustion warning was already emitted at the command boundary.
+            pass
         except JobCommandOutcomeUnknown as e:
             # The command may have been applied; a follow-up fail_job could undo a success
             # or 404. Free the slot: if it was not applied, the job times out and returns.
@@ -1689,11 +1687,8 @@ class JobWorker:
                     lease_token=lease_token,
                     deadline_ms=_job_deadline_ms(job_item),
                 )
-            except JobCommandRetriesExhausted as e:
-                self.logger.warning(
-                    f"job {job_item.job_key}: fallback fail_job outcome unknown after "
-                    f"{e.attempts} attempts; the job will time out and be re-activated"
-                )
+            except JobCommandRetriesExhausted:
+                pass  # warned at the command boundary
             except JobCommandOutcomeUnknown:
                 self.logger.warning(
                     f"Job {job_item.job_key}: fallback fail_job outcome unknown; the job "
@@ -1788,6 +1783,12 @@ class _JobCommandRetryRun:
                 raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
             raise JobCommandRejected(command, job_key, exc) from exc
         if attempt >= w._job_command_max_attempts:
+            # The single warning for exhaustion, whoever issued the command (worker or
+            # handler via job.client) and whether or not the handler catches the error.
+            w.logger.warning(
+                f"job {job_key}: {command} outcome unknown after {attempt} attempts; "
+                "the job will time out and be re-activated"
+            )
             raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
         delay = min(
             w._job_command_backoff_max_s,
