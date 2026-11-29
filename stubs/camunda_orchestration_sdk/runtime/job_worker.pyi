@@ -22,16 +22,33 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.PoolTimeout,
     httpx.UnsupportedProtocol,
 )
+UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
+DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
+DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
 
-class JobCommandOutcomeUnknown(Exception):
+class JobCommandError(Exception):
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, msg: str
+    ) -> None: ...
+
+class JobCommandRejected(JobCommandError):
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
 
-class JobCommandJobNotFound(Exception):
+class JobCommandRetriesExhausted(JobCommandError):
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, attempts: int
+    ) -> None: ...
+
+class JobCommandOutcomeUnknown(JobCommandError):
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
+
+class JobCommandJobNotFound(JobCommandError):
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
 
 def _job_command_status(exc: BaseException) -> int | None: ...
 def classify_job_command_error(exc: BaseException) -> str: ...
 def _lease_token_value(job: ActivatedJobResult) -> str | None: ...
+def _job_deadline_ms(job: ActivatedJobResult) -> int | None: ...
 
 _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
@@ -107,6 +124,8 @@ class WorkerConfig:
     fetch_variables: list[str] | None = None
     worker_name: str | None = None
     with_lease: bool = False
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
+    job_command_retry_lease_margin_ms: int | None = None
 
 def resolve_worker_config(config: WorkerConfig, configuration: Any) -> WorkerConfig: ...
 @dataclass
@@ -118,6 +137,8 @@ class _ResolvedWorkerConfig:
     fetch_variables: list[str] | None
     worker_name: str
     with_lease: bool
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
+    job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
 
 class JobError(Exception):
     def __init__(
@@ -234,6 +255,12 @@ class JobWorker:
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
     async def _send_job_command(
-        self, command: str, job_key: object, send: Callable[[], Awaitable[object]]
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], Awaitable[object]],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
     ) -> object: ...
     async def _execute_job(self, job_item: ActivatedJobResult) -> None: ...
