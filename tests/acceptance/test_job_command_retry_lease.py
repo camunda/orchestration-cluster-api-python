@@ -451,3 +451,150 @@ async def test_within_lease_rechecks_cutoff_after_backoff(command: str) -> None:
 
     # The wake-up landed past deadline - margin, so no retry went out.
     assert sent_at == [_START_S]
+
+
+# --- Review round 5: retries bounded by the lease deadline; captured-client errors -------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("token", [None, "lease-1"])
+@pytest.mark.parametrize("first", [503, 504])
+async def test_no_retry_is_sent_after_the_lease_deadline(
+    command: str, token: str | None, first: int
+) -> None:
+    """Fenced or not, not-applied or unknown: no retry is sent at or after deadline - margin,
+    so an expired send can never reach a later activation of the job."""
+    callback, suffix = _COMMANDS[command]
+    clock = ManualClock(start=_START_S)
+    sent_at: list[float] = []
+
+    def responder(_n: int) -> httpx.Response:
+        sent_at.append(clock.now())
+        return _problem(first)
+
+    recorder = _Recorder(suffix, responder)
+    worker = _worker(
+        recorder,
+        callback,
+        clock=clock,
+        job_command_retry_unfenced_fail_and_error="within-lease",
+    )
+    worker._job_command_max_attempts = 1000  # pyright: ignore[reportPrivateUsage]
+    deadline_ms = int((_START_S + 5) * 1000)
+    cutoff = (deadline_ms - 2000) / 1000
+
+    await worker._execute_job(_job(token, deadline_ms=deadline_ms))  # pyright: ignore[reportPrivateUsage]
+
+    assert recorder.command_requests > 1
+    assert all(t < cutoff for t in sent_at), (sent_at, cutoff)
+    # No fail_job beyond the command itself.
+    assert recorder.fail_calls() == (recorder.command_requests if command == "fail" else 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("token", [None, "lease-1"])
+async def test_fenced_retry_rechecks_deadline_after_backoff(
+    command: str, token: str | None
+) -> None:
+    callback, suffix = _COMMANDS[command]
+    clock = _OversleepingClock(start=_START_S)
+    recorder = _Recorder(suffix, lambda _n: _problem(503))
+    worker = _worker(recorder, callback, clock=clock)
+
+    await worker._execute_job(_job(token, deadline_ms=int((_START_S + 5) * 1000)))  # pyright: ignore[reportPrivateUsage]
+
+    # The backoff overran the lease: the retry is not sent.
+    assert recorder.command_requests == 1
+
+
+def _captured_client_handler(path: str) -> Callable[[Any], Any]:
+    """A handler that sends a terminal command through a client it captured (not
+    job.client), then lets that command's error propagate."""
+    client = CamundaAsyncClient(
+        httpx_args={"transport": httpx.MockTransport(lambda _r: _problem(504))}
+    )
+    method = {"/completion": "complete_job", "/failure": "fail_job", "/error": "throw_job_error"}[path]
+    from camunda_orchestration_sdk.models.job_completion_request import JobCompletionRequest
+    from camunda_orchestration_sdk.models.job_error_request import JobErrorRequest
+    from camunda_orchestration_sdk.models.job_fail_request import JobFailRequest
+
+    data = {
+        "complete_job": JobCompletionRequest(),
+        "fail_job": JobFailRequest(retries=0),
+        "throw_job_error": JobErrorRequest(error_code="E"),
+    }[method]
+
+    async def handler(job: Any) -> Any:
+        await getattr(client, method)(job_key=job.job_key, data=data)
+
+    return handler
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/completion", "/failure", "/error"])
+async def test_captured_client_command_error_does_not_fail_same_job(
+    path: str,
+) -> None:
+    recorder = _Recorder("/failure", _OK)
+    worker = _worker(recorder, _captured_client_handler(path))
+
+    await worker._execute_job(_job("lease-1"))  # pyright: ignore[reportPrivateUsage]
+
+    # The worker's own client sent nothing: no fail_job after the handler's command.
+    assert recorder.paths == []
+
+
+@pytest.mark.parametrize(
+    "path,expected",
+    [
+        ("/v2/jobs/12345/completion", True),
+        ("/v2/jobs/12345/failure", True),
+        ("/v2/jobs/12345/error", True),
+        ("/v2/jobs/999/completion", False),
+        ("/v2/jobs/search", False),
+    ],
+)
+def test_transport_error_from_terminal_command_is_detected(path: str, expected: bool) -> None:
+    from camunda_orchestration_sdk.runtime.job_worker import (
+        _terminal_job_command_error,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    request = httpx.Request("POST", f"http://x{path}")
+    exc = httpx.ReadTimeout("t", request=request)
+    wrapped = RuntimeError("handler")
+    wrapped.__cause__ = exc
+    assert _terminal_job_command_error(exc, "12345") is expected
+    assert _terminal_job_command_error(wrapped, "12345") is expected
+    # A connect failure was never sent: an ordinary handler error.
+    refused = httpx.ConnectError("refused", request=request)
+    assert _terminal_job_command_error(refused, "12345") is False
+
+
+@pytest.mark.asyncio
+async def test_unrelated_handler_error_still_fails_job() -> None:
+    def boom(job: Any) -> Any:
+        raise ValueError("bad input")
+
+    recorder = _Recorder("/failure", _OK)
+    worker = _worker(recorder, boom)
+    await worker._execute_job(_job("lease-1"))  # pyright: ignore[reportPrivateUsage]
+    assert recorder.fail_calls() == 1
+
+
+@pytest.mark.asyncio
+async def test_captured_client_definite_rejection_still_fails_job() -> None:
+    """A captured client's command that was definitely rejected (400) did not land, so the
+    handler's error is an ordinary failure answered with fail_job."""
+    client = CamundaAsyncClient(
+        httpx_args={"transport": httpx.MockTransport(lambda _r: _problem(400))}
+    )
+
+    async def handler(job: Any) -> Any:
+        await client.complete_job(job_key=job.job_key)
+
+    recorder = _Recorder("/failure", _OK)
+    worker = _worker(recorder, handler)
+    await worker._execute_job(_job("lease-1"))  # pyright: ignore[reportPrivateUsage]
+    assert recorder.fail_calls() == 1
