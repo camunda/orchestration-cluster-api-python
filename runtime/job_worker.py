@@ -715,7 +715,7 @@ class _JobScopedAsyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").complete_job(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -731,7 +731,7 @@ class _JobScopedAsyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").fail_job(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -747,7 +747,7 @@ class _JobScopedAsyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").throw_job_error(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -798,7 +798,7 @@ class _JobScopedSyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").complete_job(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -814,7 +814,7 @@ class _JobScopedSyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").fail_job(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -830,7 +830,7 @@ class _JobScopedSyncClient:
                 job_key,
                 lambda: object.__getattribute__(self, "_inner").throw_job_error(job_key, **kwargs),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):

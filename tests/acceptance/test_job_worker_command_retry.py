@@ -303,15 +303,25 @@ def _handler_issues(command: str, swallow: bool, sync: bool) -> Callable[[Any], 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("strategy", ["async", "thread"])
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
-@pytest.mark.parametrize("outcome", ["504", "404", "read-timeout"])
+@pytest.mark.parametrize(
+    "outcome",
+    ["500", "504", "404", "400", "409", "read-timeout", "remote-protocol", "connect-error"],
+)
 @pytest.mark.parametrize("swallow", [True, False])
 async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
     strategy: str, command: str, outcome: str, swallow: bool
 ) -> None:
     responders: dict[str, Callable[[int], httpx.Response]] = {
+        "500": _status(500),
         "504": _status(504),
         "404": _status(404),
+        # Definite rejections (ApiError) of a command that was sent: the handler owned
+        # the terminal outcome, so the worker must not follow up with an automatic fail.
+        "400": _status(400),
+        "409": _status(409),
         "read-timeout": _raise(httpx.ReadTimeout("read timed out")),
+        "remote-protocol": _raise(httpx.RemoteProtocolError("reset")),
+        "connect-error": _raise(httpx.ConnectError("refused")),
     }
     _, suffix = _COMMANDS[command]
     recorder = _Recorder(suffix, responders[outcome])
@@ -345,9 +355,60 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
     # handler's command follows the worker's retry rule (issue #501): an unknown-outcome
     # complete is retried until the budget runs out; unfenced fail/error and 404 are not.
     assert all(p.endswith(suffix) for p in sent), sent
-    retried = command == "complete" and outcome != "404"
+    # Definite rejections (400/409) are never retried; a provably-not-applied send
+    # (connect-error) is retried for every command.
+    retried = outcome == "connect-error" or (
+        command == "complete" and outcome not in ("404", "400", "409")
+    )
     expected = worker._job_command_max_attempts if retried else 1  # pyright: ignore[reportPrivateUsage]
     assert len(sent) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("after_cancel", ["return", "raise", "propagate"])
+async def test_handler_command_cancelled_in_flight_suppresses_auto_action(
+    command: str, after_cancel: str
+) -> None:
+    import asyncio
+
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+    in_flight = asyncio.Event()
+
+    async def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        if len(sent) == 1:  # only the handler's own command hangs
+            in_flight.set()
+            await asyncio.Event().wait()  # never answers: cancelled mid-send
+        return httpx.Response(204)
+
+    issue = _handler_issues(command, swallow=False, sync=False)
+
+    async def handler(job: Any) -> Any:
+        task = asyncio.ensure_future(issue(job))
+        await in_flight.wait()  # deterministic: the command is in flight
+        task.cancel()
+        if after_cancel == "propagate":
+            await task
+        try:
+            await task
+        except asyncio.CancelledError:
+            if after_cancel == "raise":
+                raise RuntimeError("handler gave up") from None
+        return {"x": 1}
+
+    client = CamundaAsyncClient(httpx_args={"transport": httpx.MockTransport(transport)})
+    worker = JobWorker(
+        client, handler, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    if after_cancel == "propagate":
+        with pytest.raises(asyncio.CancelledError):
+            await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+    else:
+        await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert len(sent) == 1 and sent[0].endswith(suffix), sent
 
 
 @pytest.mark.asyncio

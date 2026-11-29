@@ -743,7 +743,7 @@ class _JobScopedAsyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -761,7 +761,7 @@ class _JobScopedAsyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -779,7 +779,7 @@ class _JobScopedAsyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -832,7 +832,7 @@ class _JobScopedSyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -850,7 +850,7 @@ class _JobScopedSyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
@@ -868,7 +868,7 @@ class _JobScopedSyncClient:
                     job_key, **kwargs
                 ),
             )
-        except Exception as exc:
+        except BaseException as exc:  # incl. cancellation mid-send: outcome unknown
             _note_handler_command_error(self, job_key, exc)
             raise
         if job_key == object.__getattribute__(self, "_job_key"):
