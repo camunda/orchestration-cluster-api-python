@@ -10,12 +10,18 @@ class ApiError(Exception):
         content: bytes,
         parsed: Any | None = None,
         operation_id: str | None = None,
+        job_key: str | None = None,
     ) -> None: ...
     def _build_message(self) -> str: ...
 
 class UnexpectedStatus(ApiError):
     def __init__(
-        self, status_code: int, content: bytes, *, operation_id: str | None = None
+        self,
+        status_code: int,
+        content: bytes,
+        *,
+        operation_id: str | None = None,
+        job_key: str | None = None,
     ) -> None: ...
 
 class MissingRequiredFieldError(KeyError):

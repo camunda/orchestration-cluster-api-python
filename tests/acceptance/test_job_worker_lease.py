@@ -228,18 +228,27 @@ def test_reused_request_object_does_not_leak_tokens_between_jobs() -> None:
 
 
 @pytest.mark.asyncio
-async def test_system_error_fallback_fail_carries_the_lease_token() -> None:
+async def test_system_error_fallback_fail_carries_the_lease_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The best-effort fail in the outer handler is still a fenced command: unfenced, it
     could mutate a superseded activation."""
-    client = _client()
-    # Make the normal completion path blow up so the outer handler's fallback runs.
-    client.complete_job = AsyncMock(side_effect=RuntimeError("transport exploded"))
+    import camunda_orchestration_sdk.runtime.job_worker as job_worker_module
 
-    async def callback(job: Any) -> dict[str, Any]:
+    client = _client()
+    # A worker-infrastructure error (not a job-command error, which never becomes
+    # fail_job — issue #501) makes the outer handler's fallback run.
+    monkeypatch.setattr(
+        job_worker_module,
+        "_execute_task_isolated",
+        lambda _cb, _ctx: ("subprocess_error", "worker infrastructure exploded"),
+    )
+
+    def callback(job: Any) -> dict[str, Any]:
         return {"ok": True}
 
     config = WorkerConfig(job_type="t", job_timeout_milliseconds=1000, with_lease=True)
-    worker = JobWorker(client, callback, config)
+    worker = JobWorker(client, callback, config, execution_strategy="thread")
 
     await worker._execute_job(_job("lease-abc"))  # pyright: ignore[reportPrivateUsage]
 

@@ -587,6 +587,10 @@ def modify_api_file(file_path: Path, *, spec: dict[str, Any]) -> None:
 
         raise_blocks = ""
         raise_lines: list[str] = []
+        # Operations that target one job record it on the error, so a job worker can tell
+        # a command for its own job from one for another job (issue #501).
+        arg_names = {a.arg for a in node.args.args + node.args.kwonlyargs}
+        job_key_kw = ", job_key=job_key" if "job_key" in arg_names else ""
         for code in error_codes:
             parsed_type = status_type_map.get(code, "Any")
             exc_name = _status_class_name(code)
@@ -609,7 +613,7 @@ def modify_api_file(file_path: Path, *, spec: dict[str, Any]) -> None:
             # so it must be indented by 8+ spaces inside the temp() function.
             raise_blocks += (
                 f"        if response.status_code == {code}:\n"
-                f"            raise errors.{exc_name}(status_code=response.status_code, content=response.content, parsed={parsed_expr}, operation_id='{module_stem}')\n"
+                f"            raise errors.{exc_name}(status_code=response.status_code, content=response.content, parsed={parsed_expr}, operation_id='{module_stem}'{job_key_kw})\n"
             )
 
         raise_lines.append(
@@ -639,7 +643,7 @@ def modify_api_file(file_path: Path, *, spec: dict[str, Any]) -> None:
 def temp():
     response = {func_call}
     if response.status_code < 200 or response.status_code >= 300:
-{raise_blocks}        raise errors.UnexpectedStatus(response.status_code, response.content, operation_id='{module_stem}')
+{raise_blocks}        raise errors.UnexpectedStatus(response.status_code, response.content, operation_id='{module_stem}'{job_key_kw})
 {return_stmt}
 """
         temp_func = ast.parse(new_body_code).body[0]

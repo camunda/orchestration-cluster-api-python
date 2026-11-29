@@ -1,9 +1,9 @@
 """Job command retry policy (issue #498).
 
-Job commands are not idempotent, so the worker retries them only when the server says the
-command was NOT applied (429 / 503 / connect failure before send). Any status or transport
-error that leaves the outcome unknown (500 / 502 / 504, read timeout, reset after send) is
-sent exactly once, and the worker sends no follow-up ``fail_job``. A 404 is logged as
+The worker retries job commands when the server says the command was NOT applied
+(429 / 503 / connect failure before send). After an unknown outcome (500 / 502 / 504, read
+timeout, reset after send) only complete_job and fenced commands are retried (issue #501;
+see test_job_command_retry_lease.py), and the worker sends no follow-up ``fail_job``. A 404 is logged as
 "job not found" without a follow-up ``fail_job`` either.
 
 These run the worker against a real ``CamundaAsyncClient`` on an ``httpx.MockTransport`` so
@@ -107,7 +107,7 @@ _UNKNOWN_OUTCOMES: dict[str, Callable[[int], httpx.Response]] = {
 @pytest.mark.asyncio
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
 @pytest.mark.parametrize("outcome", sorted(_UNKNOWN_OUTCOMES))
-async def test_unknown_outcome_is_sent_once_with_no_follow_up_fail(
+async def test_unknown_outcome_sends_no_follow_up_fail(
     command: str, outcome: str
 ) -> None:
     callback, suffix = _COMMANDS[command]
@@ -116,7 +116,10 @@ async def test_unknown_outcome_is_sent_once_with_no_follow_up_fail(
 
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-    assert recorder.command_requests == 1
+    # complete_job is always retried after an unknown outcome (issue #501); unfenced
+    # fail / throw-error are not, under the default "off" switch.
+    expected = worker._job_command_max_attempts if command == "complete" else 1  # pyright: ignore[reportPrivateUsage]
+    assert recorder.command_requests == expected
     # No follow-up fail_job (other than the command itself when it IS fail_job).
     fail_calls = [p for p in recorder.paths if p.endswith("/failure")]
     assert len(fail_calls) == (1 if command == "fail" else 0)
@@ -221,7 +224,10 @@ async def test_undecodable_error_body_sends_no_follow_up_fail(
 
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-    assert recorder.command_requests == 1
+    # 500 is an unknown outcome: complete_job retries it (issue #501), others do not.
+    retried = code == 500 and command == "complete"
+    expected = worker._job_command_max_attempts if retried else 1  # pyright: ignore[reportPrivateUsage]
+    assert recorder.command_requests == expected
     fail_calls = [p for p in recorder.paths if p.endswith("/failure")]
     assert len(fail_calls) == (1 if command == "fail" else 0)
 
@@ -330,31 +336,163 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
             httpx_args={"transport": httpx.MockTransport(transport)}
         )
 
+    worker._job_command_backoff_base_s = 0.001  # pyright: ignore[reportPrivateUsage]
+    worker._job_command_backoff_max_s = 0.001  # pyright: ignore[reportPrivateUsage]
+
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-    # Only the handler's own command went out: no auto-complete, no auto/fallback fail.
-    assert len(sent) == 1
+    # Only the handler's own command went out: no auto-complete, no auto/fallback fail. The
+    # handler's command follows the worker's retry rule (issue #501): an unknown-outcome
+    # complete is retried until the budget runs out; unfenced fail/error and 404 are not.
+    assert all(p.endswith(suffix) for p in sent), sent
+    retried = command == "complete" and outcome != "404"
+    expected = worker._job_command_max_attempts if retried else 1  # pyright: ignore[reportPrivateUsage]
+    assert len(sent) == expected
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("fallback_status", [504, 404])
-async def test_fallback_fail_job_uncertain_outcome_is_warned(
-    fallback_status: int, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def transport(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/completion"):
-            return _status(400)(1)  # definite rejection -> system error -> fallback fail_job
-        if request.url.path.endswith("/failure"):
-            return _status(fallback_status)(1)
-        return httpx.Response(204)
-
-    client = CamundaAsyncClient(httpx_args={"transport": httpx.MockTransport(transport)})
-    worker = JobWorker(
-        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
-    )
-    warnings: list[str] = []
-    monkeypatch.setattr(worker.logger, "warning", lambda msg, *a, **k: warnings.append(msg))
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("code", [400, 409])
+async def test_rejected_job_command_sends_no_fail_job(command: str, code: int) -> None:
+    """Issue #501: an error from the worker's own job command never becomes fail_job."""
+    callback, suffix = _COMMANDS[command]
+    recorder = _Recorder(suffix, _status(code))
+    worker = _worker(recorder, callback)
 
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-    assert any("fallback fail_job" in w for w in warnings), warnings
+    assert recorder.command_requests == 1
+    fail_calls = [p for p in recorder.paths if p.endswith("/failure")]
+    assert len(fail_calls) == (1 if command == "fail" else 0)
+
+
+# --- Handler-issued commands: same retry rule, never an automatic follow-up ------------
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strategy", ["async", "thread"])
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("code", [400, 409, 503])
+@pytest.mark.parametrize("swallow", [True, False])
+async def test_handler_command_error_on_current_job_sends_no_follow_up(
+    strategy: str, command: str, code: int, swallow: bool
+) -> None:
+    """Any error from the handler's own command for its job suppresses auto-complete/fail."""
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return _status(code)(len(sent))
+
+    worker = _handler_worker(transport, _handler_issues(command, swallow, sync=strategy == "thread"), strategy)
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert all(p.endswith(suffix) for p in sent), sent
+    expected = worker._job_command_max_attempts if code == 503 else 1  # pyright: ignore[reportPrivateUsage]
+    assert len(sent) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strategy", ["async", "thread"])
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+async def test_handler_command_retried_then_applied(strategy: str, command: str) -> None:
+    """A scoped command for the current job retries a not-applied response like the worker."""
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return _status(503)(len(sent)) if len(sent) == 1 else httpx.Response(204)
+
+    worker = _handler_worker(transport, _handler_issues(command, False, sync=strategy == "thread"), strategy)
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert sent == [sent[0], sent[0]] and sent[0].endswith(suffix), sent
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strategy", ["async", "thread"])
+async def test_handler_command_for_other_job_fails_like_any_handler_error(strategy: str) -> None:
+    """A command aimed at another job is not this job's command: no retry rule, and a
+    raised error is an ordinary handler failure answered with fail_job."""
+    sent: list[str] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        if "/99999/" in request.url.path:
+            return _status(400)(len(sent))
+        return httpx.Response(204)
+
+    if strategy == "thread":
+
+        def handler(job: Any) -> Any:
+            job.client.complete_job(job_key="99999")
+
+    else:
+
+        async def handler(job: Any) -> Any:
+            await job.client.complete_job(job_key="99999")
+
+    worker = _handler_worker(transport, handler, strategy)
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert len([p for p in sent if "/99999/" in p]) == 1
+    assert len([p for p in sent if p.endswith("/12345/failure")]) == 1
+
+
+def _handler_worker(
+    transport: Callable[[httpx.Request], httpx.Response],
+    handler: Callable[[Any], Any],
+    strategy: str,
+) -> JobWorker:
+    client = CamundaAsyncClient(httpx_args={"transport": httpx.MockTransport(transport)})
+    worker = JobWorker(
+        client,
+        handler,
+        WorkerConfig(job_type="t", job_timeout_milliseconds=1000),
+        execution_strategy="thread" if strategy == "thread" else "async",
+    )
+    if strategy == "thread":
+        from camunda_orchestration_sdk import CamundaClient
+
+        worker._sync_client = CamundaClient(  # pyright: ignore[reportPrivateUsage]
+            httpx_args={"transport": httpx.MockTransport(transport)}
+        )
+    worker._job_command_backoff_base_s = 0.001  # pyright: ignore[reportPrivateUsage]
+    worker._job_command_backoff_max_s = 0.001  # pyright: ignore[reportPrivateUsage]
+    return worker
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strategy", ["async", "thread"])
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("swallow", [True, False])
+async def test_handler_command_retries_exhausted_warns_once(
+    strategy: str, command: str, swallow: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exhausting the retry budget on a handler-issued command logs the exhaustion warning
+    exactly once, whether the handler catches the error or lets it propagate."""
+    _, suffix = _COMMANDS[command]
+    sent: list[str] = []
+
+    def transport(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return _status(503)(len(sent))
+
+    worker = _handler_worker(
+        transport, _handler_issues(command, swallow, sync=strategy == "thread"), strategy
+    )
+    warnings: list[str] = []
+    monkeypatch.setattr(
+        worker.logger, "warning", lambda msg, *a, **k: warnings.append(str(msg))
+    )
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    attempts = worker._job_command_max_attempts  # pyright: ignore[reportPrivateUsage]
+    assert len(sent) == attempts and all(p.endswith(suffix) for p in sent), sent
+    exhausted = [w for w in warnings if f"outcome unknown after {attempts} attempts" in w]
+    assert len(exhausted) == 1, warnings
+    assert "will time out and be re-activated" in exhausted[0]
