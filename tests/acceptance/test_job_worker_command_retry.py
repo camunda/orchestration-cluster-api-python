@@ -351,19 +351,17 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
 
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-<<<<<<< HEAD
     # Only the handler's own command went out: no auto-complete, no auto/fallback fail. The
     # handler's command follows the worker's retry rule (issue #501): an unknown-outcome
     # complete is retried until the budget runs out; unfenced fail/error and 404 are not.
     assert all(p.endswith(suffix) for p in sent), sent
-    retried = command == "complete" and outcome != "404"
+    # Definite rejections (400/409) are never retried; a provably-not-applied send
+    # (connect-error) is retried for every command.
+    retried = outcome == "connect-error" or (
+        command == "complete" and outcome not in ("404", "400", "409")
+    )
     expected = worker._job_command_max_attempts if retried else 1  # pyright: ignore[reportPrivateUsage]
     assert len(sent) == expected
-=======
-    # Exactly the handler's own command went out (scoped-client calls are not retried):
-    # no auto-complete, no auto/fallback fail, no duplicate.
-    _, suffix = _COMMANDS[command]
-    assert len(sent) == 1 and sent[0].endswith(suffix), sent
 
 
 @pytest.mark.asyncio
@@ -411,7 +409,6 @@ async def test_handler_command_cancelled_in_flight_suppresses_auto_action(
         await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
     assert len(sent) == 1 and sent[0].endswith(suffix), sent
->>>>>>> 0132522 (chore: address review comments — assert single request and cover in-flight cancellation)
 
 
 @pytest.mark.asyncio
