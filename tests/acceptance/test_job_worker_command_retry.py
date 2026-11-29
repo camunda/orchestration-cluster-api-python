@@ -431,7 +431,7 @@ async def test_handler_command_for_other_job_fails_like_any_handler_error(strate
 
     else:
 
-        async def handler(job: Any) -> Any:  # type: ignore[misc]
+        async def handler(job: Any) -> Any:
             await job.client.complete_job(job_key="99999")
 
     worker = _handler_worker(transport, handler, strategy)
