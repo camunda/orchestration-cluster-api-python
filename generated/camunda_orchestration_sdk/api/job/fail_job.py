@@ -133,6 +133,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -140,6 +141,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -147,6 +149,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -154,6 +157,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -161,9 +165,13 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="fail_job"
+            response.status_code,
+            response.content,
+            operation_id="fail_job",
+            job_key=job_key,
         )
     return None
 
@@ -224,6 +232,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -231,6 +240,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -238,6 +248,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -245,6 +256,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -252,8 +264,12 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="fail_job"
+            response.status_code,
+            response.content,
+            operation_id="fail_job",
+            job_key=job_key,
         )
     return None

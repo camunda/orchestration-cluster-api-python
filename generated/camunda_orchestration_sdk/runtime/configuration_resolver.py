@@ -76,6 +76,10 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_WORKER_NAME: str
     CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS: str
 
+    # Job command retry
+    CAMUNDA_JOB_COMMAND_RETRY_UNFENCED: str
+    CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: str
+
     # HTTP connection pool
     CAMUNDA_HTTP_MAX_CONNECTIONS: str
 
@@ -123,6 +127,9 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_WORKER_REQUEST_TIMEOUT",
     "CAMUNDA_WORKER_NAME",
     "CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS",
+    # Job command retry
+    "CAMUNDA_JOB_COMMAND_RETRY_UNFENCED",
+    "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
     # HTTP connection pool
     "CAMUNDA_HTTP_MAX_CONNECTIONS",
     # Application user agent
@@ -359,6 +366,24 @@ class CamundaSdkConfiguration(BaseModel):
     CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS: float | None = Field(
         default=None,
         description="Default maximum startup jitter in seconds for all workers.",
+    )
+
+    # Job command retry
+    CAMUNDA_JOB_COMMAND_RETRY_UNFENCED: Literal["off", "within-lease"] | None = Field(
+        default=None,
+        description=(
+            "Retry of fail_job / throw_job_error without a job lease token after an unknown "
+            "outcome: off (default) or within-lease (retry only until the job deadline "
+            "minus the lease margin)."
+        ),
+    )
+    CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Safety margin in milliseconds before the job deadline at which within-lease "
+            "retries stop. Default 2000."
+        ),
     )
 
     # HTTP connection pool
