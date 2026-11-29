@@ -58,8 +58,8 @@ if TYPE_CHECKING:
 # complete only reports finished side effects, so retrying it is at-least-once at worst.
 # An unfenced fail / throw-error retried after the lease expired could hit another
 # worker's activation, so it is retried after an unknown outcome only when the switch is
-# "within-lease". Every retry, fenced or not, stops at the job deadline - margin: past it
-# the lease token has expired and a late send could affect a later activation.
+# "within-lease", and then only until the job deadline - margin. Other retries use the
+# normal attempt budget.
 _JOB_COMMAND_NOT_APPLIED_STATUSES = frozenset({429, 503})
 _JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES = frozenset({500, 502, 504})
 # Transport errors raised before the request was sent (connection never established).
@@ -222,9 +222,10 @@ def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool:
     worker must not follow the handler's error with a ``fail_job`` for the same job.
 
     Only errors that leave the command possibly applied count (unknown outcome or 404); a
-    definite rejection or a not-applied response is an ordinary handler error. An
-    ``ApiError`` names its operation but not its job, so it counts whatever job it targeted:
-    skipping an automatic ``fail_job`` at worst lets the job time out."""
+    definite rejection or a not-applied response is an ordinary handler error. The error
+    must name both a terminal job-command operation and THIS job (issue #501: classify by
+    operation and target job). A command the handler sent for another job, or an error that
+    does not say which job it targeted (a plain ``ApiError``), is an ordinary handler error."""
     from camunda_orchestration_sdk.errors import ApiError
 
     seen: set[int] = set()
@@ -232,15 +233,21 @@ def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool:
     while current is not None and id(current) not in seen:
         seen.add(id(current))
         if isinstance(current, JobCommandError):
-            return True
+            if str(current.job_key) == str(job_key):
+                return True
+            current = current.__cause__ or current.__context__
+            continue
         may_have_landed = classify_job_command_error(current) in (
             "unknown",
             "not_found",
         )
+        target = getattr(current, "job_key", None)
         if (
             may_have_landed
             and isinstance(current, ApiError)
             and current.operation_id in _TERMINAL_JOB_COMMAND_OPERATIONS
+            and target is not None
+            and str(target) == str(job_key)
         ):
             return True
         if may_have_landed and isinstance(current, httpx.RequestError):
@@ -1838,9 +1845,10 @@ class _JobCommandRetryRun:
         self.within_lease = (
             worker.config.job_command_retry_unfenced_fail_and_error == "within-lease"
         )
-        # Every retry, fenced or not, stops at the job's deadline minus the margin: past it
-        # the lease token has expired and the job may be re-activated, so a late retry could
-        # act on (or be rejected against) a later activation.
+        # Issue #501: only an unfenced fail / throw-error retried after an unknown outcome
+        # (allowed under "within-lease") stops at the job's deadline minus the margin. Every
+        # other retry keeps the normal attempt budget: a fenced retry cannot act on a later
+        # activation (stale token -> 409), and a complete only reports finished work.
         self.cutoff_s: float | None = None
         if isinstance(deadline_ms, int):
             margin = worker.config.job_command_retry_lease_margin_ms
@@ -1855,8 +1863,10 @@ class _JobCommandRetryRun:
     def _retry_blocked(self, at_s: float) -> bool:
         """Whether a retry sent at ``at_s`` would fall outside the job's lease. An unfenced
         fail / throw-error after an unknown outcome needs a known deadline to retry at all."""
+        if not (self.unfenced_fail_or_error and self.uncertain is not None):
+            return False
         if self.cutoff_s is None:
-            return self.unfenced_fail_or_error and self.uncertain is not None
+            return True
         return at_s >= self.cutoff_s
 
     def _stop_at_lease(self, exc: BaseException) -> JobCommandError:
