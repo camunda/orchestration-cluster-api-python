@@ -2,6 +2,76 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.29 (2026-11-29)
+
+### Bug Fixes
+
+- **worker**: Apply job-command retry rule to handler commands; bound within-lease retries
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **worker**: Scope lease-deadline gate per #501; match command errors to job
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **worker**: Stop job-command retries at the lease deadline; no failJob after own command
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+### Chores
+
+- Restore uv.lock accidentally rewritten by docs commit
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for handler-command retry rule
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for handler-command sender typing
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for job-command exhaustion warning
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for job-key-scoped command errors
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for lease-deadline retry bound
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Regenerate SDK for lease-fenced job-command retry
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`74a420b`](https://github.com/camunda/orchestration-cluster-api-python/commit/74a420bf455ad20c35eb07d346c08ff6d5e174a9))
+
+- **worker**: Type handler-command senders without Any to keep escape-hatch baseline
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+- **worker**: Warn once on job-command retry exhaustion at the shared boundary
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+### Documentation
+
+- **worker**: Document early reactivation risk of within-lease unfenced retries
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+### Features
+
+- **worker**: Fence job-command retries by lease token; add unfenced switch
+  ([#502](https://github.com/camunda/orchestration-cluster-api-python/pull/502),
+  [`e9d05f9`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9d05f9b24b63f076fa23248276261596e8d1a8a))
+
+
 ## v11.0.0-dev.28 (2026-11-28)
 
 ### Bug Fixes
