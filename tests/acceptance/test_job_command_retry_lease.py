@@ -456,15 +456,23 @@ async def test_within_lease_rechecks_cutoff_after_backoff(command: str) -> None:
 # --- Review round 5: retries bounded by the lease deadline; captured-client errors -------
 
 
+# --- Review round 6: the deadline gate is scoped to unfenced fail/error after unknown ------
+
+
+def _gated(command: str, token: str | None, first: int) -> bool:
+    return command != "complete" and token is None and first == 504
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
 @pytest.mark.parametrize("token", [None, "lease-1"])
 @pytest.mark.parametrize("first", [503, 504])
-async def test_no_retry_is_sent_after_the_lease_deadline(
+async def test_deadline_gate_applies_only_to_unfenced_fail_and_error_after_unknown(
     command: str, token: str | None, first: int
 ) -> None:
-    """Fenced or not, not-applied or unknown: no retry is sent at or after deadline - margin,
-    so an expired send can never reach a later activation of the job."""
+    """Issue #501: under "within-lease" only an unfenced fail / throw-error retried after an
+    unknown outcome stops at deadline - margin; every other retry keeps the attempt budget,
+    even with a deadline already inside the margin."""
     callback, suffix = _COMMANDS[command]
     clock = ManualClock(start=_START_S)
     sent_at: list[float] = []
@@ -480,14 +488,16 @@ async def test_no_retry_is_sent_after_the_lease_deadline(
         clock=clock,
         job_command_retry_unfenced_fail_and_error="within-lease",
     )
-    worker._job_command_max_attempts = 1000  # pyright: ignore[reportPrivateUsage]
-    deadline_ms = int((_START_S + 5) * 1000)
-    cutoff = (deadline_ms - 2000) / 1000
+    worker._job_command_max_attempts = 4  # pyright: ignore[reportPrivateUsage]
+    # Deadline already inside the margin (e.g. a 1 s activation timeout, 2 s margin).
+    deadline_ms = int((_START_S + 1) * 1000)
 
     await worker._execute_job(_job(token, deadline_ms=deadline_ms))  # pyright: ignore[reportPrivateUsage]
 
-    assert recorder.command_requests > 1
-    assert all(t < cutoff for t in sent_at), (sent_at, cutoff)
+    if _gated(command, token, first):
+        assert recorder.command_requests == 1
+    else:
+        assert recorder.command_requests == 4
     # No fail_job beyond the command itself.
     assert recorder.fail_calls() == (recorder.command_requests if command == "fail" else 0)
 
@@ -495,18 +505,16 @@ async def test_no_retry_is_sent_after_the_lease_deadline(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
 @pytest.mark.parametrize("token", [None, "lease-1"])
-async def test_fenced_retry_rechecks_deadline_after_backoff(
-    command: str, token: str | None
-) -> None:
+async def test_off_keeps_attempt_budget_for_not_applied(command: str, token: str | None) -> None:
+    """With the switch "off", a not-applied retry is not cut short by the deadline."""
     callback, suffix = _COMMANDS[command]
-    clock = _OversleepingClock(start=_START_S)
     recorder = _Recorder(suffix, lambda _n: _problem(503))
-    worker = _worker(recorder, callback, clock=clock)
+    worker = _worker(recorder, callback, clock=ManualClock(start=_START_S))
+    worker._job_command_max_attempts = 3  # pyright: ignore[reportPrivateUsage]
 
-    await worker._execute_job(_job(token, deadline_ms=int((_START_S + 5) * 1000)))  # pyright: ignore[reportPrivateUsage]
+    await worker._execute_job(_job(token, deadline_ms=int((_START_S + 1) * 1000)))  # pyright: ignore[reportPrivateUsage]
 
-    # The backoff overran the lease: the retry is not sent.
-    assert recorder.command_requests == 1
+    assert recorder.command_requests == 3
 
 
 def _captured_client_handler(path: str) -> Callable[[Any], Any]:
@@ -598,3 +606,64 @@ async def test_captured_client_definite_rejection_still_fails_job() -> None:
     worker = _worker(recorder, handler)
     await worker._execute_job(_job("lease-1"))  # pyright: ignore[reportPrivateUsage]
     assert recorder.fail_calls() == 1
+
+
+# --- Review round 6: command errors match the operation AND the target job ---------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/completion", "/failure", "/error"])
+@pytest.mark.parametrize("status", [404, 504])
+async def test_captured_client_command_for_other_job_still_fails_job(
+    path: str, status: int
+) -> None:
+    """A handler for job A whose command for job B fails takes the normal failure path."""
+    client = CamundaAsyncClient(
+        httpx_args={"transport": httpx.MockTransport(lambda _r: _problem(status))}
+    )
+    method = {"/completion": "complete_job", "/failure": "fail_job", "/error": "throw_job_error"}[path]
+    from camunda_orchestration_sdk.models.job_completion_request import JobCompletionRequest
+    from camunda_orchestration_sdk.models.job_error_request import JobErrorRequest
+    from camunda_orchestration_sdk.models.job_fail_request import JobFailRequest
+
+    data = {
+        "complete_job": JobCompletionRequest(),
+        "fail_job": JobFailRequest(retries=0),
+        "throw_job_error": JobErrorRequest(error_code="E"),
+    }[method]
+
+    async def handler(_job: Any) -> Any:
+        await getattr(client, method)(job_key="99999", data=data)
+
+    recorder = _Recorder("/failure", _OK)
+    worker = _worker(recorder, handler)
+    await worker._execute_job(_job("lease-1"))  # pyright: ignore[reportPrivateUsage]
+    assert recorder.fail_calls() == 1
+
+
+@pytest.mark.parametrize("key,expected", [("12345", True), ("99999", False)])
+def test_job_command_error_matches_target_job(key: str, expected: bool) -> None:
+    from camunda_orchestration_sdk.runtime.job_worker import (
+        JobCommandOutcomeUnknown,
+        _terminal_job_command_error,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    err = JobCommandOutcomeUnknown("complete_job", key, RuntimeError("504"))
+    wrapped = RuntimeError("handler")
+    wrapped.__cause__ = err
+    assert _terminal_job_command_error(err, "12345") is expected
+    assert _terminal_job_command_error(wrapped, "12345") is expected
+
+
+def test_api_error_without_job_key_is_a_handler_error() -> None:
+    from camunda_orchestration_sdk.errors import UnexpectedStatus
+    from camunda_orchestration_sdk.runtime.job_worker import (
+        _terminal_job_command_error,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    assert _terminal_job_command_error(
+        UnexpectedStatus(504, b"", operation_id="complete_job"), "12345"
+    ) is False
+    assert _terminal_job_command_error(
+        UnexpectedStatus(504, b"", operation_id="complete_job", job_key="12345"), "12345"
+    ) is True

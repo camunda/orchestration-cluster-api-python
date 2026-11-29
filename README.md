@@ -624,7 +624,7 @@ The SDK's acceptance tests guard these properties (`tests/acceptance/test_proces
 | `worker_name` | env / `"camunda-python-sdk-worker"` | Identifier for this worker in Camunda |
 | `with_lease` | `False` | Activate jobs with a lease; the worker then sends each job's lease token on complete, fail and throw-error |
 | `job_command_retry_unfenced_fail_and_error` | env / `"off"` | `"off"` or `"within-lease"`. See [Job Command Retries](#job-command-retries) |
-| `job_command_retry_lease_margin_ms` | env / `2000` | Every job-command retry (fenced or not) stops at the job deadline minus this margin |
+| `job_command_retry_lease_margin_ms` | env / `2000` | With `within-lease`, unfenced fail / throw-error retries after an unknown outcome stop at the job deadline minus this margin |
 
 The following are keyword-only arguments on `create_job_worker`, not part of `WorkerConfig`:
 
