@@ -303,15 +303,25 @@ def _handler_issues(command: str, swallow: bool, sync: bool) -> Callable[[Any], 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("strategy", ["async", "thread"])
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
-@pytest.mark.parametrize("outcome", ["504", "404", "read-timeout"])
+@pytest.mark.parametrize(
+    "outcome",
+    ["500", "504", "404", "400", "409", "read-timeout", "remote-protocol", "connect-error"],
+)
 @pytest.mark.parametrize("swallow", [True, False])
 async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
     strategy: str, command: str, outcome: str, swallow: bool
 ) -> None:
     responders: dict[str, Callable[[int], httpx.Response]] = {
+        "500": _status(500),
         "504": _status(504),
         "404": _status(404),
+        # Definite rejections (ApiError) of a command that was sent: the handler owned
+        # the terminal outcome, so the worker must not follow up with an automatic fail.
+        "400": _status(400),
+        "409": _status(409),
         "read-timeout": _raise(httpx.ReadTimeout("read timed out")),
+        "remote-protocol": _raise(httpx.RemoteProtocolError("reset")),
+        "connect-error": _raise(httpx.ConnectError("refused")),
     }
     _, suffix = _COMMANDS[command]
     recorder = _Recorder(suffix, responders[outcome])
