@@ -2,6 +2,32 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.30 (2026-11-29)
+
+### Bug Fixes
+
+- **worker**: Never auto-fail a job after a handler-issued terminal command
+  ([#504](https://github.com/camunda/orchestration-cluster-api-python/pull/504),
+  [`7326ca3`](https://github.com/camunda/orchestration-cluster-api-python/commit/7326ca311ce602d63d63981b07a8e1412b6162ff))
+
+### Chores
+
+- Address review comments — assert single request and cover in-flight cancellation
+  ([#504](https://github.com/camunda/orchestration-cluster-api-python/pull/504),
+  [`7326ca3`](https://github.com/camunda/orchestration-cluster-api-python/commit/7326ca311ce602d63d63981b07a8e1412b6162ff))
+
+- Resolve rebase conflicts with retry rule from #502 in handler-command tests
+  ([#504](https://github.com/camunda/orchestration-cluster-api-python/pull/504),
+  [`7326ca3`](https://github.com/camunda/orchestration-cluster-api-python/commit/7326ca311ce602d63d63981b07a8e1412b6162ff))
+
+- **generation**: Regenerate SDK for terminal-command auto-fail suppression
+  ([#504](https://github.com/camunda/orchestration-cluster-api-python/pull/504),
+  [`7326ca3`](https://github.com/camunda/orchestration-cluster-api-python/commit/7326ca311ce602d63d63981b07a8e1412b6162ff))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`e371133`](https://github.com/camunda/orchestration-cluster-api-python/commit/e371133375fa5bc36f1d85f0f6fa2081249910a5))
+
+
 ## v11.0.0-dev.29 (2026-11-29)
 
 ### Bug Fixes
