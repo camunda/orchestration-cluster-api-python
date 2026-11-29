@@ -44,12 +44,20 @@ if TYPE_CHECKING:
     from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient
 
 
-# --- Job command retry policy -------------------------------------------------------------
-# Job commands (complete / fail / throw error) are not idempotent: if one was applied but
-# its response was lost, a retry gets 404 and the worker would report a failure for a job
-# that actually succeeded. So a job command is retried only when the server says it was
-# NOT applied (429 / 503) or the request never left the client (connect failure). 500, 502,
-# 504, read timeouts and resets after send leave the outcome unknown and are never retried.
+# --- Job command retry policy (issues #498, #501) -----------------------------------------
+# Error classes: "retry" = NOT applied (429 / 503 / connect failure before send); "unknown" =
+# may have been applied (500 / 502 / 504, read timeout, reset after send); "not_found" = 404.
+#
+# | command          | lease token present        | no lease token                         |
+# | complete_job     | retry not-applied, unknown | retry not-applied, unknown             |
+# | fail_job         | retry not-applied, unknown | retry not-applied; unknown per switch  |
+# | throw_job_error  | retry not-applied, unknown | same as fail_job                       |
+#
+# A token fences the command, so a retry cannot act on someone else's activation. A
+# complete only reports finished side effects, so retrying it is at-least-once at worst.
+# An unfenced fail / throw-error retried after the lease expired could hit another
+# worker's activation, so it is retried after an unknown outcome only when the switch is
+# "within-lease", and then only until deadline - margin.
 _JOB_COMMAND_NOT_APPLIED_STATUSES = frozenset({429, 503})
 _JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES = frozenset({500, 502, 504})
 # Transport errors raised before the request was sent (connection never established).
@@ -61,24 +69,63 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
 )
 
 
-class JobCommandOutcomeUnknown(Exception):
+UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
+"""Retry policy for ``fail_job`` / ``throw_job_error`` sent WITHOUT a job lease token after
+an unknown outcome (issue #501). ``"off"`` never retries them; ``"within-lease"`` retries
+them only until the job's deadline minus the lease margin."""
+
+DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
+DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
+
+
+class JobCommandError(Exception):
+    """An error raised by one of the worker's own job commands (complete / fail / throw
+    error), as opposed to an error raised by the handler. The worker never answers one of
+    these with ``fail_job``: the command may have landed, or the engine is unreachable."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException, msg: str) -> None:
+        super().__init__(msg)
+        self.command = command
+        self.job_key = job_key
+        self.cause = cause
+
+
+class JobCommandRejected(JobCommandError):
+    """A job command was definitely rejected (e.g. 400, 409 on a first attempt)."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
+        super().__init__(command, job_key, cause, f"{command} for job {job_key}: rejected ({cause!r})")
+
+
+class JobCommandRetriesExhausted(JobCommandError):
+    """A job command was retried until its budget ran out without a definite outcome."""
+
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, attempts: int
+    ) -> None:
+        super().__init__(
+            command,
+            job_key,
+            cause,
+            f"{command} for job {job_key}: outcome unknown after {attempts} attempts",
+        )
+        self.attempts = attempts
+
+
+class JobCommandOutcomeUnknown(JobCommandError):
     """A job command's outcome is unknown: it may or may not have been applied."""
 
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
-        super().__init__(f"{command} for job {job_key}: outcome unknown ({cause!r})")
-        self.command = command
-        self.job_key = job_key
-        self.cause = cause
+        super().__init__(
+            command, job_key, cause, f"{command} for job {job_key}: outcome unknown ({cause!r})"
+        )
 
 
-class JobCommandJobNotFound(Exception):
+class JobCommandJobNotFound(JobCommandError):
     """A job command got 404: the job was already completed, failed or timed out."""
 
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
-        super().__init__(f"{command} for job {job_key}: job not found")
-        self.command = command
-        self.job_key = job_key
-        self.cause = cause
+        super().__init__(command, job_key, cause, f"{command} for job {job_key}: job not found")
 
 
 def _job_command_status(exc: BaseException) -> int | None:
@@ -118,6 +165,14 @@ def _lease_token_value(job: ActivatedJobResult) -> str | None:
     if not isinstance(token, str):
         return None
     return token or None
+
+def _job_deadline_ms(job: ActivatedJobResult) -> int | None:
+    """The activated job's deadline (epoch ms), or ``None`` when it is not available."""
+    deadline = getattr(job, "deadline", None)
+    if isinstance(deadline, bool) or not isinstance(deadline, int):
+        return None
+    return deadline
+
 
 _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
@@ -362,6 +417,13 @@ class WorkerConfig:
     superseded activation. Off by default, matching the engine. Requires a server that
     supports job leases: rather than degrade to unfenced commands, a worker that asked for a
     lease and is handed a job without a token raises ``LeaseNotHonoredError``."""
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
+    """Whether ``fail_job`` / ``throw_job_error`` sent without a lease token are retried after
+    an unknown outcome: ``"off"`` or ``"within-lease"``. Falls back to
+    ``CAMUNDA_JOB_COMMAND_RETRY_UNFENCED`` (client config, then env), then ``"off"``."""
+    job_command_retry_lease_margin_ms: int | None = None
+    """With ``"within-lease"``, retries stop at the job deadline minus this margin. Falls back
+    to ``CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS``, then ``2000``."""
 
 
 def resolve_worker_config(
@@ -411,6 +473,16 @@ def resolve_worker_config(
             "camunda-python-sdk-worker",
         ),
         with_lease=config.with_lease,
+        job_command_retry_unfenced_fail_and_error=_pick(
+            config.job_command_retry_unfenced_fail_and_error,
+            "CAMUNDA_JOB_COMMAND_RETRY_UNFENCED",
+            DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY,
+        ),
+        job_command_retry_lease_margin_ms=_pick(
+            config.job_command_retry_lease_margin_ms,
+            "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
+            DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS,
+        ),
     )
 
 
@@ -425,6 +497,8 @@ class _ResolvedWorkerConfig:
     fetch_variables: list[str] | None
     worker_name: str
     with_lease: bool
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
+    job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
 
 
 class JobError(Exception):
@@ -726,7 +800,24 @@ class JobWorker:
             fetch_variables=config.fetch_variables,
             worker_name=config.worker_name if config.worker_name is not None else "camunda-python-sdk-worker",
             with_lease=config.with_lease,
+            job_command_retry_unfenced_fail_and_error=(
+                config.job_command_retry_unfenced_fail_and_error
+                if config.job_command_retry_unfenced_fail_and_error is not None
+                else DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY
+            ),
+            job_command_retry_lease_margin_ms=(
+                config.job_command_retry_lease_margin_ms
+                if config.job_command_retry_lease_margin_ms is not None
+                else DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
+            ),
         )
+        if resolved.job_command_retry_unfenced_fail_and_error not in ("off", "within-lease"):
+            raise ValueError(
+                "job_command_retry_unfenced_fail_and_error must be 'off' or 'within-lease', "
+                f"got {resolved.job_command_retry_unfenced_fail_and_error!r}"
+            )
+        if resolved.job_command_retry_lease_margin_ms < 0:
+            raise ValueError("job_command_retry_lease_margin_ms must be >= 0")
 
         self.callback = callback
         self.config = resolved
@@ -1241,8 +1332,8 @@ class JobWorker:
                 self.active_jobs += len(jobsResult.jobs)
         return jobsResult.jobs  # Return list of jobs
 
-    # Retry budget for job commands the server reports as not applied (429 / 503 /
-    # connect failure). Class attributes so tests can shrink the backoff.
+    # Retry budget for job commands (see the policy table at the top of this module).
+    # Class attributes so tests can shrink the backoff.
     _job_command_max_attempts: int = 5
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
@@ -1252,12 +1343,25 @@ class JobWorker:
         command: str,
         job_key: object,
         send: Callable[[], Awaitable[object]],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
     ) -> object:
-        """Send a job command, retrying only when it was definitely not applied.
+        """Send a job command under the job-command retry rule (issue #501).
 
-        Raises ``JobCommandOutcomeUnknown`` when the outcome is unknown (500/502/504, read
-        timeout, reset after send) and ``JobCommandJobNotFound`` on 404; neither is retried.
+        Returns normally when the command was applied, or when a retry finds it already
+        settled (404, or 409 on a leased command). Raises a :class:`JobCommandError`
+        otherwise; the caller never answers one with ``fail_job``.
         """
+        fenced = lease_token is not None
+        unfenced_fail_or_error = not fenced and command != "complete_job"
+        within_lease = (
+            self.config.job_command_retry_unfenced_fail_and_error == "within-lease"
+        )
+        cutoff_s: float | None = None
+        if unfenced_fail_or_error and within_lease and isinstance(deadline_ms, int):
+            cutoff_s = (deadline_ms - self.config.job_command_retry_lease_margin_ms) / 1000.0
+
         attempt = 0
         while True:
             attempt += 1
@@ -1265,19 +1369,39 @@ class JobWorker:
                 return await send()
             except Exception as exc:
                 kind = classify_job_command_error(exc)
-                if kind == "unknown":
-                    raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+                status = _job_command_status(exc)
+                if attempt > 1 and kind == "not_found":
+                    self.logger.debug(
+                        f"job {job_key}: {command} retry got 404; the first attempt landed "
+                        "or the job is gone, treating as done"
+                    )
+                    return None
+                if attempt > 1 and fenced and status == 409:
+                    self.logger.info(
+                        f"job {job_key}: {command} retry rejected with 409 (stale lease "
+                        "token); the job was re-activated, treating as superseded"
+                    )
+                    return None
                 if kind == "not_found":
                     raise JobCommandJobNotFound(command, job_key, exc) from exc
-                if kind != "retry" or attempt >= self._job_command_max_attempts:
-                    raise
+                if kind == "unknown":
+                    if unfenced_fail_or_error and not within_lease:
+                        raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+                elif kind != "retry":
+                    raise JobCommandRejected(command, job_key, exc) from exc
+                if attempt >= self._job_command_max_attempts:
+                    raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
                 delay = min(
                     self._job_command_backoff_max_s,
                     self._job_command_backoff_base_s * (2 ** (attempt - 1)),
                 )
                 delay = delay * (0.5 + 0.5 * self._random.next())
+                if kind == "unknown" and unfenced_fail_or_error:
+                    # within-lease: only while no other worker can hold the job.
+                    if cutoff_s is None or self._clock.now() + delay >= cutoff_s:
+                        raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
                 self.logger.debug(
-                    f"{command} for job {job_key} not applied ({exc!r}); "
+                    f"{command} for job {job_key} failed ({kind}: {exc!r}); "
                     f"retry {attempt}/{self._job_command_max_attempts - 1} in {delay:.2f}s"
                 )
                 await self._clock.sleep(delay)
@@ -1384,6 +1508,8 @@ class JobWorker:
                             lambda: self.client.complete_job(
                                 job_key=job_context.job_key, data=_complete
                             ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.debug(f"Job completed: {job_context.job_key}")
 
@@ -1421,6 +1547,8 @@ class JobWorker:
                                 job_key=job_context.job_key,
                                 data=fail_data,
                             ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.info(
                             f"Job failed: {job_context.job_key} - {error_message}"
@@ -1450,6 +1578,8 @@ class JobWorker:
                                 job_key=job_context.job_key,
                                 data=error_data,
                             ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.info(
                             f"Job error thrown: {job_context.job_key} - {error_code}"
@@ -1460,6 +1590,12 @@ class JobWorker:
                         # This is a system error in the worker infrastructure, not the job logic
                         raise RuntimeError(f"Worker execution error: {error_details}")
 
+        except JobCommandRetriesExhausted as e:
+            # Never fail_job here: the engine is unreachable, so it would fail the same way.
+            self.logger.warning(
+                f"job {job_item.job_key}: {e.command} outcome unknown after {e.attempts} "
+                "attempts; the job will time out and be re-activated"
+            )
         except JobCommandOutcomeUnknown as e:
             # The command may have been applied; a follow-up fail_job could undo a success
             # or 404. Free the slot: if it was not applied, the job times out and returns.
@@ -1472,6 +1608,9 @@ class JobWorker:
                 f"Job {job_item.job_key}: {e.command} failed: job not found "
                 "(already completed, failed or timed out)"
             )
+        except JobCommandError as e:
+            # An error from the worker's own job command is never turned into fail_job.
+            self.logger.error(f"Job {job_item.job_key}: {e}")
         except Exception as e:
             self.logger.error(f"System error executing job {job_item.job_key}: {e}")
             # Try to fail the job if possible
@@ -1491,6 +1630,13 @@ class JobWorker:
                         job_key=job_item.job_key,
                         data=fallback,
                     ),
+                    lease_token=lease_token,
+                    deadline_ms=_job_deadline_ms(job_item),
+                )
+            except JobCommandRetriesExhausted as e:
+                self.logger.warning(
+                    f"job {job_item.job_key}: fallback fail_job outcome unknown after "
+                    f"{e.attempts} attempts; the job will time out and be re-activated"
                 )
             except JobCommandOutcomeUnknown:
                 self.logger.warning(

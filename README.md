@@ -622,6 +622,9 @@ The SDK's acceptance tests guard these properties (`tests/acceptance/test_proces
 | `max_concurrent_jobs` | env / `10` | Maximum jobs executing concurrently |
 | `fetch_variables` | `None` | List of variable names to fetch (None = all) |
 | `worker_name` | env / `"camunda-python-sdk-worker"` | Identifier for this worker in Camunda |
+| `with_lease` | `False` | Activate jobs with a lease; the worker then sends each job's lease token on complete, fail and throw-error |
+| `job_command_retry_unfenced_fail_and_error` | env / `"off"` | `"off"` or `"within-lease"`. See [Job Command Retries](#job-command-retries) |
+| `job_command_retry_lease_margin_ms` | env / `2000` | With `"within-lease"`, retries stop at the job deadline minus this margin |
 
 The following are keyword-only arguments on `create_job_worker`, not part of `WorkerConfig`:
 
@@ -641,6 +644,8 @@ Worker configuration fields marked "env" in the table above can be set globally 
 | `CAMUNDA_WORKER_REQUEST_TIMEOUT` | `request_timeout_milliseconds` |
 | `CAMUNDA_WORKER_NAME` | `worker_name` |
 | `CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS` | `startup_jitter_max_seconds` |
+| `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED` | `job_command_retry_unfenced_fail_and_error` |
+| `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS` | `job_command_retry_lease_margin_ms` |
 
 **Precedence:** explicit `WorkerConfig` value > environment variable / client constructor > hardcoded default.
 
@@ -684,6 +689,30 @@ client.create_job_worker(
     callback=handle_shipping,
 )
 ```
+
+### Job Command Retries
+
+The worker sends a job command (complete, fail or throw error) after your handler returns or raises. If that command fails, the worker classifies the error:
+
+- **not applied** — 429, 503, or a connection refused / DNS failure before the request was sent;
+- **unknown outcome** — 500, 502, 504, a timeout, or a connection reset after the request was sent: the command may have been applied;
+- **not found** — 404.
+
+Whether it retries depends on whether the command is **fenced by a job lease token** (jobs activated with `with_lease=True` carry one, and the worker sends it on every command):
+
+| Command | Lease token present | No lease token |
+|---|---|---|
+| complete | Retry not-applied and unknown | Retry not-applied and unknown |
+| fail | Retry not-applied and unknown | Retry not-applied only (default); unknown is governed by the switch below |
+| throw error | Retry not-applied and unknown | Same as fail |
+
+Retries use exponential backoff with jitter. A **404 on a retry** means the first attempt landed or the job is gone, and counts as done. A **409 on a retry of a leased command** means the job was re-activated (stale token), and counts as superseded. When **retries are exhausted**, the worker does not send `fail_job` (the engine is unreachable, so it would fail the same way); it logs one warning, and the job times out and is re-activated. An error from the worker's own job command is never turned into `fail_job`; only errors raised by your handler are.
+
+**The switch** `job_command_retry_unfenced_fail_and_error` (client/env: `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED`) decides what happens to a fail / throw error *without* a lease token after an unknown outcome. `"off"` (the default) never retries it. `"within-lease"` retries it only while this worker can still hold the job: until the job's deadline minus `job_command_retry_lease_margin_ms` (client/env: `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS`, default 2000). The trade-off: without a token the engine cannot tell this activation from a later one, so a retry that lands after the deadline could fail, or send down the error path, a job another worker has since activated. Before the deadline no other worker can hold the job, so a retry that lands there only brings re-activation forward. Precedence: `WorkerConfig` value, then client configuration, then environment, then `"off"`.
+
+Jobs activated without `with_lease` are unfenced, so the default leaves their fail behaviour unchanged.
+
+**Handlers must be idempotent.** Delivery is at-least-once: a command whose outcome stays unknown leaves the job to time out, and your handler runs again.
 
 ### Failing a Job
 
@@ -1051,6 +1080,8 @@ All `CAMUNDA_*` environment variables recognised by the SDK. These can also be p
 | `CAMUNDA_WORKER_REQUEST_TIMEOUT` | — | Default long-poll request timeout in milliseconds for all workers. |
 | `CAMUNDA_WORKER_NAME` | — | Default worker name for all workers. |
 | `CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS` | — | Default maximum startup jitter in seconds for all workers. |
+| `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED` | — | Retry of fail_job / throw_job_error without a job lease token after an unknown outcome: off (default) or within-lease (retry only until the job deadline minus the lease margin). |
+| `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS` | — | Safety margin in milliseconds before the job deadline at which within-lease retries stop. Default 2000. |
 | `CAMUNDA_HTTP_MAX_CONNECTIONS` | — | Maximum number of connections in the httpx connection pool. When set, the SDK builds its httpx clients with ``httpx.Limits(max_connections=N, max_keepalive_connections=N)``. An explicit ``limits`` entry in ``httpx_args`` takes precedence over this setting. |
 | `CAMUNDA_USER_AGENT` | — | Application user agent appended to the SDK ``User-Agent`` header. Every request leads with ``camunda-orchestration-sdk-python/<version>``; this value is appended after it, never replacing it. |
 | `CAMUNDA_MTLS_CERT_PATH` | — | Path to client certificate (PEM) for mTLS. |
