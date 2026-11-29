@@ -386,3 +386,68 @@ def test_invalid_switch_value_is_rejected() -> None:
 
     with pytest.raises((ValidationError, ValueError)):
         _configuration({"CAMUNDA_JOB_COMMAND_RETRY_UNFENCED": "always"}, None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["fail", "error"])
+async def test_within_lease_uncertainty_persists_across_not_applied_responses(
+    command: str,
+) -> None:
+    """504 then 503s: the first outcome stays unknown, so the cutoff still bounds retries."""
+    callback, suffix = _COMMANDS[command]
+    clock = ManualClock(start=_START_S)
+    sent_at: list[float] = []
+
+    def responder(n: int) -> httpx.Response:
+        sent_at.append(clock.now())
+        return _problem(504 if n == 1 else 503)
+
+    recorder = _Recorder(suffix, responder)
+    worker = _worker(
+        recorder,
+        callback,
+        clock=clock,
+        job_command_retry_unfenced_fail_and_error="within-lease",
+    )
+    worker._job_command_max_attempts = 1000  # pyright: ignore[reportPrivateUsage]
+    deadline_ms = int((_START_S + 5) * 1000)
+    cutoff = (deadline_ms - 2000) / 1000
+
+    await worker._execute_job(_job(deadline_ms=deadline_ms))  # pyright: ignore[reportPrivateUsage]
+
+    assert recorder.command_requests > 1
+    assert all(t < cutoff for t in sent_at), (sent_at, cutoff)
+    assert recorder.fail_calls() == (recorder.command_requests if command == "fail" else 0)
+
+
+class _OversleepingClock(ManualClock):
+    """A clock whose backoff sleeps overrun, as a delayed wake-up would."""
+
+    async def sleep(self, seconds: float) -> None:
+        await super().sleep(seconds + 10.0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["fail", "error"])
+async def test_within_lease_rechecks_cutoff_after_backoff(command: str) -> None:
+    callback, suffix = _COMMANDS[command]
+    clock = _OversleepingClock(start=_START_S)
+    sent_at: list[float] = []
+
+    def responder(_n: int) -> httpx.Response:
+        sent_at.append(clock.now())
+        return _problem(504)
+
+    recorder = _Recorder(suffix, responder)
+    worker = _worker(
+        recorder,
+        callback,
+        clock=clock,
+        job_command_retry_unfenced_fail_and_error="within-lease",
+    )
+    deadline_ms = int((_START_S + 5) * 1000)
+
+    await worker._execute_job(_job(deadline_ms=deadline_ms))  # pyright: ignore[reportPrivateUsage]
+
+    # The wake-up landed past deadline - margin, so no retry went out.
+    assert sent_at == [_START_S]
