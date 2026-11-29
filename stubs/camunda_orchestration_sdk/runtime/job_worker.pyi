@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import attrs
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 from typing import Callable, Literal, Any, Coroutine, Union, Tuple
@@ -58,8 +59,19 @@ ActionComplete = Tuple[
 ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
 ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
 ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
-JobAction = Union[ActionComplete, ActionFail, ActionError, ActionSubprocessError]
+ActionSkip = Tuple[Literal["skip"], str]
+JobAction = Union[
+    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+]
+_TERMINAL_JOB_COMMAND_OPERATIONS = frozenset(
+    {"complete_job", "fail_job", "throw_job_error"}
+)
+_TERMINAL_JOB_COMMAND_PATH = re.compile(
+    r"/jobs/([^/]+)/(?:completion|failure|error)/?$"
+)
 
+def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool: ...
+def _handler_exception_action(exc: Exception, job_key: object) -> JobAction: ...
 @attrs.define
 class JobContext(ActivatedJobResult):
     log: SdkLogger = attrs.field(factory=lambda: SdkLogger(NullLogger()))
@@ -301,6 +313,7 @@ class _JobCommandRetryRun:
         lease_token: str | None,
         deadline_ms: int | None,
     ) -> None: ...
-    def _past_cutoff(self, at_s: float) -> bool: ...
+    def _retry_blocked(self, at_s: float) -> bool: ...
+    def _stop_at_lease(self, exc: BaseException) -> JobCommandError: ...
     def before_send(self) -> None: ...
     def after_error(self, exc: Exception) -> float | None: ...

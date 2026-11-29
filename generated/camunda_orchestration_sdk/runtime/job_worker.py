@@ -4,6 +4,7 @@ import copy
 import inspect
 import threading
 import functools
+import re
 import attrs
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 from typing import (
@@ -57,7 +58,8 @@ if TYPE_CHECKING:
 # complete only reports finished side effects, so retrying it is at-least-once at worst.
 # An unfenced fail / throw-error retried after the lease expired could hit another
 # worker's activation, so it is retried after an unknown outcome only when the switch is
-# "within-lease", and then only until deadline - margin.
+# "within-lease". Every retry, fenced or not, stops at the job deadline - margin: past it
+# the lease token has expired and a late send could affect a later activation.
 _JOB_COMMAND_NOT_APPLIED_STATUSES = frozenset({429, 503})
 _JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES = frozenset({500, 502, 504})
 # Transport errors raised before the request was sent (connection never established).
@@ -197,8 +199,68 @@ ActionComplete = Tuple[
 ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
 ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
 ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
+# The handler raised an error from a terminal job command it sent itself (for example via
+# a captured client): the command may have landed, so the worker sends nothing for the job.
+ActionSkip = Tuple[Literal["skip"], str]
 
-JobAction = Union[ActionComplete, ActionFail, ActionError, ActionSubprocessError]
+JobAction = Union[
+    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+]
+
+_TERMINAL_JOB_COMMAND_OPERATIONS = frozenset(
+    {"complete_job", "fail_job", "throw_job_error"}
+)
+_TERMINAL_JOB_COMMAND_PATH = re.compile(
+    r"/jobs/([^/]+)/(?:completion|failure|error)/?$"
+)
+
+
+def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool:
+    """Whether ``exc`` (or an exception it chains) came from a terminal job command
+    (complete / fail / throw error) the handler sent itself, for instance through a client
+    it captured instead of ``job.client``. Such a command may already have landed, so the
+    worker must not follow the handler's error with a ``fail_job`` for the same job.
+
+    Only errors that leave the command possibly applied count (unknown outcome or 404); a
+    definite rejection or a not-applied response is an ordinary handler error. An
+    ``ApiError`` names its operation but not its job, so it counts whatever job it targeted:
+    skipping an automatic ``fail_job`` at worst lets the job time out."""
+    from camunda_orchestration_sdk.errors import ApiError
+
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, JobCommandError):
+            return True
+        may_have_landed = classify_job_command_error(current) in (
+            "unknown",
+            "not_found",
+        )
+        if (
+            may_have_landed
+            and isinstance(current, ApiError)
+            and current.operation_id in _TERMINAL_JOB_COMMAND_OPERATIONS
+        ):
+            return True
+        if may_have_landed and isinstance(current, httpx.RequestError):
+            try:
+                request = current.request
+            except RuntimeError:
+                request = None
+            if request is not None and request.method == "POST":
+                match = _TERMINAL_JOB_COMMAND_PATH.search(request.url.path)
+                if match is not None and match.group(1) == str(job_key):
+                    return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def _handler_exception_action(exc: Exception, job_key: object) -> JobAction:
+    """The action for a handler's uncaught, non-``JobError``/``JobFailure`` exception."""
+    if _terminal_job_command_error(exc, job_key):
+        return ("skip", str(exc))
+    return ("fail", (str(exc), None, 0, None))
 
 
 @attrs.define
@@ -839,8 +901,9 @@ def _execute_task_isolated(
     except JobFailure as e:
         return ("fail", (e.message, e.retries, e.retry_back_off, e.variables))
     except Exception as e:
-        # Catch-all for other exceptions -> Fail job
-        return ("fail", (str(e), None, 0, None))
+        # Catch-all for other exceptions -> Fail job, unless the handler's own terminal
+        # job command raised it (that command may have landed).
+        return _handler_exception_action(e, job_context.job_key)
 
 
 def _retrieve_task_exception(task: "asyncio.Task[Any]") -> None:
@@ -1560,7 +1623,7 @@ class JobWorker:
                             (e.message, e.retries, e.retry_back_off, e.variables),
                         )
                     except Exception as e:
-                        action = ("fail", (str(e), None, 0, None))
+                        action = _handler_exception_action(e, job_context.job_key)
 
                 elif self._strategy in ["thread", "process"]:
                     # Run in Pool (Isolated)
@@ -1579,6 +1642,13 @@ class JobWorker:
                     if ack_flag.value:
                         job_logger.debug(
                             f"Job {job_context.job_key} already handled by handler; skipping auto-{action[0]}"
+                        )
+                    elif action[0] == "skip":
+                        job_logger.warning(
+                            f"Job {job_context.job_key}: handler raised an error from its own "
+                            f"job command ({action[1]}); the command may have landed, so no "
+                            "fail_job is sent. If it did not, the job times out and is "
+                            "re-activated"
                         )
                     elif action[0] == "complete":
                         _, action_data = action
@@ -1768,12 +1838,11 @@ class _JobCommandRetryRun:
         self.within_lease = (
             worker.config.job_command_retry_unfenced_fail_and_error == "within-lease"
         )
+        # Every retry, fenced or not, stops at the job's deadline minus the margin: past it
+        # the lease token has expired and the job may be re-activated, so a late retry could
+        # act on (or be rejected against) a later activation.
         self.cutoff_s: float | None = None
-        if (
-            self.unfenced_fail_or_error
-            and self.within_lease
-            and isinstance(deadline_ms, int)
-        ):
+        if isinstance(deadline_ms, int):
             margin = worker.config.job_command_retry_lease_margin_ms
             self.cutoff_s = (deadline_ms - margin) / 1000.0
         self.attempt = 0
@@ -1781,29 +1850,40 @@ class _JobCommandRetryRun:
         # that stays true whatever later attempts report: an unfenced fail/error retry is
         # then only allowed while no other worker can hold the job.
         self.uncertain: BaseException | None = None
+        self.last_error: BaseException | None = None
 
-    def _past_cutoff(self, at_s: float) -> bool:
-        return self.cutoff_s is None or at_s >= self.cutoff_s
+    def _retry_blocked(self, at_s: float) -> bool:
+        """Whether a retry sent at ``at_s`` would fall outside the job's lease. An unfenced
+        fail / throw-error after an unknown outcome needs a known deadline to retry at all."""
+        if self.cutoff_s is None:
+            return self.unfenced_fail_or_error and self.uncertain is not None
+        return at_s >= self.cutoff_s
+
+    def _stop_at_lease(self, exc: BaseException) -> JobCommandError:
+        if self.uncertain is not None:
+            return JobCommandOutcomeUnknown(self.command, self.job_key, self.uncertain)
+        self._worker.logger.warning(
+            f"job {self.job_key}: {self.command} not retried past the job lease deadline "
+            f"after {self.attempt} attempts; the job will time out and be re-activated"
+        )
+        return JobCommandRetriesExhausted(self.command, self.job_key, exc, self.attempt)
 
     def before_send(self) -> None:
         """Count the attempt; refuse a retry that would leave the within-lease window
         (e.g. the backoff sleep overran)."""
         self.attempt += 1
-        if (
-            self.attempt > 1
-            and self.uncertain is not None
-            and self.unfenced_fail_or_error
-            and self._past_cutoff(self._worker._clock.now())
-        ):
-            raise JobCommandOutcomeUnknown(
-                self.command, self.job_key, self.uncertain
-            ) from self.uncertain
+        if self.attempt > 1 and self._retry_blocked(self._worker._clock.now()):
+            # attempt > 1 means an earlier attempt failed and recorded its error.
+            last = self.last_error or self.uncertain or RuntimeError("no prior attempt")
+            self.attempt -= 1  # this attempt is not sent
+            raise self._stop_at_lease(last) from last
 
     def after_error(self, exc: Exception) -> float | None:
         """Decide what follows a failed attempt: ``None`` = treat as settled, a float =
         back off that long and retry; otherwise raises a :class:`JobCommandError`."""
         w = self._worker
         command, job_key, attempt = self.command, self.job_key, self.attempt
+        self.last_error = exc
         kind = classify_job_command_error(exc)
         status = _job_command_status(exc)
         if attempt > 1 and kind == "not_found":
@@ -1842,10 +1922,9 @@ class _JobCommandRetryRun:
             w._job_command_backoff_base_s * (2 ** (attempt - 1)),
         )
         delay = delay * (0.5 + 0.5 * w._random.next())
-        if self.uncertain is not None and self.unfenced_fail_or_error:
-            # within-lease: only while no other worker can hold the job.
-            if self._past_cutoff(w._clock.now() + delay):
-                raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+        if self._retry_blocked(w._clock.now() + delay):
+            # Only while no other worker can hold the job (lease deadline - margin).
+            raise self._stop_at_lease(exc) from exc
         w.logger.debug(
             f"{command} for job {job_key} failed ({kind}: {exc!r}); "
             f"retry {attempt}/{w._job_command_max_attempts - 1} in {delay:.2f}s"
