@@ -560,6 +560,7 @@ class ConfigurationResolver:
         merged = {k: v for k, v in merged.items() if k in allowed}
 
         rejected: Exception | None = None
+        effective: CamundaSdkConfiguration | None = None
         try:
             effective = CamundaSdkConfiguration.model_validate(merged)
         except ValidationError as original:
@@ -572,6 +573,7 @@ class ConfigurationResolver:
             rejected.__cause__ = None
             rejected.__suppress_context__ = True
             raise rejected
+        assert effective is not None
 
         return ResolvedCamundaSdkConfiguration(
             effective=effective,
