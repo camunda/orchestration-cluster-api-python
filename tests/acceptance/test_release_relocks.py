@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 from packaging.version import Version
@@ -75,7 +76,8 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
     # Bump what python-semantic-release bumps: every version_toml target.
     version_toml = config["version_toml"]
     assert isinstance(version_toml, list)
-    for target in version_toml:
+    targets = cast("list[object]", version_toml)
+    for target in targets:
         assert isinstance(target, str)
         file_name, key = target.split(":", 1)
         assert key == "project.version", f"unexpected version_toml target {target}"
