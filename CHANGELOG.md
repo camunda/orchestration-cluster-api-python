@@ -2,6 +2,71 @@
 
 <!-- version list -->
 
+## v9.1.5 (2026-11-30)
+
+### Bug Fixes
+
+- **config**: Keep credentials out of repr() and str()
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **config**: Stop configuration errors echoing credentials
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+### Chores
+
+- Address review comments - assert independence from the secret
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **config**: Assert credential suppression across the visible exception chain
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **config**: Keep a rejected credential's error when another field is also invalid
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **config**: Leave empty credentials unredacted
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **config**: Type the redaction helpers with object, not Any
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **generation**: Regenerate SDK for credential repr redaction
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **generation**: Regenerate SDK for redacted configuration errors
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **generation**: Regenerate SDK for the empty-credential redaction fix
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **generation**: Regenerate SDK for the mixed-invalid-fields redaction fix
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- **generation**: Regenerate SDK for the redaction helper signatures
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+### Testing
+
+- Property-based redaction invariants (pilot)
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+- Property-based redaction invariants (pilot) (#438)
+  ([#534](https://github.com/camunda/orchestration-cluster-api-python/pull/534),
+  [`82fd996`](https://github.com/camunda/orchestration-cluster-api-python/commit/82fd99626e1eb688410cfa0883e512f0aedbde1d))
+
+
 ## v9.1.4 (2026-11-30)
 
 ### Bug Fixes
