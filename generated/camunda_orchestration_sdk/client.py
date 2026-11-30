@@ -19507,7 +19507,24 @@ class CamundaClient:
             errors.UnexpectedStatus: If the response status code is not documented.
             httpx.TimeoutException: If the request takes longer than Client.timeout.
         Returns:
-            VariableHistoryItemResult"""
+            VariableHistoryItemResult
+
+        Examples:
+            **Get a variable history item:**
+
+            .. code-block:: python
+
+                def get_variable_history_item_example(
+                    variable_history_item_key: VariableHistoryItemKey,
+                ) -> None:
+                    client = CamundaClient()
+
+                    result = client.get_variable_history_item(
+                        variable_history_item_key=variable_history_item_key,
+                    )
+
+                    print(f"{result.timestamp}: {result.name} = {result.value}")
+        """
         from .api.variable.get_variable_history_item import (
             sync as get_variable_history_item_sync,
         )
@@ -38578,7 +38595,24 @@ class CamundaAsyncClient:
             errors.UnexpectedStatus: If the response status code is not documented.
             httpx.TimeoutException: If the request takes longer than Client.timeout.
         Returns:
-            VariableHistoryItemResult"""
+            VariableHistoryItemResult
+
+        Examples:
+            **Get a variable history item:**
+
+            .. code-block:: python
+
+                def get_variable_history_item_example(
+                    variable_history_item_key: VariableHistoryItemKey,
+                ) -> None:
+                    client = CamundaClient()
+
+                    result = client.get_variable_history_item(
+                        variable_history_item_key=variable_history_item_key,
+                    )
+
+                    print(f"{result.timestamp}: {result.name} = {result.value}")
+        """
         from .api.variable.get_variable_history_item import (
             asyncio as get_variable_history_item_asyncio,
         )
