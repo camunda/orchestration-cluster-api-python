@@ -47,7 +47,10 @@ def open_umask() -> Iterator[None]:
 def no_chmod(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Make ``os.chmod`` a no-op, as it effectively is for this purpose on Windows."""
 
-    monkeypatch.setattr(os, "chmod", lambda *args, **kwargs: None)
+    def _noop_chmod(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(os, "chmod", _noop_chmod)
     yield
 
 
@@ -276,7 +279,7 @@ def test_sync_a_failed_cache_write_leaves_the_previous_entry_intact(
     this test is about could not be set up through the public surface.
     """
 
-    from camunda_orchestration_sdk.runtime.auth import _OAuthToken
+    from camunda_orchestration_sdk.runtime.auth import _OAuthToken  # pyright: ignore[reportPrivateUsage]
 
     provider = _sync_provider(
         oauth_url="http://auth.local/oauth/token",
@@ -310,7 +313,7 @@ def test_sync_a_failed_cache_write_leaves_the_previous_entry_intact(
 async def test_async_a_failed_cache_write_leaves_the_previous_entry_intact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from camunda_orchestration_sdk.runtime.auth import _OAuthToken
+    from camunda_orchestration_sdk.runtime.auth import _OAuthToken  # pyright: ignore[reportPrivateUsage]
 
     provider = _async_provider(
         oauth_url="http://auth.local/oauth/token",
@@ -378,7 +381,7 @@ async def test_async_a_raising_logger_does_not_fail_a_request_holding_a_valid_to
 ) -> None:
     """A failed cache write is only a diagnostic; it must not escape the request."""
 
-    from camunda_orchestration_sdk.runtime.auth import _OAuthToken
+    from camunda_orchestration_sdk.runtime.auth import _OAuthToken  # pyright: ignore[reportPrivateUsage]
     from camunda_orchestration_sdk.runtime.logging import SdkLogger
 
     provider = _async_provider(
