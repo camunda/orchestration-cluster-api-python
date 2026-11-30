@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping, Protocol, runtime_checkable
 import httpx
 from .logging import SdkLogger
@@ -39,7 +39,7 @@ class BasicAuthProvider:
     def get_headers(self) -> Mapping[str, str]: ...
 @dataclass
 class _OAuthToken:
-    access_token: str
+    access_token: str = field(repr=False)
     expires_at_epoch_s: float
 class OAuthClientCredentialsAuthProvider:
     def __init__(self, *, oauth_url: str, client_id: str, client_secret: str, audience: str, cache_dir: str | None = None, disk_cache_disable: bool = False, saas_401_cooldown_s: float = _SAAS_401_COOLDOWN_S_DEFAULT, transport: httpx.BaseTransport | None = None, timeout: float | None = None, logger: SdkLogger | None = None, user_agent: str | None = None) -> None: ...
