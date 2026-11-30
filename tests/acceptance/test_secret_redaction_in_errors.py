@@ -33,20 +33,19 @@ def _sentinel_for(key: str) -> str:
 def _visible_chain(exc: BaseException) -> list[BaseException]:
     """``exc`` plus every exception its printed traceback shows.
 
-    An explicit cause is always shown; an implicit context only when ``from None`` did
-    not suppress it. A cycle cannot loop forever.
+    Includes the explicit cause and every implicit context, even one ``from None``
+    suppressed, because a handler can still read it. A cycle cannot loop forever.
     """
 
     chain: list[BaseException] = []
     current: BaseException | None = exc
     while current is not None and all(current is not seen for seen in chain):
         chain.append(current)
+        # Follow suppressed contexts too: `from None` hides them from tracebacks
+        # but a handler can still read `__context__` and recover the credentials.
         if current.__cause__ is not None:
-            current = current.__cause__
-        elif not current.__suppress_context__:
-            current = current.__context__
-        else:
-            current = None
+            chain.extend(_visible_chain(current.__cause__))
+        current = current.__context__
     return chain
 
 

@@ -559,12 +559,19 @@ class ConfigurationResolver:
         allowed = CamundaSdkConfiguration.model_fields
         merged = {k: v for k, v in merged.items() if k in allowed}
 
+        rejected: Exception | None = None
         try:
             effective = CamundaSdkConfiguration.model_validate(merged)
         except ValidationError as original:
-            # `from None`: the original error is the one holding the credentials, and a
-            # chained traceback would print it in full underneath the safe one.
-            raise _configuration_error_without_secrets(merged, original) from None
+            rejected = _configuration_error_without_secrets(merged, original)
+        if rejected is not None:
+            # Raised outside the handler, and with context and cause cleared: the
+            # original error holds the credentials, and `from None` alone would still
+            # leave it reachable through `__context__`.
+            rejected.__context__ = None
+            rejected.__cause__ = None
+            rejected.__suppress_context__ = True
+            raise rejected
 
         return ResolvedCamundaSdkConfiguration(
             effective=effective,
