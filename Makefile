@@ -44,7 +44,9 @@ clean:
 clean_spec:
 	rm -rf .openapi-cache external-spec
 
-itest: generate itest-only
+# Not `itest: generate itest-only`: sibling prerequisites may run concurrently under make -j.
+itest: generate
+	$(MAKE) itest-only
 
 # Integration tests against the SDK already in generated/ (CI: the generated-sdk artifact,
 # so legs on Python 3.10, where the generator can't run, test the same output; #384).

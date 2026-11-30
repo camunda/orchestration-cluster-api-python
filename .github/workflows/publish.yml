@@ -89,11 +89,16 @@ jobs:
       - name: Generate SDK
         run: make generate SPEC_REF="${SPEC_REF}"
 
-      - name: Upload generated SDK
+      # Ship the whole generation footprint (SDK, bundled spec, other regenerated files) so
+      # later jobs test and publish exactly this output.
+      - name: Pack generation output
+        run: bash scripts/generation-artifact.sh pack generation-output.tgz
+
+      - name: Upload generation output
         uses: actions/upload-artifact@v7
         with:
-          name: generated-sdk
-          path: generated/
+          name: generation-output
+          path: generation-output.tgz
           if-no-files-found: error
 
   test:
@@ -128,16 +133,16 @@ jobs:
         run: |
           uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; print('Python', sys.version); sys.exit(0 if v == os.environ['EXPECTED'] else 'leg runs Python %s, expected %s' % (v, os.environ['EXPECTED']))"
 
-      # Replace, not overlay: the checkout carries the committed output, and files that this
-      # generation no longer produces must not linger.
-      - name: Clear committed generated SDK
-        run: rm -rf generated
-
-      - name: Download generated SDK
+      - name: Download generation output
         uses: actions/download-artifact@v8
         with:
-          name: generated-sdk
-          path: generated/
+          name: generation-output
+          path: ${{ runner.temp }}/generation-output
+
+      # Replaces generated/ and external-spec/ (so stale files cannot linger) and overlays
+      # the other regenerated files, e.g. the bundled spec the coverage checks read.
+      - name: Restore generation output
+        run: bash scripts/generation-artifact.sh restore "${{ runner.temp }}/generation-output/generation-output.tgz"
 
       - name: Run unit tests (acceptance)
         run: make test
@@ -246,8 +251,16 @@ jobs:
         with:
           node-version: 22
 
-      - name: Generate SDK
-        run: make generate SPEC_REF=${SPEC_REF}
+      # Commit the output the test matrix validated; regenerating here could publish an SDK
+      # that never passed the tests (moving spec ref, unpinned bundler).
+      - name: Download tested generation output
+        uses: actions/download-artifact@v8
+        with:
+          name: generation-output
+          path: ${{ runner.temp }}/generation-output
+
+      - name: Restore tested generation output
+        run: bash scripts/generation-artifact.sh restore "${{ runner.temp }}/generation-output/generation-output.tgz"
 
       - name: Check for changes
         id: check_changes
