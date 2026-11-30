@@ -2,6 +2,75 @@
 
 <!-- version list -->
 
+## v10.4.3 (2026-11-30)
+
+### Bug Fixes
+
+- **config**: Do not quote credential values in alias conflict errors
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+### Chores
+
+- Leave alias conflict redaction to the fix PR
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Close four gaps in the sentinel test
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Drive the client secret alias and render brace and structured logs
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Drive the memoized-401 sentinel test with a manual clock
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Format logged exceptions and narrow the token exemption
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Render client and provider again after requests
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Render logged messages and exc_info as a sink prints them
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Require the expected errors in the sync OAuth failure tests
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Tighten the sentinel test per review
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Widen the sentinel test per review
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **gen**: Regenerate for redacted alias conflict errors
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+### Testing
+
+- Scan str() of structured fields and suppressed exception contexts
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Add the sentinel-secret regression test
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+- **auth**: Add the sentinel-secret regression test (backport #435 to stable/10)
+  ([#528](https://github.com/camunda/orchestration-cluster-api-python/pull/528),
+  [`725c9b5`](https://github.com/camunda/orchestration-cluster-api-python/commit/725c9b5cf226b5bc7d4f2dd567a3a44a8f72a4bd))
+
+
 ## v10.4.2 (2026-11-30)
 
 ### Bug Fixes
