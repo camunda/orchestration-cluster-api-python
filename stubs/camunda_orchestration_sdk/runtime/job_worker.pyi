@@ -53,15 +53,15 @@ def _job_deadline_ms(job: ActivatedJobResult) -> int | None: ...
 
 _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
-ActionComplete = Tuple[
+_ActionComplete = Tuple[
     Literal["complete"], Union[dict[str, Any], JobCompletionRequest, None]
 ]
-ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
-ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
-ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
-ActionSkip = Tuple[Literal["skip"], str]
-JobAction = Union[
-    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+_ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
+_ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
+_ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
+_ActionSkip = Tuple[Literal["skip"], str]
+_JobAction = Union[
+    _ActionComplete, _ActionFail, _ActionError, _ActionSubprocessError, _ActionSkip
 ]
 _TERMINAL_JOB_COMMAND_OPERATIONS = frozenset(
     {"complete_job", "fail_job", "throw_job_error"}
@@ -71,7 +71,7 @@ _TERMINAL_JOB_COMMAND_PATH = re.compile(
 )
 
 def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool: ...
-def _handler_exception_action(exc: Exception, job_key: object) -> JobAction: ...
+def _handler_exception_action(exc: Exception, job_key: object) -> _JobAction: ...
 @attrs.define
 class JobContext(ActivatedJobResult):
     log: SdkLogger = attrs.field(factory=lambda: SdkLogger(NullLogger()))
@@ -240,7 +240,7 @@ class _JobScopedSyncClient:
 
 def _execute_task_isolated(
     callback: JobHandler, job_context: JobContext
-) -> JobAction | None: ...
+) -> _JobAction | None: ...
 def _retrieve_task_exception(task: "asyncio.Task[Any]") -> None: ...
 
 class JobWorker:
