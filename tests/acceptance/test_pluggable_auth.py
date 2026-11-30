@@ -12,10 +12,25 @@ from camunda_orchestration_sdk.runtime.auth import (
     AsyncOAuthClientCredentialsAuthProvider,
     OAuthClientCredentialsAuthProvider,
 )
-from camunda_orchestration_sdk.runtime.clock import Clock, ManualClock
 from camunda_orchestration_sdk.runtime.configuration_resolver import (
     CamundaSdkConfigPartial,
 )
+
+
+class ManualClock:
+    """Test-local controllable clock (stable/9 has no runtime clock module)."""
+
+    def __init__(self, start: float = 0.0) -> None:
+        self._t = start
+
+    def now(self) -> float:
+        return self._t
+
+    def advance_sync(self, seconds: float) -> None:
+        self._t += seconds
+
+
+Clock = ManualClock
 
 
 class _StaticAuthProvider:
@@ -535,7 +550,7 @@ def _make_sync_provider(
     saas_401_cooldown_s: float = 30.0,
     clock: Clock | None = None,
 ) -> "OAuthClientCredentialsAuthProvider":
-    return OAuthClientCredentialsAuthProvider(
+    provider = OAuthClientCredentialsAuthProvider(
         oauth_url=oauth_url,
         client_id=client_id,
         client_secret=client_secret,
@@ -544,8 +559,10 @@ def _make_sync_provider(
         disk_cache_disable=disk_cache_disable,
         saas_401_cooldown_s=saas_401_cooldown_s,
         transport=transport,
-        clock=clock,
     )
+    if clock is not None:
+        provider._now = clock.now  # type: ignore[method-assign]
+    return provider
 
 
 def _make_async_provider(
@@ -560,7 +577,7 @@ def _make_async_provider(
     saas_401_cooldown_s: float = 30.0,
     clock: Clock | None = None,
 ) -> "AsyncOAuthClientCredentialsAuthProvider":
-    return AsyncOAuthClientCredentialsAuthProvider(
+    provider = AsyncOAuthClientCredentialsAuthProvider(
         oauth_url=oauth_url,
         client_id=client_id,
         client_secret=client_secret,
@@ -569,8 +586,10 @@ def _make_async_provider(
         disk_cache_disable=disk_cache_disable,
         saas_401_cooldown_s=saas_401_cooldown_s,
         transport=transport,
-        clock=clock,
     )
+    if clock is not None:
+        provider._now = clock.now  # type: ignore[method-assign]
+    return provider
 
 
 def _ok(token: str, expires_in: int = 3600) -> "Callable[[int, httpx.Request], httpx.Response]":
