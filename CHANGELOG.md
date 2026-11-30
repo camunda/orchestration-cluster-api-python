@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v10.4.0 (2026-11-30)
+
+### Chores
+
+- **generation**: Regenerate SDK for handler terminal-command ledger
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`bc77ce6`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc77ce6478b7f6063c53cf3ab916d38ea96d530a))
+
+### Continuous Integration
+
+- Log in to Vault with GitHub OIDC for community notifications
+  ([`c839ef7`](https://github.com/camunda/orchestration-cluster-api-python/commit/c839ef7327a9c54e51bd0f25e5e3aa86f3c79e64))
+
+### Features
+
+- **worker**: Skip automatic complete/fail after a handler-sent terminal command
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+- **worker**: Skip automatic complete/fail after a handler-sent terminal command (#510)
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+
 ## v10.3.0 (2026-11-30)
 
 ### Bug Fixes
