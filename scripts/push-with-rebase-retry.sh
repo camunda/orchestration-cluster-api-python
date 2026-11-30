@@ -7,6 +7,11 @@
 #
 # Never force-pushes. A rebase conflict, or a push failure for any reason other than a
 # non-fast-forward rejection, fails immediately and loudly.
+#
+# If PUSHED_SHA_FILE is set, the SHA of the pushed commit is written to it, but only when
+# this run's commit survived the rebase and was pushed. A rebase drops the commit when a
+# concurrent commit already made the same change; HEAD is then that other commit, which
+# must not be recorded as ours, so nothing is pushed or written.
 set -euo pipefail
 
 BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
@@ -23,6 +28,11 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
     exit 1
   fi
 
+  if [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ]; then
+    echo "Nothing left to push: the rebase dropped this commit, as ${BRANCH} already has its changes."
+    exit 0
+  fi
+
   set +e
   output=$(git push origin "HEAD:${BRANCH}" 2>&1)
   status=$?
@@ -30,6 +40,9 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
   echo "$output"
 
   if [ "$status" -eq 0 ]; then
+    if [ -n "${PUSHED_SHA_FILE:-}" ]; then
+      git rev-parse HEAD > "$PUSHED_SHA_FILE"
+    fi
     exit 0
   fi
 
