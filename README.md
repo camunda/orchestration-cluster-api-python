@@ -538,6 +538,15 @@ def handle_order(job: SyncJobContext) -> dict[str, object]:
 
 > **Note:** The SDK automatically provides the right client type for each strategy — async handlers get `CamundaAsyncClient` (use `await`), thread handlers get `CamundaClient` (call directly). You don't need to create or manage these clients yourself.
 
+#### Completing, failing or throwing an error from the handler
+
+> **Behaviour change:** a handler may finish its own job itself through `job.client` (`complete_job`, `fail_job` or `throw_job_error` for `job.job_key`). The worker records every such terminal command in a per-activation command ledger, as soon as it is sent. Before sending any automatic command, the worker checks that ledger. If the handler has already sent a terminal command for this job, whether it succeeded or its outcome is unknown (still in flight, cancelled, or failed), the worker:
+>
+> - does **not** send its automatic `complete_job` when the handler returns normally, and
+> - does **not** send an automatic `fail_job` when the handler then raises.
+>
+> The skipped command is logged at debug level. So a handler that calls `fail_job` and then returns sends exactly one command (the fail), and so does a handler that calls `complete_job` itself. Commands for other jobs do not affect the current job.
+
 ### Job Logger
 
 Each `JobContext` exposes a `log` property — a scoped logger automatically bound with the job's context (job type, worker name, and job key). Use it inside your handler for structured, per-job log output:
