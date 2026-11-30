@@ -40,12 +40,9 @@ def _visible_chain(exc: BaseException) -> list[BaseException]:
     current: BaseException | None = exc
     while current is not None and all(current is not seen for seen in chain):
         chain.append(current)
-        if current.__cause__ is not None:
-            current = current.__cause__
-        elif not current.__suppress_context__:
-            current = current.__context__
-        else:
-            current = None
+        # Follow suppressed contexts too: structured reporters (Sentry etc.) read
+        # ``__context__`` even when ``from None`` hides it from the traceback.
+        current = current.__cause__ or current.__context__
     return chain
 
 
@@ -171,7 +168,7 @@ def test_no_credential_appears_in_a_validation_error() -> None:
     assert leaked == [], f"credential value echoed in the error for: {leaked}"
     # The credential-bearing original is suppressed, not merely truncated.
     assert caught.value.__cause__ is None
-    assert caught.value.__suppress_context__
+    assert caught.value.__context__ is None
     # The diagnosis survives.
     assert "CAMUNDA_CLIENT_ID" in rendered
 
@@ -190,7 +187,7 @@ def test_no_credential_appears_in_a_validation_error_raised_at_client_constructi
     leaked = [key for key in SECRET_CONFIG_KEYS if _sentinel_for(key) in rendered]
     assert leaked == [], f"credential value echoed in the error for: {leaked}"
     assert caught.value.__cause__ is None
-    assert caught.value.__suppress_context__
+    assert caught.value.__context__ is None
 
 
 def test_an_invalid_non_secret_value_is_still_shown() -> None:

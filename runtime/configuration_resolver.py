@@ -695,12 +695,21 @@ class ConfigurationResolver:
         allowed = CamundaSdkConfiguration.model_fields
         merged = {k: v for k, v in merged.items() if k in allowed}
 
+        sanitized: Exception | None = None
+        effective: CamundaSdkConfiguration | None = None
         try:
             effective = CamundaSdkConfiguration.model_validate(merged)
         except ValidationError as original:
-            # `from None`: the original error is the one holding the credentials, and a
-            # chained traceback would print it in full underneath the safe one.
-            raise _configuration_error_without_secrets(merged, original) from None
+            sanitized = _configuration_error_without_secrets(merged, original)
+        if sanitized is not None:
+            # Raised outside the handler so the credential-bearing original is not
+            # retained as ``__context__`` (``from None`` only hides it from tracebacks;
+            # structured reporters can still read it).
+            sanitized.__cause__ = None
+            sanitized.__context__ = None
+            raise sanitized
+        if effective is None:  # unreachable: validation either succeeded or raised
+            raise RuntimeError("configuration validation produced no result")
 
         return ResolvedCamundaSdkConfiguration(
             effective=effective,
