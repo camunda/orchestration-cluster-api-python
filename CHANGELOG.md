@@ -2,6 +2,44 @@
 
 <!-- version list -->
 
+## v10.3.0 (2026-11-30)
+
+### Bug Fixes
+
+- **hooks**: Annotate early UnexpectedStatus with operation and job key
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **test**: Resolve cherry-pick conflict markers in command retry tests
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+### Chores
+
+- **generation**: Regenerate SDK for early UnexpectedStatus annotation
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`87ff400`](https://github.com/camunda/orchestration-cluster-api-python/commit/87ff400752289d9d138dc967b6d6676bdd73f7e0))
+
+### Documentation
+
+- Clarify job-command retry deadline scope and job.client error handling
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+### Features
+
+- **worker**: Fence job-command retries by lease token; add unfenced switch
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **worker**: Fence job-command retries by lease token; add unfenced switch (backport #502 to
+  stable/10) ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+
 ## v10.2.3 (2026-11-28)
 
 ### Bug Fixes
