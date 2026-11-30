@@ -120,7 +120,7 @@ wheels = [
 
 [[package]]
 name = "camunda-orchestration-sdk"
-version = "9.0.7"
+version = "9.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },

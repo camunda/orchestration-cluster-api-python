@@ -3677,7 +3677,7 @@ class CamundaClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult:
         """Search for incidents of a specific element instance
@@ -3697,7 +3697,7 @@ class CamundaClient:
         Args:
             element_instance_key (str): System-generated key for a element instance. Example:
                 2251799813686789.
-            body (IncidentSearchQuery):
+            body (IncidentSearchQuery | Unset):
 
         Raises:
             errors.BadRequestError: If the response status code is 400. The provided data is not valid.
@@ -14754,7 +14754,7 @@ class CamundaAsyncClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult:
         """Search for incidents of a specific element instance
@@ -14774,7 +14774,7 @@ class CamundaAsyncClient:
         Args:
             element_instance_key (str): System-generated key for a element instance. Example:
                 2251799813686789.
-            body (IncidentSearchQuery):
+            body (IncidentSearchQuery | Unset):
 
         Raises:
             errors.BadRequestError: If the response status code is 400. The provided data is not valid.
