@@ -2,6 +2,117 @@
 
 <!-- version list -->
 
+## v9.1.2 (2026-11-30)
+
+### Bug Fixes
+
+- Detach revalidation traceback holding the credential-bearing error
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- Drop secret-bearing context from sanitized configuration errors
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- Satisfy pyright on narrowed configuration result
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Stop configuration errors echoing credentials
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Stop configuration errors echoing credentials (backport #431 to stable/9)
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+### Build System
+
+- **release**: Abort the release if relocking or staging uv.lock fails
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+- **release**: Relock and stage uv.lock in the release commit
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+- **release**: Relock and stage uv.lock in the release commit (backport #522 to stable/9)
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+### Chores
+
+- Regenerate the configuration_resolver stub from stable/9's code
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Assert credential suppression across the visible exception chain
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Keep a rejected credential's error when another field is also invalid
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Leave empty credentials unredacted
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **config**: Type the redaction helpers with object, not Any
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **generation**: Regenerate SDK for redacted configuration errors
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **generation**: Regenerate SDK for the empty-credential redaction fix
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **generation**: Regenerate SDK for the mixed-invalid-fields redaction fix
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **generation**: Regenerate SDK for the redaction helper signatures
+  ([#527](https://github.com/camunda/orchestration-cluster-api-python/pull/527),
+  [`1f037bf`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f037bf679b4ca617d8d8dd74db081acfbecc448))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`f1f033d`](https://github.com/camunda/orchestration-cluster-api-python/commit/f1f033db609f791d868c043a0ce3c7ea0ae37934))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`79502fb`](https://github.com/camunda/orchestration-cluster-api-python/commit/79502fb7eb0b4c515f548c0891e5090b0206cdbc))
+
+### Continuous Integration
+
+- Carry generation deletions (stubs and tracked files) through the artifact
+  ([#407](https://github.com/camunda/orchestration-cluster-api-python/pull/407),
+  [`3ac2365`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ac2365793ae7afb3884a0e97d0e8772794ff95b))
+
+- Publish and test the exact generation output; keep itest ordered under make -j
+  ([#407](https://github.com/camunda/orchestration-cluster-api-python/pull/407),
+  [`3ac2365`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ac2365793ae7afb3884a0e97d0e8772794ff95b))
+
+- Run each test matrix leg on the Python it names
+  ([#407](https://github.com/camunda/orchestration-cluster-api-python/pull/407),
+  [`3ac2365`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ac2365793ae7afb3884a0e97d0e8772794ff95b))
+
+### Testing
+
+- Check that the release commit carries uv.lock's version bump
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+- Fix pyright unknown type in test_release_relocks
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+- Let the relock test resolve with the network
+  ([#524](https://github.com/camunda/orchestration-cluster-api-python/pull/524),
+  [`0ade1dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ade1dca7bfbd7b53d7514c1e15df67c5d8ec7df))
+
+
 ## v9.1.1 (2026-11-30)
 
 ### Bug Fixes
