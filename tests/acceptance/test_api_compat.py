@@ -1075,12 +1075,185 @@ def test_release_retry_regates_the_new_branch_tip(
     assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
 
 
+@pytest.mark.parametrize(
+    ("mode", "expected_rc", "releases"), [("enforce", 1, 1), ("report", 0, 2)]
+)
+def test_release_retry_rechecks_the_security_gate_for_the_new_branch_tip(
+    tmp_path: Path, mode: str, expected_rc: int, releases: int
+) -> None:
+    # The stubbed git reports that the new tip does not contain the gated commit.
+    rc, out = _run_script(
+        tmp_path,
+        "semantic-release-with-retry.sh",
+        FAKE_COMPAT_RC="0",
+        GATED_SHA="abc123",
+        SECURITY_GATE_MODE=mode,
+    )
+    assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
+    assert "the security gate checked" in out
+
+
 @pytest.mark.parametrize(("git_log_fail", "expected_rc"), [("", 1), ("1", 2)])
 def test_gate_is_a_setup_error_when_commits_cannot_be_listed(
     tmp_path: Path, git_log_fail: str, expected_rc: int
 ) -> None:
     rc, out = _run_script(tmp_path, "api-compat-gate.sh", FAKE_GIT_LOG_FAIL=git_log_fail)
     assert rc == expected_rc, out
+
+
+# ---- check-gated-commits.sh (real git) -----------------------------------------------
+
+
+def _commit(repo: Path, author: str, subject: str) -> str:
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": author,
+        "GIT_AUTHOR_EMAIL": "a@example.com",
+        "GIT_COMMITTER_NAME": "c",
+        "GIT_COMMITTER_EMAIL": "c@example.com",
+    }
+    subprocess.run(
+        ["git", "commit", "-q", "--allow-empty", "-m", subject],
+        cwd=repo,
+        env=env,
+        check=True,
+    )
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def _check_gated(repo: Path, mode: str = "enforce", **env: str) -> int:
+    full_env = {**os.environ, "SECURITY_GATE_MODE": mode, **env}
+    return subprocess.run(
+        ["bash", str(_SCRIPTS / "check-gated-commits.sh")],
+        cwd=repo,
+        env=full_env,
+        check=False,
+    ).returncode
+
+
+@pytest.mark.parametrize(
+    ("recorded", "mode", "expected_rc"),
+    [
+        (True, "enforce", 0),
+        # Author and subject are caller-controlled: only the recorded SHA counts.
+        (False, "enforce", 1),
+        (False, "report", 0),
+    ],
+)
+def test_check_gated_commits_allows_only_recorded_commits(
+    tmp_path: Path, recorded: bool, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    gated = _commit(tmp_path, "Someone", "feat: gated change")
+    regen = _commit(
+        tmp_path,
+        "camunda-sdk-automation[bot]",
+        "chore(generation): update generated SDK [skip ci]",
+    )
+    allowed = regen if recorded else ""
+    rc = _check_gated(tmp_path, mode, GATED_SHA=gated, ALLOWED_SHAS=allowed)
+    assert rc == expected_rc
+
+
+@pytest.mark.parametrize(("mode", "expected_rc"), [("enforce", 1), ("report", 0)])
+def test_check_gated_commits_failures_follow_the_mode(
+    tmp_path: Path, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    _commit(tmp_path, "Someone", "feat: change")
+    assert _check_gated(tmp_path, mode, GATED_SHA="0" * 40) == expected_rc
+    assert _check_gated(tmp_path, mode) == expected_rc
+
+
+def _clone_pair(tmp_path: Path) -> tuple[Path, Path]:
+    """A bare remote with one commit on main, plus two clones of it."""
+    remote, ours, theirs = (
+        tmp_path / "remote.git",
+        tmp_path / "ours",
+        tmp_path / "theirs",
+    )
+    subprocess.run(
+        ["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True
+    )
+    for clone in (ours, theirs):
+        subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+    _commit(theirs, "Someone", "feat: base")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    subprocess.run(["git", "pull", "-q", "origin", "main"], cwd=ours, check=True)
+    return ours, theirs
+
+
+def _commit_file(repo: Path, name: str, content: str, subject: str) -> None:
+    (repo / name).write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", name], cwd=repo, check=True)
+    _commit(repo, "Someone", subject)
+
+
+def _push_with_rebase_retry(repo: Path, sha_file: Path) -> int:
+    env = {
+        **os.environ,
+        "GITHUB_REF_NAME": "main",
+        "PUSHED_SHA_FILE": str(sha_file),
+        # The rebase rewrites commits, so it needs a committer identity.
+        "GIT_COMMITTER_NAME": "c",
+        "GIT_COMMITTER_EMAIL": "c@example.com",
+    }
+    return subprocess.run(
+        ["bash", str(_SCRIPTS / "push-with-rebase-retry.sh")],
+        cwd=repo,
+        env=env,
+        check=False,
+    ).returncode
+
+
+def test_push_with_rebase_retry_records_the_pushed_commit(tmp_path: Path) -> None:
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    _commit_file(ours, "generated.txt", "regen", "chore(generation): update [skip ci]")
+
+    sha_file = tmp_path / "regen-sha"
+    assert _push_with_rebase_retry(ours, sha_file) == 0
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ours,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert sha_file.read_text().strip() == head
+
+
+def test_push_with_rebase_retry_records_nothing_when_the_rebase_drops_the_commit(
+    tmp_path: Path,
+) -> None:
+    # A concurrent commit already made the same change, so the rebase drops ours and
+    # HEAD becomes that commit, which must not be recorded as this run's own.
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "generated.txt", "regen", "feat: unchecked change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    _commit_file(ours, "generated.txt", "regen", "chore(generation): update [skip ci]")
+
+    sha_file = tmp_path / "regen-sha"
+    assert _push_with_rebase_retry(ours, sha_file) == 0
+    assert not sha_file.exists()
+    heads = [
+        subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        for repo in (ours, theirs)
+    ]
+    assert heads[0] == heads[1], "HEAD is the concurrent commit, not ours"
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------

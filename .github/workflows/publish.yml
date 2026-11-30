@@ -23,6 +23,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Blocks the release while the branch being published has open security alerts. No
+  # `needs`, so it runs alongside the tests: it can wait up to 20 minutes for CodeQL to
+  # analyse the pushed commit. Every run of this workflow can publish, so it has no `if:`.
+  security-gate:
+    permissions:
+      contents: read
+      security-events: read
+      id-token: write   # Vault login in the gate's read-only collect job
+    uses: camunda/sdk-infra/.github/workflows/sdk-security-gate.yml@v1
+    with:
+      # Report-only during rollout: findings and gate errors are warnings.
+      # Switch to enforce (remove this line) once existing alerts are triaged and the
+      # camunda-sdk-automation App has Dependabot/secret scanning read access.
+      # Keep SECURITY_GATE_MODE on the release job in step with this.
+      mode: report
+      override-reason: ${{ vars.SECURITY_GATE_OVERRIDE_REASON }}
+      override-expires: ${{ vars.SECURITY_GATE_OVERRIDE_EXPIRES }}
+    secrets:
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_JWT_PATH: ${{ secrets.VAULT_JWT_PATH }}
+      VAULT_JWT_ROLE: ${{ secrets.VAULT_JWT_ROLE }}
+      VAULT_JWT_AUDIENCE: ${{ secrets.VAULT_JWT_AUDIENCE }}
+
   spec-ref-guard:
     uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@v1
     with:
@@ -102,6 +125,7 @@ jobs:
       id-token: write
     outputs:
       has_changes: ${{ steps.check_changes.outputs.has_changes }}
+      regen-sha: ${{ steps.regen.outputs.sha }}
     steps:
       # This job pushes directly to a ruleset-protected branch. GITHUB_TOKEN can never
       # bypass a ruleset (the GitHub Actions app is not an eligible bypass actor), so the
@@ -167,6 +191,7 @@ jobs:
           fi
 
       - name: Commit generated changes
+        id: regen
         if: steps.check_changes.outputs.has_changes == 'true'
         env:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -176,16 +201,27 @@ jobs:
           git add .
           git commit -m "chore(generation): update generated SDK [skip ci]"
           # Rebase + push, retrying if another commit lands on the branch meanwhile.
-          bash scripts/push-with-rebase-retry.sh
+          # The helper records the pushed SHA only if this commit survived the rebase;
+          # release allows exactly that commit on top of the one the security gate checked.
+          PUSHED_SHA_FILE="${RUNNER_TEMP}/regen-sha" bash scripts/push-with-rebase-retry.sh
+          if [ -s "${RUNNER_TEMP}/regen-sha" ]; then
+            echo "sha=$(cat "${RUNNER_TEMP}/regen-sha")" >> "$GITHUB_OUTPUT"
+          fi
 
   release:
-    needs: generate
+    needs: [security-gate, generate]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       id-token: write
       contents: write
     environment: pypi
+    env:
+      # Read by scripts/check-gated-commits.sh, here and in semantic-release-with-retry.sh.
+      GATED_SHA: ${{ github.sha }}
+      # The only commit this run adds on top of GATED_SHA before semantic-release.
+      ALLOWED_SHAS: ${{ needs.generate.outputs.regen-sha }}
+      SECURITY_GATE_MODE: report   # keep in step with the security-gate job's `mode`
     steps:
       # semantic-release commits and pushes to a ruleset-protected branch; GITHUB_TOKEN
       # cannot bypass a ruleset, so it runs as camunda-sdk-automation instead.
@@ -217,6 +253,29 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.ref_name }}
           token: ${{ steps.app-token.outputs.token }}
+
+      # The checker and the retry driver must come from the commit the security gate
+      # checked, not from the branch tip they are checking: a commit merged since could
+      # otherwise change them. Later steps use $GATED_SCRIPTS for both.
+      - name: Load the release scripts from the gated commit
+        run: |
+          set -uo pipefail
+          dir="${RUNNER_TEMP}/gated"
+          mkdir -p "$dir"
+          if git archive "$GATED_SHA" scripts | tar -x -C "$dir"; then
+            echo "GATED_SCRIPTS=${dir}/scripts" >> "$GITHUB_ENV"
+          elif [ "$SECURITY_GATE_MODE" = "report" ]; then
+            echo "::warning::could not read scripts/ from ${GATED_SHA}; using the branch tip's (security gate in report mode; not blocking)"
+            echo "GATED_SCRIPTS=${GITHUB_WORKSPACE}/scripts" >> "$GITHUB_ENV"
+          else
+            echo "::error::could not read scripts/ from ${GATED_SHA}, the commit the security gate checked."
+            exit 1
+          fi
+
+      # The branch tip may hold commits merged after the security gate checked
+      # github.sha. Only this run's own commits may sit on top of it.
+      - name: Check the release only adds automation commits to the gated commit
+        run: bash "${GATED_SCRIPTS}/check-gated-commits.sh"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -281,7 +340,8 @@ jobs:
         run: |
           # Retries in place if the release commit's push loses a race with a concurrent
           # merge to the branch (see the script for why this is safe).
-          bash scripts/semantic-release-with-retry.sh
+          # From the gated commit, like the checker it calls after each retry's reset.
+          bash "${GATED_SCRIPTS}/semantic-release-with-retry.sh"
           uv run semantic-release publish
 
       - name: Build package
@@ -318,7 +378,7 @@ jobs:
           fi
 
   notify-release-failure:
-    needs: [spec-ref-guard, bundle-spec, test, generate, release]
+    needs: [security-gate, spec-ref-guard, bundle-spec, test, generate, release]
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     permissions: {}
     uses: camunda/sdk-infra/.github/workflows/sdk-slack-notify.yml@v1
