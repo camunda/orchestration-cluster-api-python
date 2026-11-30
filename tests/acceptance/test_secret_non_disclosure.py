@@ -20,14 +20,13 @@ import logging
 import sys
 import traceback
 from pathlib import Path
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any, cast
 
 import httpx
 import pytest
 
 from camunda_orchestration_sdk import CamundaClient, errors
-from camunda_orchestration_sdk.runtime.clock import ManualClock
 from camunda_orchestration_sdk.runtime.configuration_resolver import (
     CamundaSdkConfigPartial,
     CamundaSdkConfiguration,
@@ -98,8 +97,10 @@ class _CapturingLogger:
 
         forms = [msg]
         if args:
-            mapping = (
-                args[0] if len(args) == 1 and isinstance(args[0], Mapping) else None
+            mapping: Mapping[str, Any] | None = (
+                cast("Mapping[str, Any]", args[0])
+                if len(args) == 1 and isinstance(args[0], Mapping)
+                else None
             )
             try:
                 forms.append(msg % (mapping if mapping is not None else args))
@@ -132,9 +133,10 @@ class _CapturingLogger:
             exc_info = sys.exc_info()
         if isinstance(exc_info, BaseException):
             return "\n" + "".join(traceback.format_exception(exc_info))
-        if isinstance(exc_info, tuple) and len(exc_info) == 3:
+        if isinstance(exc_info, tuple) and len(cast("tuple[Any, ...]", exc_info)) == 3:
             kind, value, trace = cast(
-                "tuple[type[BaseException] | None, BaseException | None, Any]", exc_info
+                "tuple[type[BaseException] | None, BaseException | None, Any]",
+                exc_info,
             )
             if kind is not None:
                 return "\n" + "".join(traceback.format_exception(kind, value, trace))
@@ -211,7 +213,7 @@ _STDLIB = _StdlibRecords()
 
 
 @pytest.fixture(autouse=True)
-def _capture_stdlib_logging() -> Iterator[None]:
+def _capture_stdlib_logging() -> Iterator[None]:  # pyright: ignore[reportUnusedFunction]
     """Capture stdlib logging at DEBUG for the duration of each test in this file."""
 
     root = logging.getLogger()
@@ -333,9 +335,10 @@ class _Surfaces:
             for exc in self._chain(raised):
                 parts.append(f"{exc}")
                 parts.append(f"{exc!r}")
-                errors_of = getattr(exc, "errors", None)
+                errors_of: Any = getattr(exc, "errors", None)
                 if callable(errors_of):
-                    parts.extend(repr(error) for error in errors_of())
+                    found = cast("Iterable[object]", errors_of())
+                    parts.extend(repr(error) for error in found)
         if cache_dir is not None and cache_dir.exists():
             # Recursive: a nested cache directory is still a place a credential can land.
             for path in sorted(cache_dir.rglob("*")):
@@ -630,7 +633,7 @@ def test_the_capturing_logger_renders_brace_formatted_messages_and_structured_fi
     opaque, so each of these is a leak the collector has to see."""
 
     leaky = _StrOnlyLeak()
-    leaks: dict[str, Any] = {
+    leaks: dict[str, Callable[[_Surfaces], None]] = {
         "brace positional": lambda s: s.logger.info("token {}", leaky),
         "brace indexed": lambda s: s.logger.info("token {0}", leaky),
         "brace keyword": lambda s: s.logger.info("token {tok}", tok=leaky),
@@ -690,6 +693,24 @@ def test_the_collector_sees_stdlib_logging() -> None:
 #: run once per name: a disclosure that depends on which name the operator used (the
 #: resolver's own error messages, for one) is not reachable from the other.
 _OAUTH_SECRET_FIELDS = ("CAMUNDA_CLIENT_SECRET", "CAMUNDA_CLIENT_AUTH_CLIENTSECRET")
+
+
+def _frozen_now(_self: object) -> float:
+    return 1000.0
+
+
+@pytest.fixture
+def frozen_oauth_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Freeze the OAuth providers' clock: the memoized 401 holds for a cooldown measured
+    on ``_now()``, so a live clock would make the repeat race a runner pause."""
+
+    from camunda_orchestration_sdk.runtime import auth
+
+    for cls in (
+        auth.OAuthClientCredentialsAuthProvider,
+        auth.AsyncOAuthClientCredentialsAuthProvider,
+    ):
+        monkeypatch.setattr(cls, "_now", _frozen_now)
 
 
 @pytest.fixture(params=_OAUTH_SECRET_FIELDS)
@@ -776,7 +797,7 @@ def test_the_sentinel_survives_the_oauth_success_path(
 
 
 def test_the_sentinel_survives_the_oauth_401_path(
-    tmp_path: Path, oauth_secret_field: str
+    tmp_path: Path, oauth_secret_field: str, frozen_oauth_clock: None
 ) -> None:
     cache_dir = tmp_path / "cache"
     surfaces = _Surfaces()
@@ -784,9 +805,6 @@ def test_the_sentinel_survives_the_oauth_401_path(
     client = CamundaClient(
         configuration=_oauth_config(cache_dir, secret_field=oauth_secret_field),
         logger=surfaces.logger,
-        # A virtual clock that never advances: the memoized 401 holds for a cooldown
-        # measured on the clock, so a live one would make the repeat race a runner pause.
-        clock=ManualClock(start=1000.0),
         httpx_args={
             "transport": httpx.MockTransport(
                 _token_endpoint(401, {"error": "invalid_client"})
@@ -880,7 +898,7 @@ def test_every_declared_driven_field_is_actually_driven() -> None:
 
 
 def test_the_sentinel_survives_the_alias_taken_from_the_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, frozen_oauth_clock: None
 ) -> None:
     """The resolver reads the aliases from the environment as well as from the explicit
     configuration, along its own code path, so the environment is driven separately."""
@@ -895,7 +913,6 @@ def test_the_sentinel_survives_the_alias_taken_from_the_environment(
     client = CamundaClient(
         configuration=configuration,
         logger=surfaces.logger,
-        clock=ManualClock(start=1000.0),
         httpx_args={
             "transport": httpx.MockTransport(
                 _token_endpoint(401, {"error": "invalid_client"})
@@ -1046,7 +1063,7 @@ async def test_the_sentinel_survives_the_async_oauth_paths(
 
 @pytest.mark.asyncio
 async def test_the_sentinel_survives_the_async_oauth_401_path(
-    tmp_path: Path, oauth_secret_field: str
+    tmp_path: Path, oauth_secret_field: str, frozen_oauth_clock: None
 ) -> None:
     """The async provider has its own memoized-401 branch in ``aget_headers``."""
 
@@ -1058,8 +1075,6 @@ async def test_the_sentinel_survives_the_async_oauth_401_path(
     client = CamundaAsyncClient(
         configuration=_oauth_config(cache_dir, secret_field=oauth_secret_field),
         logger=surfaces.logger,
-        # A virtual clock that never advances, as in the sync test.
-        clock=ManualClock(start=1000.0),
         httpx_args={
             "transport": httpx.MockTransport(
                 _token_endpoint(401, {"error": "invalid_client"})
