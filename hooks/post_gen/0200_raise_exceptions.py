@@ -624,9 +624,23 @@ def modify_api_file(file_path: Path, *, spec: dict[str, Any]) -> None:
             _ensure_typing_import(tree, "cast")
             return_stmt = f"    assert response.parsed is not None\n    return cast({return_type_str}, response.parsed)"
 
+        func_call_indented = func_call.replace("\n", "\n    ")
+        job_key_annot = (
+            "        if e.job_key is None:\n            e.job_key = job_key\n"
+            if job_key_kw
+            else ""
+        )
         new_body_code = f"""
 def temp():
-    response = {func_call}
+    try:
+        response = {func_call_indented}
+    except errors.UnexpectedStatus as e:
+        # raise_on_unexpected_status=True raises from _parse_response, before the
+        # metadata-bearing raise below; annotate it so callers (e.g. the job worker)
+        # can still tell which operation and job it came from.
+        if e.operation_id is None:
+            e.operation_id = '{module_stem}'
+{job_key_annot}        raise
     if response.status_code < 200 or response.status_code >= 300:
 {raise_blocks}        raise errors.UnexpectedStatus(response.status_code, response.content, operation_id='{module_stem}'{job_key_kw})
 {return_stmt}
