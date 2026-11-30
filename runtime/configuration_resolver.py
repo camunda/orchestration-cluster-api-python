@@ -4,7 +4,14 @@ import os
 from dataclasses import dataclass
 from typing import Any, Mapping, TypedDict, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 
 CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC"]
@@ -27,6 +34,89 @@ CamundaBackpressureProfile = Literal["BALANCED", "LEGACY"]
 #: this value — or the configured ``CAMUNDA_TENANT_ID`` — when the caller does
 #: not pass a tenant. ``activate_jobs`` sends ``[DEFAULT_TENANT_ID]`` likewise.
 DEFAULT_TENANT_ID = "<default>"
+
+
+#: Configuration keys whose value is a credential. Configuration errors fire at client
+#: construction, so their messages land in application logs and crash reporters; these
+#: values are replaced with a placeholder before any error text is built from them.
+SECRET_CONFIG_KEYS: frozenset[str] = frozenset(
+    {
+        "CAMUNDA_CLIENT_SECRET",
+        "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
+        "CAMUNDA_BASIC_AUTH_PASSWORD",
+        "CAMUNDA_MTLS_KEY",
+        "CAMUNDA_MTLS_KEY_PASSPHRASE",
+    }
+)
+
+REDACTED = "***redacted***"
+
+
+def _render_config_value(key: str, value: object) -> str:
+    """Render ``value`` for an error message, as a placeholder if it is a credential."""
+
+    return REDACTED if key in SECRET_CONFIG_KEYS else repr(value)
+
+
+def _redact_secret_values(values: Mapping[str, object]) -> dict[str, object]:
+    """Copy ``values`` with every non-empty credential replaced by a placeholder.
+
+    An empty or absent credential is left as it is. It is not a secret, and replacing
+    it with a non-empty placeholder would let the redacted copy pass a presence check
+    that the real configuration failed -- costing the user the diagnosis they came for.
+    """
+
+    return {
+        k: (REDACTED if k in SECRET_CONFIG_KEYS and v not in (None, "") else v)
+        for k, v in values.items()
+    }
+
+
+def _configuration_error_without_secrets(
+    merged: Mapping[str, object], original: ValidationError
+) -> Exception:
+    """Return the error to raise for a rejected configuration, carrying no credential.
+
+    Pydantic records the input it was handed on every error, so the rendered message
+    repeats the whole merged configuration -- credentials included -- into whatever log
+    or crash reporter catches a start-up failure. Validating a redacted copy yields the
+    same diagnosis without them: the model's validators test for presence, not content,
+    so a placeholder is rejected exactly where the real value was.
+
+    The redacted copy is only a faithful diagnosis if it is rejected for the same reasons
+    as the original. When the rejected value is a credential itself (a non-string passed
+    in an explicit configuration dict, since environment variables are always strings) the
+    placeholder is accepted, so that error is missing from the redacted copy -- whether
+    the copy validates outright or fails only on some other invalid field. The original
+    cannot be reused then, so the original's errors are rendered without their input.
+    ``ValidationError`` is a ``ValueError``, so that narrower type still satisfies
+    callers catching ``ValueError``.
+    """
+
+    redacted = _redact_secret_values(merged)
+    if redacted == merged:
+        return original
+    try:
+        CamundaSdkConfiguration.model_validate(redacted)
+    except ValidationError as safe:
+        if _error_signatures(safe) == _error_signatures(original):
+            return safe
+    details = "; ".join(
+        "{loc}: {msg}".format(
+            loc=".".join(str(part) for part in error["loc"]) or "<configuration>",
+            msg=error["msg"],
+        )
+        for error in original.errors(include_input=False)
+    )
+    return ValueError(f"Invalid Camunda SDK configuration: {details}")
+
+
+def _error_signatures(
+    error: ValidationError,
+) -> list[tuple[tuple[str | int, ...], str, str]]:
+    """The location, type and message of each error, without the input it rejected."""
+
+    return [(e["loc"], e["type"], e["msg"]) for e in error.errors(include_input=False)]
 
 
 class CamundaSdkConfigPartial(TypedDict, total=False):
@@ -605,22 +695,36 @@ class ConfigurationResolver:
         allowed = CamundaSdkConfiguration.model_fields
         merged = {k: v for k, v in merged.items() if k in allowed}
 
+        sanitized: Exception | None = None
+        effective: CamundaSdkConfiguration | None = None
         try:
             effective = CamundaSdkConfiguration.model_validate(merged)
-        except ValidationError as e:
-            # Surface as-is; tests rely on pydantic's rich errors.
-            raise e
+        except ValidationError as original:
+            sanitized = _configuration_error_without_secrets(merged, original)
+        if sanitized is not None:
+            # Raised outside the handler so the credential-bearing original is not
+            # retained as ``__context__`` (``from None`` only hides it from tracebacks;
+            # structured reporters can still read it).
+            sanitized.__cause__ = None
+            sanitized.__context__ = None
+            raise sanitized
+        if effective is None:  # unreachable: validation either succeeded or raised
+            raise RuntimeError("configuration validation produced no result")
 
         return ResolvedCamundaSdkConfiguration(
             effective=effective,
             environment=self._filter_partial_config(self._environment),
-            explicit=self._filter_partial_config(self._explicit) if self._explicit is not None else None,
+            explicit=self._filter_partial_config(self._explicit)
+            if self._explicit is not None
+            else None,
         )
 
     @staticmethod
     def _filter_partial_config(values: Mapping[str, Any]) -> CamundaSdkConfigPartial:
         allowed = CamundaSdkConfiguration.model_fields
-        return cast(CamundaSdkConfigPartial, {k: v for k, v in values.items() if k in allowed})
+        return cast(
+            CamundaSdkConfigPartial, {k: v for k, v in values.items() if k in allowed}
+        )
 
     @classmethod
     def _apply_alias_resolution(
@@ -672,7 +776,9 @@ class ConfigurationResolver:
             and explicit[left] != explicit[right]
         ):
             raise ValueError(
-                f"Conflicting explicit configuration: {left}={explicit[left]!r} != {right}={explicit[right]!r}"
+                f"Conflicting explicit configuration: "
+                f"{left}={_render_config_value(left, explicit[left])} != "
+                f"{right}={_render_config_value(right, explicit[right])}"
             )
         if explicit_left_set or explicit_right_set:
             return explicit[left] if explicit_left_set else explicit[right]
@@ -682,7 +788,9 @@ class ConfigurationResolver:
 
         if env_left_set and env_right_set and environment[left] != environment[right]:
             raise ValueError(
-                f"Conflicting environment configuration: {left}={environment[left]!r} != {right}={environment[right]!r}"
+                f"Conflicting environment configuration: "
+                f"{left}={_render_config_value(left, environment[left])} != "
+                f"{right}={_render_config_value(right, environment[right])}"
             )
         if env_left_set or env_right_set:
             return environment[left] if env_left_set else environment[right]
