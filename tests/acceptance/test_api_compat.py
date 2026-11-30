@@ -1075,6 +1075,24 @@ def test_release_retry_regates_the_new_branch_tip(
     assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
 
 
+@pytest.mark.parametrize(
+    ("mode", "expected_rc", "releases"), [("enforce", 1, 1), ("report", 0, 2)]
+)
+def test_release_retry_rechecks_the_security_gate_for_the_new_branch_tip(
+    tmp_path: Path, mode: str, expected_rc: int, releases: int
+) -> None:
+    # The stubbed git reports that the new tip does not contain the gated commit.
+    rc, out = _run_script(
+        tmp_path,
+        "semantic-release-with-retry.sh",
+        FAKE_COMPAT_RC="0",
+        GATED_SHA="abc123",
+        SECURITY_GATE_MODE=mode,
+    )
+    assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
+    assert "the security gate checked" in out
+
+
 @pytest.mark.parametrize(("git_log_fail", "expected_rc"), [("", 1), ("1", 2)])
 def test_gate_is_a_setup_error_when_commits_cannot_be_listed(
     tmp_path: Path, git_log_fail: str, expected_rc: int
@@ -1112,6 +1130,157 @@ def test_guard_jobs_use_supported_tool_python(workflow: str, job_name: str) -> N
     assert job["env"]["UV_PYTHON"] == "3.12"
     setup = next(step for step in job["steps"] if "setup-python@" in step.get("uses", ""))
     assert setup["with"]["python-version"] == "3.12"
+
+
+# ---- check-gated-commits.sh (real git) -----------------------------------------------
+
+
+def _commit(repo: Path, author: str, subject: str) -> str:
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": author,
+        "GIT_AUTHOR_EMAIL": "a@example.com",
+        "GIT_COMMITTER_NAME": "c",
+        "GIT_COMMITTER_EMAIL": "c@example.com",
+    }
+    subprocess.run(
+        ["git", "commit", "-q", "--allow-empty", "-m", subject],
+        cwd=repo,
+        env=env,
+        check=True,
+    )
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def _check_gated(repo: Path, mode: str = "enforce", **env: str) -> int:
+    full_env = {**os.environ, "SECURITY_GATE_MODE": mode, **env}
+    return subprocess.run(
+        ["bash", str(_SCRIPTS / "check-gated-commits.sh")],
+        cwd=repo,
+        env=full_env,
+        check=False,
+    ).returncode
+
+
+@pytest.mark.parametrize(
+    ("recorded", "mode", "expected_rc"),
+    [
+        (True, "enforce", 0),
+        # Author and subject are caller-controlled: only the recorded SHA counts.
+        (False, "enforce", 1),
+        (False, "report", 0),
+    ],
+)
+def test_check_gated_commits_allows_only_recorded_commits(
+    tmp_path: Path, recorded: bool, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    gated = _commit(tmp_path, "Someone", "feat: gated change")
+    regen = _commit(
+        tmp_path,
+        "camunda-sdk-automation[bot]",
+        "chore(generation): update generated SDK [skip ci]",
+    )
+    allowed = regen if recorded else ""
+    rc = _check_gated(tmp_path, mode, GATED_SHA=gated, ALLOWED_SHAS=allowed)
+    assert rc == expected_rc
+
+
+@pytest.mark.parametrize(("mode", "expected_rc"), [("enforce", 1), ("report", 0)])
+def test_check_gated_commits_failures_follow_the_mode(
+    tmp_path: Path, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    _commit(tmp_path, "Someone", "feat: change")
+    assert _check_gated(tmp_path, mode, GATED_SHA="0" * 40) == expected_rc
+    assert _check_gated(tmp_path, mode) == expected_rc
+
+
+def _clone_pair(tmp_path: Path) -> tuple[Path, Path]:
+    """A bare remote with one commit on main, plus two clones of it."""
+    remote, ours, theirs = (
+        tmp_path / "remote.git",
+        tmp_path / "ours",
+        tmp_path / "theirs",
+    )
+    subprocess.run(
+        ["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True
+    )
+    for clone in (ours, theirs):
+        subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+    _commit(theirs, "Someone", "feat: base")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    subprocess.run(["git", "pull", "-q", "origin", "main"], cwd=ours, check=True)
+    return ours, theirs
+
+
+def _commit_file(repo: Path, name: str, content: str, subject: str) -> None:
+    (repo / name).write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", name], cwd=repo, check=True)
+    _commit(repo, "Someone", subject)
+
+
+def _run_regen_step(repo: Path, output: Path) -> int:
+    """Run publish.yml's "Commit generated changes" step as Actions would."""
+    import yaml
+
+    workflow = _SCRIPTS.parent / ".github" / "workflows" / "publish.yml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["generate"]["steps"]
+    script = next(step for step in steps if step.get("id") == "regen")["run"]
+    env = {
+        **os.environ,
+        "APP_SLUG": "camunda-sdk-automation",
+        "GITHUB_OUTPUT": str(output),
+    }
+    return subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        cwd=repo,
+        env=env,
+        check=False,
+    ).returncode
+
+
+def _head(repo: Path) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def test_regen_step_records_the_pushed_commit(tmp_path: Path) -> None:
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_regen_step(ours, output) == 0
+    assert output.read_text().strip() == f"sha={_head(ours)}"
+
+
+def test_regen_step_records_nothing_when_the_rebase_drops_the_commit(
+    tmp_path: Path,
+) -> None:
+    # A concurrent commit already made the same change, so the rebase drops ours and
+    # HEAD becomes that commit, which must not be recorded as this run's own.
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "generated.txt", "regen", "feat: unchecked change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_regen_step(ours, output) == 0
+    assert not output.exists() or "sha=" not in output.read_text()
+    assert _head(ours) == _head(theirs), "HEAD is the concurrent commit, not ours"
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------
