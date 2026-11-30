@@ -96,7 +96,6 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
         **os.environ,
         "NEW_VERSION": new,
         "PACKAGE_NAME": project["name"],
-        "UV_OFFLINE": "1",
     }
     env.pop("VIRTUAL_ENV", None)
     for step in steps:
