@@ -351,36 +351,6 @@ async def test_handler_command_with_uncertain_outcome_suppresses_auto_action(
 
 
 @pytest.mark.asyncio
-<<<<<<< HEAD
-@pytest.mark.parametrize(("fallback_status", "level"), [(504, "warning"), (404, "error")])
-async def test_fallback_fail_job_uncertain_outcome_is_logged(
-    fallback_status: int, level: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def transport(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/completion"):
-            return _status(400)(1)  # definite rejection -> system error -> fallback fail_job
-        if request.url.path.endswith("/failure"):
-            return _status(fallback_status)(1)
-        return httpx.Response(204)
-
-    client = CamundaAsyncClient(httpx_args={"transport": httpx.MockTransport(transport)})
-    worker = JobWorker(
-        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
-    )
-    logs: dict[str, list[str]] = {"warning": [], "error": []}
-    for lvl in logs:
-        monkeypatch.setattr(
-            worker.logger, lvl, lambda msg, *a, _l=lvl, **k: logs[_l].append(msg)
-        )
-
-    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
-
-    assert any("fallback fail_job" in m for m in logs[level]), logs
-    if fallback_status == 404:
-        assert any("job not found" in m for m in logs["error"]), logs
-
-
-@pytest.mark.asyncio
 async def test_command_not_found_is_logged_as_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def transport(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/completion"):
@@ -397,7 +367,9 @@ async def test_command_not_found_is_logged_as_error(monkeypatch: pytest.MonkeyPa
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
     assert any("job not found" in m for m in errors), errors
-=======
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("command", sorted(_COMMANDS))
 @pytest.mark.parametrize("code", [400, 409])
 async def test_rejected_job_command_sends_no_fail_job(command: str, code: int) -> None:
@@ -543,4 +515,3 @@ async def test_handler_command_retries_exhausted_warns_once(
     exhausted = [w for w in warnings if f"outcome unknown after {attempts} attempts" in w]
     assert len(exhausted) == 1, warnings
     assert "will time out and be re-activated" in exhausted[0]
->>>>>>> e9d05f9b (feat(worker): fence job-command retries by lease token; add unfenced switch (#502))
