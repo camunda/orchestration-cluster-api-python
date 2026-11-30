@@ -36,6 +36,7 @@ jobs:
       # Report-only during rollout: findings and gate errors are warnings.
       # Switch to enforce (remove this line) once existing alerts are triaged and the
       # camunda-sdk-automation App has Dependabot/secret scanning read access.
+      # Keep SECURITY_GATE_MODE on the release job in step with this.
       mode: report
       override-reason: ${{ vars.SECURITY_GATE_OVERRIDE_REASON }}
       override-expires: ${{ vars.SECURITY_GATE_OVERRIDE_EXPIRES }}
@@ -208,6 +209,10 @@ jobs:
       id-token: write
       contents: write
     environment: pypi
+    env:
+      # Read by scripts/check-gated-commits.sh, here and in semantic-release-with-retry.sh.
+      GATED_SHA: ${{ github.sha }}
+      SECURITY_GATE_MODE: report   # keep in step with the security-gate job's `mode`
     steps:
       # semantic-release commits and pushes to a ruleset-protected branch; GITHUB_TOKEN
       # cannot bypass a ruleset, so it runs as camunda-sdk-automation instead.
@@ -239,6 +244,11 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.ref_name }}
           token: ${{ steps.app-token.outputs.token }}
+
+      # The branch tip may hold commits merged after the security gate checked
+      # github.sha. Only release-automation commits may sit on top of it.
+      - name: Check the release only adds automation commits to the gated commit
+        run: bash scripts/check-gated-commits.sh
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7

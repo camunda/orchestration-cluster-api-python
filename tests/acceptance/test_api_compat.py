@@ -1075,12 +1075,96 @@ def test_release_retry_regates_the_new_branch_tip(
     assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
 
 
+@pytest.mark.parametrize(
+    ("mode", "expected_rc", "releases"), [("enforce", 1, 1), ("report", 0, 2)]
+)
+def test_release_retry_rechecks_the_security_gate_for_the_new_branch_tip(
+    tmp_path: Path, mode: str, expected_rc: int, releases: int
+) -> None:
+    # The stubbed git reports that the new tip does not contain the gated commit.
+    rc, out = _run_script(
+        tmp_path,
+        "semantic-release-with-retry.sh",
+        FAKE_COMPAT_RC="0",
+        GATED_SHA="abc123",
+        SECURITY_GATE_MODE=mode,
+    )
+    assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
+    assert "the security gate checked" in out
+
+
 @pytest.mark.parametrize(("git_log_fail", "expected_rc"), [("", 1), ("1", 2)])
 def test_gate_is_a_setup_error_when_commits_cannot_be_listed(
     tmp_path: Path, git_log_fail: str, expected_rc: int
 ) -> None:
     rc, out = _run_script(tmp_path, "api-compat-gate.sh", FAKE_GIT_LOG_FAIL=git_log_fail)
     assert rc == expected_rc, out
+
+
+# ---- check-gated-commits.sh (real git) -----------------------------------------------
+
+
+def _commit(repo: Path, author: str, subject: str) -> str:
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": author,
+        "GIT_AUTHOR_EMAIL": "a@example.com",
+        "GIT_COMMITTER_NAME": "c",
+        "GIT_COMMITTER_EMAIL": "c@example.com",
+    }
+    subprocess.run(
+        ["git", "commit", "-q", "--allow-empty", "-m", subject],
+        cwd=repo,
+        env=env,
+        check=True,
+    )
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def _check_gated(repo: Path, gated: str, mode: str = "enforce") -> int:
+    env = {**os.environ, "GATED_SHA": gated, "SECURITY_GATE_MODE": mode}
+    return subprocess.run(
+        ["bash", str(_SCRIPTS / "check-gated-commits.sh")],
+        cwd=repo,
+        env=env,
+        check=False,
+    ).returncode
+
+
+@pytest.mark.parametrize(
+    ("author", "subject", "mode", "expected_rc"),
+    [
+        (
+            "camunda-sdk-automation[bot]",
+            "chore(generation): update generated SDK [skip ci]",
+            "enforce",
+            0,
+        ),
+        ("semantic-release", "chore(release): 11.0.0 [skip ci]", "enforce", 0),
+        # The bot also authors squash-merged agent PRs, which change source.
+        (
+            "camunda-sdk-automation[bot]",
+            "feat: add example coverage for getClock (#320)",
+            "enforce",
+            1,
+        ),
+        ("renovate[bot]", "chore(deps): update uv [skip ci]", "enforce", 1),
+        ("renovate[bot]", "chore(deps): update uv", "report", 0),
+    ],
+)
+def test_check_gated_commits_allows_only_release_automation(
+    tmp_path: Path, author: str, subject: str, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    gated = _commit(tmp_path, "Someone", "feat: gated change")
+    _commit(tmp_path, author, subject)
+    assert _check_gated(tmp_path, gated, mode) == expected_rc
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------

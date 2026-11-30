@@ -108,5 +108,10 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
   # Safe: the only local commit is the release commit semantic-release made and failed
   # to push; nothing depends on it.
   git reset --hard "origin/${BRANCH}"
+  # The new tip may include a merge the security gate never checked. GATED_SHA is set by
+  # the release workflow; a manual run has no gate result to protect.
+  if [ -n "${GATED_SHA:-}" ]; then
+    bash "$(dirname "$0")/check-gated-commits.sh"
+  fi
   sleep 5
 done
