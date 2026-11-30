@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -355,13 +356,6 @@ class OAuthClientCredentialsAuthProvider:
                     sort_keys=True,
                 ),
             )
-<<<<<<< HEAD
-            try:
-                os.chmod(token_file, 0o600)
-            except Exception:
-                pass
-=======
->>>>>>> 45cab63c (fix(auth): write the oauth token cache private and atomically (#429))
         except Exception:
             # Best-effort only.
             return
@@ -393,16 +387,6 @@ class OAuthClientCredentialsAuthProvider:
                     sort_keys=True,
                 ),
             )
-<<<<<<< HEAD
-            try:
-                os.chmod(tarpit, 0o600)
-            except Exception:
-                # Best-effort permission hardening; ignore chmod failures (e.g. on non-POSIX
-                # filesystems or when permissions cannot be changed). The tarpit file
-                # still serves its purpose even without strict mode.
-                pass
-=======
->>>>>>> 45cab63c (fix(auth): write the oauth token cache private and atomically (#429))
         except Exception:
             return
 
@@ -644,13 +628,6 @@ class AsyncOAuthClientCredentialsAuthProvider:
                     sort_keys=True,
                 ),
             )
-<<<<<<< HEAD
-            try:
-                os.chmod(tarpit, 0o600)
-            except Exception:
-                pass
-=======
->>>>>>> 45cab63c (fix(auth): write the oauth token cache private and atomically (#429))
         except Exception:
             return
 
