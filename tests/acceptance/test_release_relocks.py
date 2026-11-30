@@ -90,7 +90,9 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
     steps = [
         line.strip()
         for line in build_command.splitlines()
-        if line.strip() and not line.strip().startswith("uv build")
+        if line.strip()
+        and not line.strip().startswith("uv build")
+        and line.strip() != "set -e"
     ]
     env = {
         **os.environ,
@@ -108,3 +110,25 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
     assert "uv.lock" in staged, (
         "build_command must stage uv.lock so it lands in the release commit"
     )
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash on PATH")
+def test_release_build_command_aborts_when_any_step_fails(tmp_path: Path) -> None:
+    """A failing relock or staging step must fail the whole build command.
+
+    Otherwise the release proceeds and commits a stale ``uv.lock``. Each non-final
+    step is replaced in turn by ``false``; the remaining steps are stubbed out.
+    """
+    build_command = _release_config()["build_command"]
+    assert isinstance(build_command, str)
+    lines = [line.strip() for line in build_command.splitlines() if line.strip()]
+    steps = [i for i, line in enumerate(lines) if line != "set -e"]
+    for failing in steps[:-1]:
+        script = "\n".join(
+            "false" if i == failing else (line if line == "set -e" else ":")
+            for i, line in enumerate(lines)
+        )
+        result = subprocess.run(["bash", "-c", script], cwd=tmp_path)
+        assert result.returncode != 0, (
+            f"build_command must abort when {lines[failing]!r} fails"
+        )
