@@ -190,11 +190,9 @@ version_toml = ["pyproject.toml:project.version"]
 # uv.lock also records the project's version: relock and stage it so it lands in the
 # release commit. Otherwise the lock stays stale until the next push, and backport
 # regeneration rejects the relock (#521). Recipe from the python-semantic-release docs.
-build_command = """
-uv lock --upgrade-package "$PACKAGE_NAME"
-git add uv.lock
-uv build
-"""
+# Chained with && so a failed relock or stage stops the release instead of being masked
+# by a later successful step.
+build_command = 'uv lock --upgrade-package "$PACKAGE_NAME" && git add uv.lock && uv build'
 commit_message = "chore(release): {version} [skip ci]"
 upload_to_pypi = false
 upload_to_release = true

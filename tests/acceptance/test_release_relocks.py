@@ -87,19 +87,17 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
 
     build_command = config["build_command"]
     assert isinstance(build_command, str)
-    steps = [
-        line.strip()
-        for line in build_command.splitlines()
-        if line.strip() and not line.strip().startswith("uv build")
-    ]
+    assert "uv build" in build_command
     env = {
         **os.environ,
         "NEW_VERSION": new,
         "PACKAGE_NAME": project["name"],
     }
     env.pop("VIRTUAL_ENV", None)
-    for step in steps:
-        subprocess.run(step, shell=True, cwd=tmp_path, env=env, check=True)
+    # Run the command as one shell script, the way the release does, with the
+    # ``uv build`` step stubbed out (it needs the generated package).
+    script = build_command.replace("uv build", "true")
+    subprocess.run(["sh", "-c", script], cwd=tmp_path, env=env, check=True)
 
     assert _locked_project_version(tmp_path / "uv.lock", project["name"]) == Version(
         new
@@ -108,3 +106,19 @@ def test_release_build_command_relocks_and_stages_uv_lock(tmp_path: Path) -> Non
     assert "uv.lock" in staged, (
         "build_command must stage uv.lock so it lands in the release commit"
     )
+
+
+@pytest.mark.parametrize("failing", ["uv lock", "git add"])
+def test_release_build_command_fails_when_a_step_fails(
+    tmp_path: Path, failing: str
+) -> None:
+    """A failed relock or stage must fail the whole command, even if ``uv build`` passes."""
+    build_command = _release_config()["build_command"]
+    assert isinstance(build_command, str)
+    assert failing in build_command
+    # Make the step fail (``false && : <args>``) and stub out ``uv build`` as success.
+    script = build_command.replace("uv build", "true").replace(
+        f"{failing} ", "false && : ", 1
+    )
+    result = subprocess.run(["sh", "-c", script], cwd=tmp_path)
+    assert result.returncode != 0, f"build_command must stop when {failing} fails"
