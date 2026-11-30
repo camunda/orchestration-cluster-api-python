@@ -418,8 +418,8 @@ jobs:
           # Retries in place if the release commit's push loses a race with a concurrent
           # merge to the branch (see the script for why this is safe).
           # From the gated commit, like the checker it calls after each retry's reset.
+          # Upload to GitHub happens below, only after the exact-wheel smoke test passes.
           bash "${GATED_SCRIPTS}/semantic-release-with-retry.sh"
-          uv run semantic-release publish
 
       - name: Build package
         if: steps.check_release.outputs.release_needed == 'true'
@@ -427,11 +427,19 @@ jobs:
 
       # Re-check the exact files being uploaded: the release commit (version stamp) or a
       # retry that picked up new commits can change them after the candidate check. A
-      # failure here leaves the tag without a PyPI upload, which is recoverable; a broken
+      # failure here leaves the tag without any upload (GitHub assets or PyPI), which is recoverable; a broken
       # upload is not (PyPI never accepts the same version twice).
       - name: Smoke test built package
         if: steps.check_release.outputs.release_needed == 'true'
         run: bash scripts/smoke-test-wheel.sh dist/*.whl
+
+      # Gated on the smoke test above so neither upload path (GitHub release assets nor
+      # PyPI) can ship a wheel that failed the exact-file check.
+      - name: Upload release assets to GitHub
+        if: steps.check_release.outputs.release_needed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: uv run semantic-release publish
 
       - name: Publish to PyPI
         if: steps.check_release.outputs.release_needed == 'true'
