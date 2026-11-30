@@ -116,9 +116,12 @@ def test_release_build_command_fails_when_a_step_fails(
     build_command = _release_config()["build_command"]
     assert isinstance(build_command, str)
     assert failing in build_command
-    # Make the step fail (``false && : <args>``) and stub out ``uv build`` as success.
-    script = build_command.replace("uv build", "true").replace(
-        f"{failing} ", "false && : ", 1
-    )
+    # Make the selected step fail (``false && : <args>``) and stub every other step
+    # to succeed, so only the selected failure can make the command fail.
+    script = build_command.replace("uv build", "true")
+    for step in ("uv lock", "git add"):
+        assert step in build_command
+        stub = "false && : " if step == failing else "true && : "
+        script = script.replace(f"{step} ", stub, 1)
     result = subprocess.run(["sh", "-c", script], cwd=tmp_path)
     assert result.returncode != 0, f"build_command must stop when {failing} fails"
