@@ -2,6 +2,50 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.31 (2026-11-30)
+
+### Chores
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.17.0
+  ([#506](https://github.com/camunda/orchestration-cluster-api-python/pull/506),
+  [`5b1cfb3`](https://github.com/camunda/orchestration-cluster-api-python/commit/5b1cfb3c8545c481dea9c837c8bfd7cf53713e5f))
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.17.1
+  ([#507](https://github.com/camunda/orchestration-cluster-api-python/pull/507),
+  [`77273d9`](https://github.com/camunda/orchestration-cluster-api-python/commit/77273d9f6f11897f4ae7948ef4eebd8950ad20ce))
+
+- **generation**: Regenerate SDK for handler terminal-command ledger
+  ([#510](https://github.com/camunda/orchestration-cluster-api-python/pull/510),
+  [`3ae26d2`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ae26d2e6dfc9fe5f23895f1376ec2157fd039c9))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`d3bda08`](https://github.com/camunda/orchestration-cluster-api-python/commit/d3bda084ca84eb435d5a01ed5c76bf7b9c419bb2))
+
+### Continuous Integration
+
+- Add the shared security gate to the release workflow in report mode
+  ([#505](https://github.com/camunda/orchestration-cluster-api-python/pull/505),
+  [`465bce7`](https://github.com/camunda/orchestration-cluster-api-python/commit/465bce7fab623ed8dd2bc165717b9cb1b51f7536))
+
+- Fail the release when it would publish commits the gate did not check
+  ([#505](https://github.com/camunda/orchestration-cluster-api-python/pull/505),
+  [`465bce7`](https://github.com/camunda/orchestration-cluster-api-python/commit/465bce7fab623ed8dd2bc165717b9cb1b51f7536))
+
+- Identify the release's own commits by recorded SHA, not author
+  ([#505](https://github.com/camunda/orchestration-cluster-api-python/pull/505),
+  [`465bce7`](https://github.com/camunda/orchestration-cluster-api-python/commit/465bce7fab623ed8dd2bc165717b9cb1b51f7536))
+
+- Only record a regeneration commit that survived the rebase
+  ([#505](https://github.com/camunda/orchestration-cluster-api-python/pull/505),
+  [`465bce7`](https://github.com/camunda/orchestration-cluster-api-python/commit/465bce7fab623ed8dd2bc165717b9cb1b51f7536))
+
+### Features
+
+- **worker**: Skip automatic complete/fail after a handler-sent terminal command
+  ([#510](https://github.com/camunda/orchestration-cluster-api-python/pull/510),
+  [`3ae26d2`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ae26d2e6dfc9fe5f23895f1376ec2157fd039c9))
+
+
 ## v11.0.0-dev.30 (2026-11-29)
 
 ### Bug Fixes
