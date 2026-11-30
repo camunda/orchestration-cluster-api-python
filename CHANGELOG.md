@@ -2,6 +2,106 @@
 
 <!-- version list -->
 
+## v10.4.2 (2026-11-30)
+
+### Bug Fixes
+
+- **config**: Drop credential-bearing validation error from exception context
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **config**: Stop configuration errors echoing credentials
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **config**: Stop configuration errors echoing credentials (backport #431 to stable/10)
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+### Build System
+
+- **release**: Relock and stage uv.lock in the release commit
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+- **release**: Relock and stage uv.lock in the release commit (backport #522 to stable/10)
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+### Chores
+
+- Fail the release build when relocking or staging fails
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+- Stub non-target steps in release build failure test
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+- **config**: Assert credential suppression across the visible exception chain
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **config**: Keep a rejected credential's error when another field is also invalid
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **config**: Leave empty credentials unredacted
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **config**: Type the redaction helpers with object, not Any
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Regenerate SDK for exception-context secret fix
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Regenerate SDK for redacted configuration errors
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Regenerate SDK for the empty-credential redaction fix
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Regenerate SDK for the mixed-invalid-fields redaction fix
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Regenerate SDK for the redaction helper signatures
+  ([#525](https://github.com/camunda/orchestration-cluster-api-python/pull/525),
+  [`d2acd13`](https://github.com/camunda/orchestration-cluster-api-python/commit/d2acd13bc715d6327027a55d2aee319ea7c6e3ac))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`c529c15`](https://github.com/camunda/orchestration-cluster-api-python/commit/c529c150e2f2842adc3b4411438936be874501b6))
+
+### Continuous Integration
+
+- Run each test matrix leg on the Python it names
+  ([#405](https://github.com/camunda/orchestration-cluster-api-python/pull/405),
+  [`8f5236f`](https://github.com/camunda/orchestration-cluster-api-python/commit/8f5236ff0f0cb689b2bc6d3f709143507648ff90))
+
+### Testing
+
+- Check that the release commit carries uv.lock's version bump
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+- Let the relock test resolve with the network
+  ([#523](https://github.com/camunda/orchestration-cluster-api-python/pull/523),
+  [`c96049f`](https://github.com/camunda/orchestration-cluster-api-python/commit/c96049fe4e911e5d86e15b57cc4cd9392337fc8b))
+
+- Make the acceptance suite runnable on real Python 3.10
+  ([#405](https://github.com/camunda/orchestration-cluster-api-python/pull/405),
+  [`8f5236f`](https://github.com/camunda/orchestration-cluster-api-python/commit/8f5236ff0f0cb689b2bc6d3f709143507648ff90))
+
+- Skip the semantic-types hook test where the generator is absent
+  ([#405](https://github.com/camunda/orchestration-cluster-api-python/pull/405),
+  [`8f5236f`](https://github.com/camunda/orchestration-cluster-api-python/commit/8f5236ff0f0cb689b2bc6d3f709143507648ff90))
+
+
 ## v10.4.1 (2026-11-30)
 
 ### Bug Fixes
