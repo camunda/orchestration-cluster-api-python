@@ -2,6 +2,38 @@
 
 <!-- version list -->
 
+## v9.1.1 (2026-11-30)
+
+### Bug Fixes
+
+- **auth**: Write the oauth token cache private and atomically
+  ([#520](https://github.com/camunda/orchestration-cluster-api-python/pull/520),
+  [`3ba96b1`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ba96b129c83402ea23b28ff5157c462737aec25))
+
+- **auth**: Write the oauth token cache private and atomically (backport #429 to stable/9)
+  ([#520](https://github.com/camunda/orchestration-cluster-api-python/pull/520),
+  [`3ba96b1`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ba96b129c83402ea23b28ff5157c462737aec25))
+
+### Chores
+
+- Make the backported token cache tests pass stable/9's strict pyright
+  ([#520](https://github.com/camunda/orchestration-cluster-api-python/pull/520),
+  [`3ba96b1`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ba96b129c83402ea23b28ff5157c462737aec25))
+
+- Resolve backport conflict in runtime/auth.py
+  ([#520](https://github.com/camunda/orchestration-cluster-api-python/pull/520),
+  [`3ba96b1`](https://github.com/camunda/orchestration-cluster-api-python/commit/3ba96b129c83402ea23b28ff5157c462737aec25))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`3b8211e`](https://github.com/camunda/orchestration-cluster-api-python/commit/3b8211e22dc777380f4e274846bdfe8a9721b66e))
+
+### Continuous Integration
+
+- Type-check at the Python floor, not the dev interpreter
+  ([#400](https://github.com/camunda/orchestration-cluster-api-python/pull/400),
+  [`d400844`](https://github.com/camunda/orchestration-cluster-api-python/commit/d400844f50d70704037fe5c5ad1c66fb772e8d93))
+
+
 ## v9.1.0 (2026-11-19)
 
 ### Bug Fixes
