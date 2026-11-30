@@ -70,6 +70,14 @@ def _rendered(exc: Exception) -> str:
         if callable(errors):
             found = cast("Iterable[object]", errors())
             rendered += "\n" + "\n".join(repr(error) for error in found)
+        # A crash reporter reads frame locals off the traceback; a frame that still
+        # holds the credential-bearing original exposes it even with the chain cut.
+        tb = link.__traceback__
+        while tb is not None:
+            for name, value in tb.tb_frame.f_locals.items():
+                if isinstance(value, ValidationError) and value is not link:
+                    rendered += f"\n{name}={value.errors()!r}"
+            tb = tb.tb_next
     return rendered
 
 

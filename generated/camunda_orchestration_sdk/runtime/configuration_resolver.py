@@ -84,7 +84,8 @@ def _configuration_error_without_secrets(
         CamundaSdkConfiguration.model_validate(redacted)
     except ValidationError as safe:
         if _error_signatures(safe) == _error_signatures(original):
-            return safe
+            # Detach the revalidation traceback: this frame's locals hold `original`.
+            return safe.with_traceback(None)
     details = "; ".join(
         "{loc}: {msg}".format(
             loc=".".join(str(part) for part in error["loc"]) or "<configuration>",
