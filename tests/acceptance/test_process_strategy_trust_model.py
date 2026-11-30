@@ -6,7 +6,7 @@ starts:
 
 * parent -> child: the handler and a plain :class:`JobContext` built from the server's
   activated-job JSON;
-* child -> parent: the :data:`JobAction` the handler produced, including the handler's own
+* child -> parent: the :data:`_JobAction` the handler produced, including the handler's own
   return value.
 
 The trust model that follows, and which these tests pin so it cannot erode unnoticed:

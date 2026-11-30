@@ -180,18 +180,18 @@ _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
 
 # Define action types for type narrowing
-ActionComplete = Tuple[
+_ActionComplete = Tuple[
     Literal["complete"], Union[dict[str, Any], JobCompletionRequest, None]
 ]
-ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
-ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
-ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
+_ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
+_ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
+_ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
 # The handler raised an error from a terminal job command it sent itself (for example via
 # a captured client): the command may have landed, so the worker sends nothing for the job.
-ActionSkip = Tuple[Literal["skip"], str]
+_ActionSkip = Tuple[Literal["skip"], str]
 
-JobAction = Union[
-    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+_JobAction = Union[
+    _ActionComplete, _ActionFail, _ActionError, _ActionSubprocessError, _ActionSkip
 ]
 
 _TERMINAL_JOB_COMMAND_OPERATIONS = frozenset({"complete_job", "fail_job", "throw_job_error"})
@@ -243,7 +243,7 @@ def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool:
     return False
 
 
-def _handler_exception_action(exc: Exception, job_key: object) -> JobAction:
+def _handler_exception_action(exc: Exception, job_key: object) -> _JobAction:
     """The action for a handler's uncaught, non-``JobError``/``JobFailure`` exception."""
     if _terminal_job_command_error(exc, job_key):
         return ("skip", str(exc))
@@ -852,7 +852,7 @@ class _JobScopedSyncClient:
 
 def _execute_task_isolated(
     callback: JobHandler, job_context: JobContext
-) -> JobAction | None:
+) -> _JobAction | None:
     """
     Universal wrapper to execute a job in an isolated context (Thread or Process).
     Handles both sync and async callbacks by creating a fresh event loop for async code.
@@ -1572,7 +1572,7 @@ class JobWorker:
 
         try:
             async with self.semaphore:  # Limit concurrent executions
-                action: JobAction | None = None
+                action: _JobAction | None = None
 
                 if self._strategy == "async":
                     # Run on the current event loop (same loop as the httpx client)
