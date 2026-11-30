@@ -19,6 +19,7 @@ from .runtime.job_worker import (
 )
 from typing import Literal, overload
 from .runtime.configuration_resolver import (
+    DEFAULT_TENANT_ID,
     CamundaSdkConfigPartial,
     CamundaSdkConfiguration,
     ConfigurationResolver,
@@ -33,6 +34,11 @@ from .runtime.auth import (
     inject_auth_event_hooks,
 )
 from .runtime.cluster_admin_url import inject_cluster_admin_url_hook
+from .runtime.user_agent import (
+    asyncify_user_agent_hooks,
+    ensure_user_agent_hook,
+    inject_user_agent_hook,
+)
 from .runtime.tls import build_ssl_context
 from .runtime.http_limits import apply_http_max_connections
 from .runtime.logging import CamundaLogger, SdkLogger, create_logger
@@ -525,6 +531,10 @@ class Client:
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
 
+    def __attrs_post_init__(self) -> None:
+        """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
+        self._httpx_args = ensure_user_agent_hook(self._httpx_args)
+
     def with_headers(self, headers: dict[str, str]) -> "Client":
         """Get a new client matching this one with additional headers"""
         if self._client is not None:
@@ -598,7 +608,7 @@ class Client:
                 timeout=self._timeout,
                 verify=self._verify_ssl,
                 follow_redirects=self._follow_redirects,
-                **self._httpx_args,
+                **asyncify_user_agent_hooks(self._httpx_args),
             )
         return self._async_client
 
@@ -664,6 +674,10 @@ class AuthenticatedClient:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+
+    def __attrs_post_init__(self) -> None:
+        """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
+        self._httpx_args = ensure_user_agent_hook(self._httpx_args)
 
     token: str
     prefix: str = "Bearer"
@@ -750,7 +764,7 @@ class AuthenticatedClient:
                 timeout=self._timeout,
                 verify=self._verify_ssl,
                 follow_redirects=self._follow_redirects,
-                **self._httpx_args,
+                **asyncify_user_agent_hooks(self._httpx_args),
             )
         return self._async_client
 
@@ -877,6 +891,7 @@ class CamundaClient:
                     transport=transport,
                     logger=self._sdk_logger,
                     clock=self._clock,
+                    user_agent=self.configuration.CAMUNDA_USER_AGENT,
                 )
             else:
                 auth_provider = NullAuthProvider()
@@ -904,6 +919,14 @@ class CamundaClient:
         kwargs["httpx_args"] = inject_cluster_admin_url_hook(
             kwargs.get("httpx_args"),
             base_url=self.configuration.CAMUNDA_REST_ADDRESS,
+            async_client=False,
+        )
+
+        # Lead every request's User-Agent with the SDK token so gateway usage
+        # reports can attribute traffic; any application user agent is appended.
+        kwargs["httpx_args"] = inject_user_agent_hook(
+            kwargs.get("httpx_args"),
+            application_user_agent=self.configuration.CAMUNDA_USER_AGENT,
             async_client=False,
         )
 
@@ -985,7 +1008,7 @@ class CamundaClient:
         """
         from .models.create_deployment_data import CreateDeploymentData
         from .semantic_types import TenantId
-        from .types import File, UNSET
+        from .types import File
         import io
         import os
 
@@ -999,13 +1022,12 @@ class CamundaClient:
             )
 
         _effective_tenant_id = (
-            tenant_id if tenant_id is not None else self.configuration.CAMUNDA_TENANT_ID
+            tenant_id
+            if tenant_id is not None
+            else (self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID)
         )
         data = CreateDeploymentData(
-            resources=resources,
-            tenant_id=TenantId(_effective_tenant_id)
-            if _effective_tenant_id is not None
-            else UNSET,
+            resources=resources, tenant_id=TenantId(_effective_tenant_id)
         )
         return ExtendedDeploymentResult(self.create_deployment(data=data))
 
@@ -5597,14 +5619,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = evaluate_conditionals_sync(**_kwargs)
@@ -5681,14 +5708,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = evaluate_decision_sync(**_kwargs)
@@ -7019,7 +7051,7 @@ class CamundaClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult:
@@ -7040,7 +7072,7 @@ class CamundaClient:
         Args:
             element_instance_key (str): System-generated key for a element instance. Example:
                 2251799813686789.
-            data (IncidentSearchQuery):
+            data (IncidentSearchQuery | Unset):
 
         Raises:
             errors.BadRequestError: If the response status code is 400. The provided data is not valid.
@@ -7681,14 +7713,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = evaluate_expression_sync(**_kwargs)
@@ -9636,21 +9673,30 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_IDS:
+        _default_tenant_ids = list(
+            self.configuration.CAMUNDA_TENANT_IDS or [DEFAULT_TENANT_ID]
+        )
+        if _body is not None:
             if hasattr(_body, "tenant_ids"):
                 _existing = _body.tenant_ids
-                if (
+                _filter = getattr(_body, "tenant_filter", UNSET)
+                if str(_filter) != "ASSIGNED" and (
                     _existing is None
                     or _existing is UNSET
                     or (isinstance(_existing, list) and not _existing)
                 ):
-                    _body.tenant_ids = list(self.configuration.CAMUNDA_TENANT_IDS)
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_ids = _default_tenant_ids
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict):
                 _existing_d = _body.get("tenantIds")
-                if _existing_d is None or (
-                    isinstance(_existing_d, list) and not _existing_d
+                if _body.get("tenantFilter") != "ASSIGNED" and (
+                    _existing_d is None
+                    or (isinstance(_existing_d, list) and not _existing_d)
                 ):
-                    _body["tenantIds"] = list(self.configuration.CAMUNDA_TENANT_IDS)
+                    _kwargs["body"] = {**_body, "tenantIds": _default_tenant_ids}
         self._bp.acquire()
         try:
             _result = activate_jobs_sync(**_kwargs)
@@ -10926,14 +10972,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = correlate_message_sync(**_kwargs)
@@ -10995,14 +11046,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = publish_message_sync(**_kwargs)
@@ -12344,14 +12400,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = create_process_instance_sync(**_kwargs)
@@ -14241,14 +14302,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = create_deployment_sync(**_kwargs)
@@ -16094,14 +16160,19 @@ class CamundaClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         self._bp.acquire()
         try:
             _result = broadcast_signal_sync(**_kwargs)
@@ -18955,6 +19026,7 @@ class CamundaAsyncClient:
                     transport=transport,
                     logger=self._sdk_logger,
                     clock=self._clock,
+                    user_agent=self.configuration.CAMUNDA_USER_AGENT,
                 )
             else:
                 auth_provider = NullAuthProvider()
@@ -18982,6 +19054,14 @@ class CamundaAsyncClient:
         kwargs["httpx_args"] = inject_cluster_admin_url_hook(
             kwargs.get("httpx_args"),
             base_url=self.configuration.CAMUNDA_REST_ADDRESS,
+            async_client=True,
+        )
+
+        # Lead every request's User-Agent with the SDK token so gateway usage
+        # reports can attribute traffic; any application user agent is appended.
+        kwargs["httpx_args"] = inject_user_agent_hook(
+            kwargs.get("httpx_args"),
+            application_user_agent=self.configuration.CAMUNDA_USER_AGENT,
             async_client=True,
         )
 
@@ -19179,7 +19259,7 @@ class CamundaAsyncClient:
         """
         from .models.create_deployment_data import CreateDeploymentData
         from .semantic_types import TenantId
-        from .types import File, UNSET
+        from .types import File
         import io
         import os
 
@@ -19193,13 +19273,12 @@ class CamundaAsyncClient:
             )
 
         _effective_tenant_id = (
-            tenant_id if tenant_id is not None else self.configuration.CAMUNDA_TENANT_ID
+            tenant_id
+            if tenant_id is not None
+            else (self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID)
         )
         data = CreateDeploymentData(
-            resources=resources,
-            tenant_id=TenantId(_effective_tenant_id)
-            if _effective_tenant_id is not None
-            else UNSET,
+            resources=resources, tenant_id=TenantId(_effective_tenant_id)
         )
         return ExtendedDeploymentResult(await self.create_deployment(data=data))
 
@@ -23790,14 +23869,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await evaluate_conditionals_asyncio(**_kwargs)
@@ -23874,14 +23958,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await evaluate_decision_asyncio(**_kwargs)
@@ -25214,7 +25303,7 @@ class CamundaAsyncClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult:
@@ -25235,7 +25324,7 @@ class CamundaAsyncClient:
         Args:
             element_instance_key (str): System-generated key for a element instance. Example:
                 2251799813686789.
-            data (IncidentSearchQuery):
+            data (IncidentSearchQuery | Unset):
 
         Raises:
             errors.BadRequestError: If the response status code is 400. The provided data is not valid.
@@ -25882,14 +25971,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await evaluate_expression_asyncio(**_kwargs)
@@ -27841,21 +27935,30 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_IDS:
+        _default_tenant_ids = list(
+            self.configuration.CAMUNDA_TENANT_IDS or [DEFAULT_TENANT_ID]
+        )
+        if _body is not None:
             if hasattr(_body, "tenant_ids"):
                 _existing = _body.tenant_ids
-                if (
+                _filter = getattr(_body, "tenant_filter", UNSET)
+                if str(_filter) != "ASSIGNED" and (
                     _existing is None
                     or _existing is UNSET
                     or (isinstance(_existing, list) and not _existing)
                 ):
-                    _body.tenant_ids = list(self.configuration.CAMUNDA_TENANT_IDS)
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_ids = _default_tenant_ids
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict):
                 _existing_d = _body.get("tenantIds")
-                if _existing_d is None or (
-                    isinstance(_existing_d, list) and not _existing_d
+                if _body.get("tenantFilter") != "ASSIGNED" and (
+                    _existing_d is None
+                    or (isinstance(_existing_d, list) and not _existing_d)
                 ):
-                    _body["tenantIds"] = list(self.configuration.CAMUNDA_TENANT_IDS)
+                    _kwargs["body"] = {**_body, "tenantIds": _default_tenant_ids}
         await self._bp.acquire()
         try:
             _result = await activate_jobs_asyncio(**_kwargs)
@@ -29133,14 +29236,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await correlate_message_asyncio(**_kwargs)
@@ -29202,14 +29310,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await publish_message_asyncio(**_kwargs)
@@ -30553,14 +30666,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await create_process_instance_asyncio(**_kwargs)
@@ -32454,14 +32572,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await create_deployment_asyncio(**_kwargs)
@@ -34317,14 +34440,19 @@ class CamundaAsyncClient:
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
         _body = _kwargs.get("body")
-        if _body is not None and self.configuration.CAMUNDA_TENANT_ID is not None:
+        _default_tenant = self.configuration.CAMUNDA_TENANT_ID or DEFAULT_TENANT_ID
+        if _body is not None:
             if hasattr(_body, "tenant_id"):
                 if _body.tenant_id is None or _body.tenant_id is UNSET:
-                    _body.tenant_id = self.configuration.CAMUNDA_TENANT_ID
+                    import copy as _copy
+
+                    _body = _copy.copy(_body)
+                    _body.tenant_id = _default_tenant
+                    _kwargs["body"] = _body
             elif isinstance(_body, dict) and (
                 "tenantId" not in _body or _body["tenantId"] is None
             ):
-                _body["tenantId"] = self.configuration.CAMUNDA_TENANT_ID
+                _kwargs["body"] = {**_body, "tenantId": _default_tenant}
         await self._bp.acquire()
         try:
             _result = await broadcast_signal_asyncio(**_kwargs)

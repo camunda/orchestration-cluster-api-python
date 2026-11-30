@@ -91,6 +91,9 @@ def _generate_errors_py() -> str:
     lines.append(
         "        operation_id: The SDK operation that raised this error (e.g. 'create_process_instance')."
     )
+    lines.append(
+        "        job_key: The job the operation targeted, for operations that take a job key; else None."
+    )
     lines.append('    """')
     lines.append("")
     lines.append("    def __init__(")
@@ -100,11 +103,13 @@ def _generate_errors_py() -> str:
     lines.append("        content: bytes,")
     lines.append("        parsed: Any | None = None,")
     lines.append("        operation_id: str | None = None,")
+    lines.append("        job_key: str | None = None,")
     lines.append("    ):")
     lines.append("        self.status_code = status_code")
     lines.append("        self.content = content")
     lines.append("        self.parsed = parsed")
     lines.append("        self.operation_id = operation_id")
+    lines.append("        self.job_key = job_key")
     lines.append("")
     lines.append("        super().__init__(self._build_message())")
     lines.append("")
@@ -130,10 +135,10 @@ def _generate_errors_py() -> str:
     )
     lines.append("")
     lines.append(
-        "    def __init__(self, status_code: int, content: bytes, *, operation_id: str | None = None):"
+        "    def __init__(self, status_code: int, content: bytes, *, operation_id: str | None = None, job_key: str | None = None):"
     )
     lines.append(
-        "        super().__init__(status_code=status_code, content=content, parsed=None, operation_id=operation_id)"
+        "        super().__init__(status_code=status_code, content=content, parsed=None, operation_id=operation_id, job_key=job_key)"
     )
     lines.append("")
     lines.append("")

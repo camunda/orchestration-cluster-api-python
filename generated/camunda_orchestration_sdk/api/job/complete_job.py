@@ -33,19 +33,34 @@ def _parse_response(
         response_204 = cast(Any, None)
         return response_204
     if response.status_code == 400:
-        response_400 = ProblemDetail.from_dict(response.json())
+        try:
+            response_400 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_400
     if response.status_code == 404:
-        response_404 = ProblemDetail.from_dict(response.json())
+        try:
+            response_404 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_404
     if response.status_code == 409:
-        response_409 = ProblemDetail.from_dict(response.json())
+        try:
+            response_409 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_409
     if response.status_code == 500:
-        response_500 = ProblemDetail.from_dict(response.json())
+        try:
+            response_500 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_500
     if response.status_code == 503:
-        response_503 = ProblemDetail.from_dict(response.json())
+        try:
+            response_503 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_503
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -115,7 +130,14 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = sync_detailed(job_key=job_key, client=client, body=body)
+    try:
+        response = sync_detailed(job_key=job_key, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "complete_job"
+        if e.job_key is None:
+            e.job_key = job_key
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -123,6 +145,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -130,6 +153,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -137,6 +161,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -144,6 +169,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -151,9 +177,13 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="complete_job"
+            response.status_code,
+            response.content,
+            operation_id="complete_job",
+            job_key=job_key,
         )
     return None
 
@@ -209,7 +239,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = await asyncio_detailed(job_key=job_key, client=client, body=body)
+    try:
+        response = await asyncio_detailed(job_key=job_key, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "complete_job"
+        if e.job_key is None:
+            e.job_key = job_key
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -217,6 +254,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -224,6 +262,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -231,6 +270,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -238,6 +278,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -245,8 +286,12 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="complete_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="complete_job"
+            response.status_code,
+            response.content,
+            operation_id="complete_job",
+            job_key=job_key,
         )
     return None

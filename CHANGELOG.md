@@ -2,6 +2,327 @@
 
 <!-- version list -->
 
+## v10.4.0 (2026-11-30)
+
+### Chores
+
+- **generation**: Regenerate SDK for handler terminal-command ledger
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`bc77ce6`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc77ce6478b7f6063c53cf3ab916d38ea96d530a))
+
+### Continuous Integration
+
+- Log in to Vault with GitHub OIDC for community notifications
+  ([`c839ef7`](https://github.com/camunda/orchestration-cluster-api-python/commit/c839ef7327a9c54e51bd0f25e5e3aa86f3c79e64))
+
+### Features
+
+- **worker**: Skip automatic complete/fail after a handler-sent terminal command
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+- **worker**: Skip automatic complete/fail after a handler-sent terminal command (#510)
+  ([#512](https://github.com/camunda/orchestration-cluster-api-python/pull/512),
+  [`e4fb074`](https://github.com/camunda/orchestration-cluster-api-python/commit/e4fb07458ec15a79bc994cb019df9a5eff2aedf0))
+
+
+## v10.3.0 (2026-11-30)
+
+### Bug Fixes
+
+- **hooks**: Annotate early UnexpectedStatus with operation and job key
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **test**: Resolve cherry-pick conflict markers in command retry tests
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+### Chores
+
+- **generation**: Regenerate SDK for early UnexpectedStatus annotation
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`87ff400`](https://github.com/camunda/orchestration-cluster-api-python/commit/87ff400752289d9d138dc967b6d6676bdd73f7e0))
+
+### Documentation
+
+- Clarify job-command retry deadline scope and job.client error handling
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+### Features
+
+- **worker**: Fence job-command retries by lease token; add unfenced switch
+  ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+- **worker**: Fence job-command retries by lease token; add unfenced switch (backport #502 to
+  stable/10) ([#508](https://github.com/camunda/orchestration-cluster-api-python/pull/508),
+  [`34b5fd4`](https://github.com/camunda/orchestration-cluster-api-python/commit/34b5fd4461219356095bd004b96608615c149144))
+
+
+## v10.2.3 (2026-11-28)
+
+### Bug Fixes
+
+- **worker**: Retry job commands only when not applied; no fail_job after unknown outcome
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+- **worker**: Retry job commands only when not applied; no fail_job after unknown outcome (backport
+  #499 to stable/10) ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+### Chores
+
+- **generation**: Regenerate SDK for job-command retry rule backport
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`9a23b81`](https://github.com/camunda/orchestration-cluster-api-python/commit/9a23b819993d4bd96664885de7fda85bedebfa5d))
+
+### Documentation
+
+- Align job-command 404 log level with worker behavior
+  ([#500](https://github.com/camunda/orchestration-cluster-api-python/pull/500),
+  [`09bce9a`](https://github.com/camunda/orchestration-cluster-api-python/commit/09bce9a03625c60adf9dfa793d87a5ffcfa1cf70))
+
+
+## v10.2.2 (2026-11-21)
+
+### Bug Fixes
+
+- Send the default tenant on tenant-scoped commands
+  ([#487](https://github.com/camunda/orchestration-cluster-api-python/pull/487),
+  [`6822016`](https://github.com/camunda/orchestration-cluster-api-python/commit/6822016cc78a99cc023b3d0601343e828741f3e9))
+
+- Send the default tenant on tenant-scoped commands (stable/10 backport)
+  ([#487](https://github.com/camunda/orchestration-cluster-api-python/pull/487),
+  [`6822016`](https://github.com/camunda/orchestration-cluster-api-python/commit/6822016cc78a99cc023b3d0601343e828741f3e9))
+
+### Chores
+
+- **generation**: Regenerate SDK for default tenant rule
+  ([#487](https://github.com/camunda/orchestration-cluster-api-python/pull/487),
+  [`6822016`](https://github.com/camunda/orchestration-cluster-api-python/commit/6822016cc78a99cc023b3d0601343e828741f3e9))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`59e53bb`](https://github.com/camunda/orchestration-cluster-api-python/commit/59e53bb90ec2f17e025a013bb34d7fcaccd1f4b6))
+
+### Testing
+
+- Require a captured request body before asserting on it
+  ([#487](https://github.com/camunda/orchestration-cluster-api-python/pull/487),
+  [`6822016`](https://github.com/camunda/orchestration-cluster-api-python/commit/6822016cc78a99cc023b3d0601343e828741f3e9))
+
+
+## v10.2.1 (2026-11-19)
+
+### Bug Fixes
+
+- **gen**: Decode authenticated users from servers that predate isAnonymous
+  ([#481](https://github.com/camunda/orchestration-cluster-api-python/pull/481),
+  [`36af33a`](https://github.com/camunda/orchestration-cluster-api-python/commit/36af33ad91217c509ad8ecffdf390fd8cf9dffd1))
+
+### Chores
+
+- Skip version-skew defaults the bundled spec does not require
+  ([#481](https://github.com/camunda/orchestration-cluster-api-python/pull/481),
+  [`36af33a`](https://github.com/camunda/orchestration-cluster-api-python/commit/36af33ad91217c509ad8ecffdf390fd8cf9dffd1))
+
+- **generation**: Regenerate SDK for the version-skew defaults
+  ([#481](https://github.com/camunda/orchestration-cluster-api-python/pull/481),
+  [`36af33a`](https://github.com/camunda/orchestration-cluster-api-python/commit/36af33ad91217c509ad8ecffdf390fd8cf9dffd1))
+
+- **generation**: Regenerate SDK for upstream stable/8.10 spec drift
+  ([#481](https://github.com/camunda/orchestration-cluster-api-python/pull/481),
+  [`36af33a`](https://github.com/camunda/orchestration-cluster-api-python/commit/36af33ad91217c509ad8ecffdf390fd8cf9dffd1))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`13414d7`](https://github.com/camunda/orchestration-cluster-api-python/commit/13414d799e2704bfca72d80c3ffe6cbc1d70470e))
+
+
+## v10.2.0 (2026-11-19)
+
+### Chores
+
+- Catch five more API breaks the compatibility checker missed
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- Check protocol variadics and exempt unused model fields
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- Count API break approvals only on the release line
+  ([#473](https://github.com/camunda/orchestration-cluster-api-python/pull/473),
+  [`87abd53`](https://github.com/camunda/orchestration-cluster-api-python/commit/87abd5369c4c78017d4bb9ae2852dc4e9ff8fa66))
+
+- Pin API guard jobs to supported Python 3.12
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- Preserve Python export and call semantics in API checks
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- Restore and regenerate stubs/ in backports too
+  ([#458](https://github.com/camunda/orchestration-cluster-api-python/pull/458),
+  [`674d851`](https://github.com/camunda/orchestration-cluster-api-python/commit/674d85123bc367ee7a36a3d44b05bef3ecc33991))
+
+- Type the approval-search test parameters
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- **deps**: Update dependency camunda-schema-bundler to v2.4.8
+  ([#452](https://github.com/camunda/orchestration-cluster-api-python/pull/452),
+  [`ad99386`](https://github.com/camunda/orchestration-cluster-api-python/commit/ad993866d975d67995b34b09e30313668b3deebc))
+
+- **deps**: Update dependency camunda-schema-bundler to v2.4.9
+  ([#454](https://github.com/camunda/orchestration-cluster-api-python/pull/454),
+  [`808c379`](https://github.com/camunda/orchestration-cluster-api-python/commit/808c379098207ad884402b639b7e00d78d286291))
+
+- **gen**: Regenerate for backport of #477
+  ([#478](https://github.com/camunda/orchestration-cluster-api-python/pull/478),
+  [`1c34f31`](https://github.com/camunda/orchestration-cluster-api-python/commit/1c34f3174cab109e8520281857ea8b9620d72056))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`44bacf4`](https://github.com/camunda/orchestration-cluster-api-python/commit/44bacf481a0648425614cbaf4e98daf592922528))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`5163ee8`](https://github.com/camunda/orchestration-cluster-api-python/commit/5163ee8104d75fe556af559dfbb00ef135d7f6a4))
+
+### Continuous Integration
+
+- Accept API break approvals only after the published release
+  ([#473](https://github.com/camunda/orchestration-cluster-api-python/pull/473),
+  [`87abd53`](https://github.com/camunda/orchestration-cluster-api-python/commit/87abd5369c4c78017d4bb9ae2852dc4e9ff8fa66))
+
+- Accept API break approvals only after the published release (stable/10)
+  ([#473](https://github.com/camunda/orchestration-cluster-api-python/pull/473),
+  [`87abd53`](https://github.com/camunda/orchestration-cluster-api-python/commit/87abd5369c4c78017d4bb9ae2852dc4e9ff8fa66))
+
+- Add the backport configuration for stable/10
+  ([#458](https://github.com/camunda/orchestration-cluster-api-python/pull/458),
+  [`674d851`](https://github.com/camunda/orchestration-cluster-api-python/commit/674d85123bc367ee7a36a3d44b05bef3ecc33991))
+
+- Backport API compatibility guard to stable/10
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+- Scope api-compat approvals to the changes they cover
+  ([#467](https://github.com/camunda/orchestration-cluster-api-python/pull/467),
+  [`859c6fa`](https://github.com/camunda/orchestration-cluster-api-python/commit/859c6fa33882cf3d8157a2181bbf4504d6db26b8))
+
+### Features
+
+- Send attributable User-Agent on REST and OAuth requests (backport #477 to stable/10)
+  ([#478](https://github.com/camunda/orchestration-cluster-api-python/pull/478),
+  [`1c34f31`](https://github.com/camunda/orchestration-cluster-api-python/commit/1c34f3174cab109e8520281857ea8b9620d72056))
+
+
+## v10.1.5 (2026-11-13)
+
+### Bug Fixes
+
+- **deps**: Update dependency soupsieve to v4 [security]
+  ([#418](https://github.com/camunda/orchestration-cluster-api-python/pull/418),
+  [`7b69f7d`](https://github.com/camunda/orchestration-cluster-api-python/commit/7b69f7d2a721f8ed43594d3eabfe35c7b3f2efd1))
+
+### Chores
+
+- Add CODEOWNERS for the clients and SDKs pod
+  ([#413](https://github.com/camunda/orchestration-cluster-api-python/pull/413),
+  [`1a8ffa8`](https://github.com/camunda/orchestration-cluster-api-python/commit/1a8ffa8d188b98f2d726298a6fe2f60fe83aa2da))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`a6ffbe2`](https://github.com/camunda/orchestration-cluster-api-python/commit/a6ffbe2a55c55a17fdfd1aa8e04eabd6b83d14e4))
+
+
+## v10.1.4 (2026-11-12)
+
+### Bug Fixes
+
+- Derive semantic array item validation and schema from item_type
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- Emit JSON-schema metadata for semantic-item array alias validators
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- Make generated array alias models (TagSet) importable and valid
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- Make generated array alias models (TagSet) importable and valid (backport #395 to stable/10)
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- **hooks**: Coerce number semantic array items to float before construction
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+### Chores
+
+- Let the module-import guard tolerate deprecation warnings
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- **generation**: Regenerate SDK for item-type-aware semantic array validators
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- **generation**: Regenerate SDK for JSON-schema metadata on array alias validators
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- **generation**: Regenerate SDK for semantic item float coercion
+  ([#396](https://github.com/camunda/orchestration-cluster-api-python/pull/396),
+  [`1f2e249`](https://github.com/camunda/orchestration-cluster-api-python/commit/1f2e249bb1ee3cb5f6d4148b43529b95905e6ff5))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`c25bed9`](https://github.com/camunda/orchestration-cluster-api-python/commit/c25bed98d424c2ff53dafbc0a9e86dcfc8e99478))
+
+
+## v10.1.3 (2026-11-12)
+
+### Bug Fixes
+
+- Propagate caller cancellation from JobWorker.aclose() on Python 3.10
+  ([#393](https://github.com/camunda/orchestration-cluster-api-python/pull/393),
+  [`682c43b`](https://github.com/camunda/orchestration-cluster-api-python/commit/682c43b4f8cbdd97b327b74230d0f6da78412deb))
+
+### Chores
+
+- **generation**: Update generated SDK [skip ci]
+  ([`1a43554`](https://github.com/camunda/orchestration-cluster-api-python/commit/1a435545245c51b6cb878966964dc96c74c14ab6))
+
+
+## v10.1.2 (2026-11-12)
+
+### Bug Fixes
+
+- **deps**: Exclude httpx 1.0, which breaks every SDK version
+  ([`9a3d292`](https://github.com/camunda/orchestration-cluster-api-python/commit/9a3d29293232801f3b519933a9ad009d73310a95))
+
+### Chores
+
+- **deps**: Update dependency camunda-schema-bundler to v2.4.7
+  ([#409](https://github.com/camunda/orchestration-cluster-api-python/pull/409),
+  [`cbfcd7c`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbfcd7c11f81fefc1cc63cc7679bd9f146ff2cca))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`efd61c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/efd61c65f37e2a5abece6c37f23e002e054bb254))
+
+
 ## v10.1.1 (2026-11-12)
 
 ### Bug Fixes

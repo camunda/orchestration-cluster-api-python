@@ -4790,7 +4790,7 @@ paths:
         schema:
           $ref: '#/components/schemas/ElementInstanceKey'
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -20966,6 +20966,7 @@ components:
           - GROUP
           - MAPPING_RULE
           - MESSAGE
+          - PROBE
           - PROCESS_DEFINITION
           - RESOURCE
           - ROLE
@@ -20982,6 +20983,7 @@ components:
             type: string
             enum:
             - ACCESS
+            - ANSWER
             - CANCEL_PROCESS_INSTANCE
             - CLAIM
             - CLAIM_USER_TASK
@@ -21023,6 +21025,7 @@ components:
             - READ_TASK_LISTENER
             - RESTORE
             - REVEAL
+            - SUSPEND_PROCESS_DEFINITION
             - SUSPEND_PROCESS_INSTANCE
             - UPDATE
             - UPDATE_PROCESS_INSTANCE
@@ -21066,6 +21069,7 @@ components:
           - GROUP
           - MAPPING_RULE
           - MESSAGE
+          - PROBE
           - PROCESS_DEFINITION
           - RESOURCE
           - ROLE
@@ -21082,6 +21086,7 @@ components:
             type: string
             enum:
             - ACCESS
+            - ANSWER
             - CANCEL_PROCESS_INSTANCE
             - CLAIM
             - CLAIM_USER_TASK
@@ -21123,6 +21128,7 @@ components:
             - READ_TASK_LISTENER
             - RESTORE
             - REVEAL
+            - SUSPEND_PROCESS_DEFINITION
             - SUSPEND_PROCESS_INSTANCE
             - UPDATE
             - UPDATE_PROCESS_INSTANCE
@@ -21221,6 +21227,7 @@ components:
           - GROUP
           - MAPPING_RULE
           - MESSAGE
+          - PROBE
           - PROCESS_DEFINITION
           - RESOURCE
           - ROLE
@@ -21267,6 +21274,7 @@ components:
           - GROUP
           - MAPPING_RULE
           - MESSAGE
+          - PROBE
           - PROCESS_DEFINITION
           - RESOURCE
           - ROLE
@@ -21351,6 +21359,7 @@ components:
       type: string
       enum:
       - ACCESS
+      - ANSWER
       - CANCEL_PROCESS_INSTANCE
       - CLAIM
       - CLAIM_USER_TASK
@@ -21392,6 +21401,7 @@ components:
       - READ_TASK_LISTENER
       - RESTORE
       - REVEAL
+      - SUSPEND_PROCESS_DEFINITION
       - SUSPEND_PROCESS_INSTANCE
       - UPDATE
       - UPDATE_PROCESS_INSTANCE
@@ -21416,6 +21426,7 @@ components:
       - GROUP
       - MAPPING_RULE
       - MESSAGE
+      - PROBE
       - PROCESS_DEFINITION
       - RESOURCE
       - ROLE
@@ -22183,7 +22194,18 @@ components:
           type: string
           description: 'The end date of the batch operation.
 
-            This is `null` if the batch operation is still running.
+            This is `null` while the batch operation is running or suspended. Once
+            the `state` is
+
+            `COMPLETED`, `PARTIALLY_COMPLETED` or `FAILED`, it is set only after all
+            items have
+
+            been processed (completed or failed). Until then it stays `null`, so a
+            finished
+
+            `state` does not guarantee an `endDate`.
+
+            A canceled batch operation gets its end date when it is canceled.
 
             '
           format: date-time
@@ -40922,6 +40944,7 @@ components:
           - GROUP
           - MAPPING_RULE
           - MESSAGE
+          - PROBE
           - PROCESS_DEFINITION
           - RESOURCE
           - ROLE

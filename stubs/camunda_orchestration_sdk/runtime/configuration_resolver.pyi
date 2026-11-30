@@ -15,6 +15,7 @@ CamundaSdkLogLevel = Literal[
     "silly",
 ]
 CamundaBackpressureProfile = Literal["BALANCED", "LEGACY"]
+DEFAULT_TENANT_ID = "<default>"
 
 class CamundaSdkConfigPartial(TypedDict, total=False):
     ZEEBE_REST_ADDRESS: str
@@ -40,7 +41,10 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_WORKER_REQUEST_TIMEOUT: str
     CAMUNDA_WORKER_NAME: str
     CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS: str
+    CAMUNDA_JOB_COMMAND_RETRY_UNFENCED: str
+    CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: str
     CAMUNDA_HTTP_MAX_CONNECTIONS: str
+    CAMUNDA_USER_AGENT: str
     CAMUNDA_LOAD_ENVFILE: str
     CAMUNDA_MTLS_CERT_PATH: str
     CAMUNDA_MTLS_KEY_PATH: str
@@ -78,8 +82,13 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_WORKER_REQUEST_TIMEOUT",
     "CAMUNDA_WORKER_NAME",
     "CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS",
+    # Job command retry
+    "CAMUNDA_JOB_COMMAND_RETRY_UNFENCED",
+    "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
     # HTTP connection pool
     "CAMUNDA_HTTP_MAX_CONNECTIONS",
+    # Application user agent
+    "CAMUNDA_USER_AGENT",
     # mTLS
     "CAMUNDA_MTLS_CERT_PATH",
     "CAMUNDA_MTLS_KEY_PATH",
@@ -171,7 +180,10 @@ class CamundaSdkConfiguration(BaseModel):
     )
     CAMUNDA_TENANT_ID: str | None = Field(
         default=None,
-        description="Default tenant ID applied to all operations that accept a tenant_id parameter.",
+        description=(
+            "Default tenant ID applied to tenant-scoped commands when the caller does not "
+            "pass one. When unset, the SDK sends ``<default>`` (matching the Java client)."
+        ),
     )
     CAMUNDA_TENANT_IDS: list[str] | None = Field(
         default=None,
@@ -182,6 +194,9 @@ class CamundaSdkConfiguration(BaseModel):
             "Falls back to ``[CAMUNDA_TENANT_ID]`` when only the singular form is set."
         ),
     )
+    @field_validator("CAMUNDA_TENANT_ID", mode="before")
+    @classmethod
+    def _parse_tenant_id(cls, value: object) -> object: ...
     @field_validator("CAMUNDA_TENANT_IDS", mode="before")
     @classmethod
     def _parse_tenant_ids(cls, value: Any) -> Any: ...
@@ -205,6 +220,22 @@ class CamundaSdkConfiguration(BaseModel):
         default=None,
         description="Default maximum startup jitter in seconds for all workers.",
     )
+    CAMUNDA_JOB_COMMAND_RETRY_UNFENCED: Literal["off", "within-lease"] | None = Field(
+        default=None,
+        description=(
+            "Retry of fail_job / throw_job_error without a job lease token after an unknown "
+            "outcome: off (default) or within-lease (retry only until the job deadline "
+            "minus the lease margin)."
+        ),
+    )
+    CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Safety margin in milliseconds before the job deadline at which within-lease "
+            "retries stop. Default 2000."
+        ),
+    )
     CAMUNDA_HTTP_MAX_CONNECTIONS: int | None = Field(
         default=None,
         gt=0,
@@ -214,6 +245,14 @@ class CamundaSdkConfiguration(BaseModel):
             "``httpx.Limits(max_connections=N, max_keepalive_connections=N)``. "
             "An explicit ``limits`` entry in ``httpx_args`` takes precedence over "
             "this setting."
+        ),
+    )
+    CAMUNDA_USER_AGENT: str | None = Field(
+        default=None,
+        description=(
+            "Application user agent appended to the SDK ``User-Agent`` header. "
+            "Every request leads with ``camunda-orchestration-sdk-python/<version>``; "
+            "this value is appended after it, never replacing it."
         ),
     )
     CAMUNDA_MTLS_CERT_PATH: str | None = Field(

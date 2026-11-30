@@ -449,6 +449,7 @@ class Client:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    def __attrs_post_init__(self) -> None: ...
     def with_headers(self, headers: dict[str, str]) -> "Client": ...
     def with_cookies(self, cookies: dict[str, str]) -> "Client": ...
     def with_timeout(self, timeout: httpx.Timeout) -> "Client": ...
@@ -483,6 +484,7 @@ class AuthenticatedClient:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    def __attrs_post_init__(self) -> None: ...
     token: str
     prefix: str = "Bearer"
     auth_header_name: str = "Authorization"
@@ -943,7 +945,7 @@ class CamundaClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult: ...
@@ -2242,7 +2244,7 @@ class CamundaAsyncClient:
         self,
         element_instance_key: ElementInstanceKey,
         *,
-        data: IncidentSearchQuery,
+        data: IncidentSearchQuery | Unset = UNSET,
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> IncidentSearchQueryResult: ...

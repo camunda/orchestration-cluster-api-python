@@ -24,16 +24,28 @@ def _parse_response(
         response_200 = UserResult.from_dict(response.json())
         return response_200
     if response.status_code == 401:
-        response_401 = ProblemDetail.from_dict(response.json())
+        try:
+            response_401 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_401
     if response.status_code == 403:
-        response_403 = ProblemDetail.from_dict(response.json())
+        try:
+            response_403 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_403
     if response.status_code == 404:
-        response_404 = ProblemDetail.from_dict(response.json())
+        try:
+            response_404 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_404
     if response.status_code == 500:
-        response_500 = ProblemDetail.from_dict(response.json())
+        try:
+            response_500 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_500
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -91,7 +103,12 @@ def sync(username: str, *, client: AuthenticatedClient, **kwargs: Any) -> UserRe
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         UserResult"""
-    response = sync_detailed(username=username, client=client)
+    try:
+        response = sync_detailed(username=username, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_user"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(
@@ -169,7 +186,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         UserResult"""
-    response = await asyncio_detailed(username=username, client=client)
+    try:
+        response = await asyncio_detailed(username=username, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_user"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(

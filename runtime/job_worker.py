@@ -4,6 +4,7 @@ import copy
 import inspect
 import threading
 import functools
+import re
 import attrs
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 from typing import (
@@ -16,7 +17,9 @@ from typing import (
     Union,
     Tuple,
 )
+from collections.abc import Awaitable
 from dataclasses import dataclass
+import httpx
 from .clock import Clock
 from .random_source import RandomSource
 from .logging import SdkLogger, NullLogger, create_logger
@@ -33,12 +36,127 @@ from camunda_orchestration_sdk.models.job_error_request import JobErrorRequest
 from camunda_orchestration_sdk.types import UNSET, Unset
 from camunda_orchestration_sdk.errors import MissingRequiredFieldError
 from camunda_orchestration_sdk.semantic_types import JobLeaseToken
+from .backpressure import is_backpressure_error
 from .present_when import LeaseNotHonoredError, require_lease_presence
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient
+
+
+# --- Job command retry policy (issues #498, #501) -----------------------------------------
+# Error classes: "retry" = NOT applied (429 / 503 / connect failure before send); "unknown" =
+# may have been applied (500 / 502 / 504, read timeout, reset after send); "not_found" = 404.
+#
+# | command          | lease token present        | no lease token                         |
+# | complete_job     | retry not-applied, unknown | retry not-applied, unknown             |
+# | fail_job         | retry not-applied, unknown | retry not-applied; unknown per switch  |
+# | throw_job_error  | retry not-applied, unknown | same as fail_job                       |
+#
+# A token fences the command, so a retry cannot act on someone else's activation. A
+# complete only reports finished side effects, so retrying it is at-least-once at worst.
+# An unfenced fail / throw-error retried after the lease expired could hit another
+# worker's activation, so it is retried after an unknown outcome only when the switch is
+# "within-lease", and then only until the job deadline - margin. Other retries use the
+# normal attempt budget.
+_JOB_COMMAND_NOT_APPLIED_STATUSES = frozenset({429, 503})
+_JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES = frozenset({500, 502, 504})
+# Transport errors raised before the request was sent (connection never established).
+_PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.UnsupportedProtocol,
+)
+
+
+UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
+"""Retry policy for ``fail_job`` / ``throw_job_error`` sent WITHOUT a job lease token after
+an unknown outcome (issue #501). ``"off"`` never retries them; ``"within-lease"`` retries
+them only until the job's deadline minus the lease margin."""
+
+DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
+DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
+
+
+class JobCommandError(Exception):
+    """An error raised by one of the worker's own job commands (complete / fail / throw
+    error), as opposed to an error raised by the handler. The worker never answers one of
+    these with ``fail_job``: the command may have landed, or the engine is unreachable."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException, msg: str) -> None:
+        super().__init__(msg)
+        self.command = command
+        self.job_key = job_key
+        self.cause = cause
+
+
+class JobCommandRejected(JobCommandError):
+    """A job command was definitely rejected (e.g. 400, 409 on a first attempt)."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
+        super().__init__(command, job_key, cause, f"{command} for job {job_key}: rejected ({cause!r})")
+
+
+class JobCommandRetriesExhausted(JobCommandError):
+    """A job command was retried until its budget ran out without a definite outcome."""
+
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, attempts: int
+    ) -> None:
+        super().__init__(
+            command,
+            job_key,
+            cause,
+            f"{command} for job {job_key}: outcome unknown after {attempts} attempts",
+        )
+        self.attempts = attempts
+
+
+class JobCommandOutcomeUnknown(JobCommandError):
+    """A job command's outcome is unknown: it may or may not have been applied."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
+        super().__init__(
+            command, job_key, cause, f"{command} for job {job_key}: outcome unknown ({cause!r})"
+        )
+
+
+class JobCommandJobNotFound(JobCommandError):
+    """A job command got 404: the job was already completed, failed or timed out."""
+
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None:
+        super().__init__(command, job_key, cause, f"{command} for job {job_key}: job not found")
+
+
+def _job_command_status(exc: BaseException) -> int | None:
+    status = getattr(exc, "status_code", None)
+    return status if isinstance(status, int) else None
+
+
+def classify_job_command_error(exc: BaseException) -> str:
+    """Classify a job command failure: ``"retry"`` (not applied, safe to retry),
+    ``"unknown"`` (may have been applied, never retry), ``"not_found"`` (404) or
+    ``"other"`` (a definite rejection or a non-transport error)."""
+    if isinstance(exc, Exception) and is_backpressure_error(exc):
+        # 500/503 + RESOURCE_EXHAUSTED is backpressure: the command was rejected, not applied.
+        return "retry"
+    status = _job_command_status(exc)
+    if status is not None:
+        if status in _JOB_COMMAND_NOT_APPLIED_STATUSES:
+            return "retry"
+        if status == 404:
+            return "not_found"
+        if status in _JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES:
+            return "unknown"
+        return "other"
+    if isinstance(exc, _PRE_SEND_TRANSPORT_ERRORS):
+        return "retry"
+    if isinstance(exc, httpx.TransportError):
+        # Read/write timeouts, resets, protocol errors: the request may have been sent.
+        return "unknown"
+    return "other"
 
 
 def _lease_token_value(job: ActivatedJobResult) -> str | None:
@@ -50,6 +168,14 @@ def _lease_token_value(job: ActivatedJobResult) -> str | None:
         return None
     return token or None
 
+def _job_deadline_ms(job: ActivatedJobResult) -> int | None:
+    """The activated job's deadline (epoch ms), or ``None`` when it is not available."""
+    deadline = getattr(job, "deadline", None)
+    if isinstance(deadline, bool) or not isinstance(deadline, int):
+        return None
+    return deadline
+
+
 _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
 
@@ -60,8 +186,68 @@ ActionComplete = Tuple[
 ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
 ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
 ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
+# The handler raised an error from a terminal job command it sent itself (for example via
+# a captured client): the command may have landed, so the worker sends nothing for the job.
+ActionSkip = Tuple[Literal["skip"], str]
 
-JobAction = Union[ActionComplete, ActionFail, ActionError, ActionSubprocessError]
+JobAction = Union[
+    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+]
+
+_TERMINAL_JOB_COMMAND_OPERATIONS = frozenset({"complete_job", "fail_job", "throw_job_error"})
+_TERMINAL_JOB_COMMAND_PATH = re.compile(r"/jobs/([^/]+)/(?:completion|failure|error)/?$")
+
+
+def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool:
+    """Whether ``exc`` (or an exception it chains) came from a terminal job command
+    (complete / fail / throw error) the handler sent itself, for instance through a client
+    it captured instead of ``job.client``. Such a command may already have landed, so the
+    worker must not follow the handler's error with a ``fail_job`` for the same job.
+
+    Only errors that leave the command possibly applied count (unknown outcome or 404); a
+    definite rejection or a not-applied response is an ordinary handler error. The error
+    must name both a terminal job-command operation and THIS job (issue #501: classify by
+    operation and target job). A command the handler sent for another job, or an error that
+    does not say which job it targeted (a plain ``ApiError``), is an ordinary handler error."""
+    from camunda_orchestration_sdk.errors import ApiError
+
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, JobCommandError):
+            if str(current.job_key) == str(job_key):
+                return True
+            current = current.__cause__ or current.__context__
+            continue
+        may_have_landed = classify_job_command_error(current) in ("unknown", "not_found")
+        target = getattr(current, "job_key", None)
+        if (
+            may_have_landed
+            and isinstance(current, ApiError)
+            and current.operation_id in _TERMINAL_JOB_COMMAND_OPERATIONS
+            and target is not None
+            and str(target) == str(job_key)
+        ):
+            return True
+        if may_have_landed and isinstance(current, httpx.RequestError):
+            try:
+                request = current.request
+            except RuntimeError:
+                request = None
+            if request is not None and request.method == "POST":
+                match = _TERMINAL_JOB_COMMAND_PATH.search(request.url.path)
+                if match is not None and match.group(1) == str(job_key):
+                    return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
+def _handler_exception_action(exc: Exception, job_key: object) -> JobAction:
+    """The action for a handler's uncaught, non-``JobError``/``JobFailure`` exception."""
+    if _terminal_job_command_error(exc, job_key):
+        return ("skip", str(exc))
+    return ("fail", (str(exc), None, 0, None))
 
 
 @attrs.define
@@ -254,6 +440,13 @@ class WorkerConfig:
     superseded activation. Off by default, matching the engine. Requires a server that
     supports job leases: rather than degrade to unfenced commands, a worker that asked for a
     lease and is handed a job without a token raises ``LeaseNotHonoredError``."""
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
+    """Whether ``fail_job`` / ``throw_job_error`` sent without a lease token are retried after
+    an unknown outcome: ``"off"`` or ``"within-lease"``. Falls back to
+    ``CAMUNDA_JOB_COMMAND_RETRY_UNFENCED`` (client config, then env), then ``"off"``."""
+    job_command_retry_lease_margin_ms: int | None = None
+    """With ``"within-lease"``, retries stop at the job deadline minus this margin. Falls back
+    to ``CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS``, then ``2000``."""
 
 
 def resolve_worker_config(
@@ -303,6 +496,16 @@ def resolve_worker_config(
             "camunda-python-sdk-worker",
         ),
         with_lease=config.with_lease,
+        job_command_retry_unfenced_fail_and_error=_pick(
+            config.job_command_retry_unfenced_fail_and_error,
+            "CAMUNDA_JOB_COMMAND_RETRY_UNFENCED",
+            DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY,
+        ),
+        job_command_retry_lease_margin_ms=_pick(
+            config.job_command_retry_lease_margin_ms,
+            "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
+            DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS,
+        ),
     )
 
 
@@ -317,6 +520,8 @@ class _ResolvedWorkerConfig:
     fetch_variables: list[str] | None
     worker_name: str
     with_lease: bool
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
+    job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
 
 
 class JobError(Exception):
@@ -349,6 +554,13 @@ class JobFailure(Exception):
         self.retry_back_off = retry_back_off
         self.variables = variables
         super().__init__(f"JobFailure: {message}")
+
+
+_AUTO_COMMAND_NAMES = {
+    "complete": "complete_job",
+    "fail": "fail_job",
+    "error": "throw_job_error",
+}
 
 
 class _AckFlag:
@@ -391,6 +603,49 @@ def _with_lease_token(
     return {**kwargs, "data": data}
 
 
+def _note_handler_command_error(scoped: object, job_key: object, exc: BaseException) -> None:
+    """A handler's own job command for this job failed. Whatever the error (rejected, outcome
+    unknown, job gone, retries exhausted), the worker must not follow it with an automatic
+    complete/fail/throw for this activation, whether the handler catches the error and
+    returns or lets it propagate: that follow-up could undo a success, hit a 404, or turn a
+    command error into an unintended ``fail_job``. A command for another job is the
+    handler's own business and leaves this job's dispatch untouched."""
+    if job_key != object.__getattribute__(scoped, "_job_key"):
+        return
+    object.__getattribute__(scoped, "_ack").value = True
+
+
+def _record_terminal_command(scoped: object, job_key: object) -> None:
+    """Record in the per-activation command ledger that the handler sent a terminal
+    command (complete / fail / throwError) for its own job (issue #509).
+
+    Recorded *before* the send: from that moment the outcome is either applied or
+    unknown, and in both cases the worker must skip its automatic complete (handler
+    returns) and its automatic fail (handler raises) for this activation."""
+    if job_key == object.__getattribute__(scoped, "_job_key"):
+        object.__getattribute__(scoped, "_ack").value = True
+
+
+async def _scoped_send(
+    scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[object]]
+) -> object:
+    sender: Callable[[str, Callable[[], Awaitable[object]]], Awaitable[object]] | None = (
+        object.__getattribute__(scoped, "_send_command")
+    )
+    if sender is None or job_key != object.__getattribute__(scoped, "_job_key"):
+        return await send()
+    return await sender(command, send)
+
+
+def _scoped_send_sync(
+    scoped: object, command: str, job_key: object, send: Callable[[], object]
+) -> object:
+    sender = object.__getattribute__(scoped, "_send_command")
+    if sender is None or job_key != object.__getattribute__(scoped, "_job_key"):
+        return send()
+    return sender(command, send)
+
+
 class _JobScopedAsyncClient:
     """Wraps ``CamundaAsyncClient`` to detect when a job has been explicitly
     completed, failed, or errored by the handler \u2014 suppressing the worker's
@@ -402,8 +657,14 @@ class _JobScopedAsyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[
+            [str, Callable[[], Awaitable[object]]], Awaitable[object]
+        ]
+        | None = None,
     ) -> None:
         object.__setattr__(self, "_inner", client)
+        # Routes this job's own commands through the worker's job-command retry rule.
+        object.__setattr__(self, "_send_command", send_command)
         object.__setattr__(self, "_job_key", job_key)
         object.__setattr__(self, "_ack", ack)
         object.__setattr__(self, "_lease_token", lease_token)
@@ -426,29 +687,47 @@ class _JobScopedAsyncClient:
 
     async def complete_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobCompletionRequest)
-        result = await object.__getattribute__(self, "_inner").complete_job(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = await _scoped_send(
+                self,
+                "complete_job",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").complete_job(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
     async def fail_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobFailRequest)
-        result = await object.__getattribute__(self, "_inner").fail_job(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = await _scoped_send(
+                self,
+                "fail_job",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").fail_job(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
     async def throw_job_error(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs)
-        result = await object.__getattribute__(self, "_inner").throw_job_error(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = await _scoped_send(
+                self,
+                "throw_job_error",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").throw_job_error(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
 
@@ -461,8 +740,11 @@ class _JobScopedSyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[[str, Callable[[], object]], object] | None = None,
     ) -> None:
         object.__setattr__(self, "_inner", client)
+        # Routes this job's own commands through the worker's job-command retry rule.
+        object.__setattr__(self, "_send_command", send_command)
         object.__setattr__(self, "_job_key", job_key)
         object.__setattr__(self, "_ack", ack)
         object.__setattr__(self, "_lease_token", lease_token)
@@ -485,29 +767,47 @@ class _JobScopedSyncClient:
 
     def complete_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobCompletionRequest)
-        result = object.__getattribute__(self, "_inner").complete_job(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = _scoped_send_sync(
+                self,
+                "complete_job",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").complete_job(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
     def fail_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobFailRequest)
-        result = object.__getattribute__(self, "_inner").fail_job(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = _scoped_send_sync(
+                self,
+                "fail_job",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").fail_job(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
     def throw_job_error(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs)
-        result = object.__getattribute__(self, "_inner").throw_job_error(
-            job_key, **kwargs
-        )
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
+        _record_terminal_command(self, job_key)
+        try:
+            result = _scoped_send_sync(
+                self,
+                "throw_job_error",
+                job_key,
+                lambda: object.__getattribute__(self, "_inner").throw_job_error(job_key, **kwargs),
+            )
+        except Exception as exc:
+            _note_handler_command_error(self, job_key, exc)
+            raise
         return result
 
 
@@ -543,8 +843,9 @@ def _execute_task_isolated(
     except JobFailure as e:
         return ("fail", (e.message, e.retries, e.retry_back_off, e.variables))
     except Exception as e:
-        # Catch-all for other exceptions -> Fail job
-        return ("fail", (str(e), None, 0, None))
+        # Catch-all for other exceptions -> Fail job, unless the handler's own terminal
+        # job command raised it (that command may have landed).
+        return _handler_exception_action(e, job_context.job_key)
 
 
 class JobWorker:
@@ -577,7 +878,24 @@ class JobWorker:
             fetch_variables=config.fetch_variables,
             worker_name=config.worker_name if config.worker_name is not None else "camunda-python-sdk-worker",
             with_lease=config.with_lease,
+            job_command_retry_unfenced_fail_and_error=(
+                config.job_command_retry_unfenced_fail_and_error
+                if config.job_command_retry_unfenced_fail_and_error is not None
+                else DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY
+            ),
+            job_command_retry_lease_margin_ms=(
+                config.job_command_retry_lease_margin_ms
+                if config.job_command_retry_lease_margin_ms is not None
+                else DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
+            ),
         )
+        if resolved.job_command_retry_unfenced_fail_and_error not in ("off", "within-lease"):
+            raise ValueError(
+                "job_command_retry_unfenced_fail_and_error must be 'off' or 'within-lease', "
+                f"got {resolved.job_command_retry_unfenced_fail_and_error!r}"
+            )
+        if resolved.job_command_retry_lease_margin_ms < 0:
+            raise ValueError("job_command_retry_lease_margin_ms must be >= 0")
 
         self.callback = callback
         self.config = resolved
@@ -966,25 +1284,22 @@ class JobWorker:
         """
         # Match stop()'s behaviour: flip running, cancel polling task.
         self.running = False
-        if self.polling_task is not None and not self.polling_task.done():
-            self.polling_task.cancel()
-            try:
-                await self.polling_task
-            except asyncio.CancelledError:
-                # Suppress only the polling task's expected cancellation.
-                # If *our* task (aclose itself) was cancelled by the
-                # caller, re-raise so the caller's cancellation is not
-                # silently swallowed. ``Task.cancelling()`` (added in
-                # Python 3.11) > 0 means cancel() was called on the
-                # current task. On 3.10 the attribute is missing; treat
-                # that as "no caller cancel" since we have no way to
-                # tell — matches the prior behaviour on 3.10.
-                current = asyncio.current_task()
-                cancelling = getattr(current, "cancelling", lambda: 0)
-                if cancelling() > 0:
-                    raise
-            except Exception:  # noqa: S110 — best-effort shutdown; non-cancellation errors are ignored
-                pass
+        polling_task = self.polling_task
+        if polling_task is not None and not polling_task.done():
+            polling_task.cancel()
+            # asyncio.wait() never raises because the *awaited* task was
+            # cancelled or failed; it raises CancelledError only when the
+            # *current* task (aclose itself) is cancelled by its caller.
+            # That separates the polling task's expected cancellation from
+            # a caller cancellation on every supported Python, including
+            # 3.10, which lacks Task.cancelling() (#391). A caller
+            # cancellation propagates and skips the rest of the teardown.
+            await asyncio.wait({polling_task})
+            if not polling_task.cancelled():
+                # Best-effort shutdown: retrieve (and drop) any error from
+                # the polling task so asyncio does not log it as
+                # "never retrieved".
+                polling_task.exception()
 
         tasks = list(self._inflight_tasks)
         for task in tasks:
@@ -1087,6 +1402,68 @@ class JobWorker:
                 self.active_jobs += len(jobsResult.jobs)
         return jobsResult.jobs  # Return list of jobs
 
+    # Retry budget for job commands (see the policy table at the top of this module).
+    # Class attributes so tests can shrink the backoff.
+    _job_command_max_attempts: int = 5
+    _job_command_backoff_base_s: float = 0.2
+    _job_command_backoff_max_s: float = 5.0
+
+    def _job_command_run(
+        self,
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> "_JobCommandRetryRun":
+        return _JobCommandRetryRun(self, command, job_key, lease_token, deadline_ms)
+
+    async def _send_job_command(
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], Awaitable[object]],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
+    ) -> object:
+        """Send a job command under the job-command retry rule (issue #501).
+
+        Returns normally when the command was applied, or when a retry finds it already
+        settled (404, or 409 on a leased command). Raises a :class:`JobCommandError`
+        otherwise; the caller never answers one with ``fail_job``.
+        """
+        run = self._job_command_run(command, job_key, lease_token, deadline_ms)
+        while True:
+            run.before_send()
+            try:
+                return await send()
+            except Exception as exc:
+                delay = run.after_error(exc)
+                if delay is None:
+                    return None
+                await self._clock.sleep(delay)
+
+    def _send_job_command_sync(
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], object],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
+    ) -> object:
+        """Blocking twin of :meth:`_send_job_command` for thread-strategy handlers."""
+        run = self._job_command_run(command, job_key, lease_token, deadline_ms)
+        while True:
+            run.before_send()
+            try:
+                return send()
+            except Exception as exc:
+                delay = run.after_error(exc)
+                if delay is None:
+                    return None
+                self._clock.sleep_sync(delay)
+
     async def _execute_job(self, job_item: ActivatedJobResult):
         """Execute a single job with appropriate strategy"""
 
@@ -1099,14 +1476,34 @@ class JobWorker:
         lease_token = _lease_token_value(job_item)
         if self._strategy == "async":
             wrapped_client = _JobScopedAsyncClient(
-                self.client, job_item.job_key, ack_flag, lease_token
+                self.client,
+                job_item.job_key,
+                ack_flag,
+                lease_token,
+                lambda command, send: self._send_job_command(
+                    command,
+                    job_item.job_key,
+                    send,
+                    lease_token=lease_token,
+                    deadline_ms=_job_deadline_ms(job_item),
+                ),
             )
             job_context = ConnectedJobContext.create(
                 job_item, client=wrapped_client, clock=self._clock, logger=job_logger
             )
         elif self._strategy == "thread":
             wrapped_sync = _JobScopedSyncClient(
-                self._get_sync_client(), job_item.job_key, ack_flag, lease_token
+                self._get_sync_client(),
+                job_item.job_key,
+                ack_flag,
+                lease_token,
+                lambda command, send: self._send_job_command_sync(
+                    command,
+                    job_item.job_key,
+                    send,
+                    lease_token=lease_token,
+                    deadline_ms=_job_deadline_ms(job_item),
+                ),
             )
             job_context = SyncJobContext.create(
                 job_item, client=wrapped_sync, clock=self._clock, logger=job_logger
@@ -1142,7 +1539,7 @@ class JobWorker:
                     except JobFailure as e:
                         action = ("fail", (e.message, e.retries, e.retry_back_off, e.variables))
                     except Exception as e:
-                        action = ("fail", (str(e), None, 0, None))
+                        action = _handler_exception_action(e, job_context.job_key)
 
                 elif self._strategy in ["thread", "process"]:
                     # Run in Pool (Isolated)
@@ -1160,7 +1557,15 @@ class JobWorker:
                 if action:
                     if ack_flag.value:
                         job_logger.debug(
-                            f"Job {job_context.job_key} already handled by handler; skipping auto-{action[0]}"
+                            f"Job {job_context.job_key}: handler already sent a terminal "
+                            f"command for this job; skipping automatic {_AUTO_COMMAND_NAMES.get(action[0], action[0])}"
+                        )
+                    elif action[0] == "skip":
+                        job_logger.warning(
+                            f"Job {job_context.job_key}: handler raised an error from its own "
+                            f"job command ({action[1]}); the command may have landed, so no "
+                            "fail_job is sent. If it did not, the job times out and is "
+                            "re-activated"
                         )
                     elif action[0] == "complete":
                         _, action_data = action
@@ -1182,8 +1587,15 @@ class JobWorker:
                             complete_data = copy.copy(complete_data)
                             complete_data.job_lease_token = JobLeaseToken(lease_token)
 
-                        await self.client.complete_job(
-                            job_key=job_context.job_key, data=complete_data
+                        _complete = complete_data
+                        await self._send_job_command(
+                            "complete_job",
+                            job_context.job_key,
+                            lambda: self.client.complete_job(
+                                job_key=job_context.job_key, data=_complete
+                            ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.debug(f"Job completed: {job_context.job_key}")
 
@@ -1214,9 +1626,15 @@ class JobWorker:
                         if lease_token is not None:
                             fail_data.job_lease_token = JobLeaseToken(lease_token)
 
-                        await self.client.fail_job(
-                            job_key=job_context.job_key,
-                            data=fail_data,
+                        await self._send_job_command(
+                            "fail_job",
+                            job_context.job_key,
+                            lambda: self.client.fail_job(
+                                job_key=job_context.job_key,
+                                data=fail_data,
+                            ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.info(
                             f"Job failed: {job_context.job_key} - {error_message}"
@@ -1239,9 +1657,15 @@ class JobWorker:
                         if lease_token is not None:
                             error_data.job_lease_token = JobLeaseToken(lease_token)
 
-                        await self.client.throw_job_error(
-                            job_key=job_context.job_key,
-                            data=error_data,
+                        await self._send_job_command(
+                            "throw_job_error",
+                            job_context.job_key,
+                            lambda: self.client.throw_job_error(
+                                job_key=job_context.job_key,
+                                data=error_data,
+                            ),
+                            lease_token=lease_token,
+                            deadline_ms=_job_deadline_ms(job_item),
                         )
                         self.logger.info(
                             f"Job error thrown: {job_context.job_key} - {error_code}"
@@ -1252,6 +1676,25 @@ class JobWorker:
                         # This is a system error in the worker infrastructure, not the job logic
                         raise RuntimeError(f"Worker execution error: {error_details}")
 
+        except JobCommandRetriesExhausted:
+            # Never fail_job here: the engine is unreachable, so it would fail the same way.
+            # The exhaustion warning was already emitted at the command boundary.
+            pass
+        except JobCommandOutcomeUnknown as e:
+            # The command may have been applied; a follow-up fail_job could undo a success
+            # or 404. Free the slot: if it was not applied, the job times out and returns.
+            self.logger.warning(
+                f"Job {job_item.job_key}: {e.command} outcome unknown; the job may have "
+                "completed, otherwise it will time out and be re-activated"
+            )
+        except JobCommandJobNotFound as e:
+            self.logger.error(
+                f"Job {job_item.job_key}: {e.command} failed: job not found "
+                "(already completed, failed or timed out)"
+            )
+        except JobCommandError as e:
+            # An error from the worker's own job command is never turned into fail_job.
+            self.logger.error(f"Job {job_item.job_key}: {e}")
         except Exception as e:
             self.logger.error(f"System error executing job {job_item.job_key}: {e}")
             # Try to fail the job if possible
@@ -1264,11 +1707,146 @@ class JobWorker:
                 # against a superseded activation.
                 if lease_token is not None:
                     fallback.job_lease_token = JobLeaseToken(lease_token)
-                await self.client.fail_job(
-                    job_key=job_item.job_key,
-                    data=fallback,
+                await self._send_job_command(
+                    "fail_job",
+                    job_item.job_key,
+                    lambda: self.client.fail_job(
+                        job_key=job_item.job_key,
+                        data=fallback,
+                    ),
+                    lease_token=lease_token,
+                    deadline_ms=_job_deadline_ms(job_item),
+                )
+            except JobCommandRetriesExhausted:
+                pass  # warned at the command boundary
+            except JobCommandOutcomeUnknown:
+                self.logger.warning(
+                    f"Job {job_item.job_key}: fallback fail_job outcome unknown; the job "
+                    "may have failed, otherwise it will time out and be re-activated"
+                )
+            except JobCommandJobNotFound:
+                self.logger.error(
+                    f"Job {job_item.job_key}: fallback fail_job failed: job not found "
+                    "(already completed, failed or timed out)"
                 )
             except Exception:  # noqa: S110 — best-effort failure reporting; original error already handled
                 pass  # Best effort
         finally:
             self._decrement_active_jobs()
+
+
+class _JobCommandRetryRun:
+    """State of one job command under the retry rule (issue #501), shared by the async and
+    blocking send loops so worker-issued and handler-issued commands follow one policy."""
+
+    def __init__(
+        self,
+        worker: "JobWorker",
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> None:
+        self._worker = worker
+        self.command = command
+        self.job_key = job_key
+        self.fenced = lease_token is not None
+        self.unfenced_fail_or_error = not self.fenced and command != "complete_job"
+        self.within_lease = (
+            worker.config.job_command_retry_unfenced_fail_and_error == "within-lease"
+        )
+        # Issue #501: only an unfenced fail / throw-error retried after an unknown outcome
+        # (allowed under "within-lease") stops at the job's deadline minus the margin. Every
+        # other retry keeps the normal attempt budget: a fenced retry cannot act on a later
+        # activation (stale token -> 409), and a complete only reports finished work.
+        self.cutoff_s: float | None = None
+        if isinstance(deadline_ms, int):
+            margin = worker.config.job_command_retry_lease_margin_ms
+            self.cutoff_s = (deadline_ms - margin) / 1000.0
+        self.attempt = 0
+        # Once any attempt had an unknown outcome the command may already have landed, and
+        # that stays true whatever later attempts report: an unfenced fail/error retry is
+        # then only allowed while no other worker can hold the job.
+        self.uncertain: BaseException | None = None
+        self.last_error: BaseException | None = None
+
+    def _retry_blocked(self, at_s: float) -> bool:
+        """Whether a retry sent at ``at_s`` would fall outside the job's lease. An unfenced
+        fail / throw-error after an unknown outcome needs a known deadline to retry at all."""
+        if not (self.unfenced_fail_or_error and self.uncertain is not None):
+            return False
+        if self.cutoff_s is None:
+            return True
+        return at_s >= self.cutoff_s
+
+    def _stop_at_lease(self, exc: BaseException) -> JobCommandError:
+        if self.uncertain is not None:
+            return JobCommandOutcomeUnknown(self.command, self.job_key, self.uncertain)
+        self._worker.logger.warning(
+            f"job {self.job_key}: {self.command} not retried past the job lease deadline "
+            f"after {self.attempt} attempts; the job will time out and be re-activated"
+        )
+        return JobCommandRetriesExhausted(self.command, self.job_key, exc, self.attempt)
+
+    def before_send(self) -> None:
+        """Count the attempt; refuse a retry that would leave the within-lease window
+        (e.g. the backoff sleep overran)."""
+        self.attempt += 1
+        if self.attempt > 1 and self._retry_blocked(self._worker._clock.now()):
+            # attempt > 1 means an earlier attempt failed and recorded its error.
+            last = self.last_error or self.uncertain or RuntimeError("no prior attempt")
+            self.attempt -= 1  # this attempt is not sent
+            raise self._stop_at_lease(last) from last
+
+    def after_error(self, exc: Exception) -> float | None:
+        """Decide what follows a failed attempt: ``None`` = treat as settled, a float =
+        back off that long and retry; otherwise raises a :class:`JobCommandError`."""
+        w = self._worker
+        command, job_key, attempt = self.command, self.job_key, self.attempt
+        self.last_error = exc
+        kind = classify_job_command_error(exc)
+        status = _job_command_status(exc)
+        if attempt > 1 and kind == "not_found":
+            w.logger.debug(
+                f"job {job_key}: {command} retry got 404; the first attempt landed "
+                "or the job is gone, treating as done"
+            )
+            return None
+        if attempt > 1 and self.fenced and status == 409:
+            w.logger.info(
+                f"job {job_key}: {command} retry rejected with 409 (stale lease "
+                "token); the job was re-activated, treating as superseded"
+            )
+            return None
+        if kind == "not_found":
+            raise JobCommandJobNotFound(command, job_key, exc) from exc
+        if kind == "unknown":
+            self.uncertain = exc
+            if self.unfenced_fail_or_error and not self.within_lease:
+                raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+        elif kind != "retry":
+            if self.uncertain is not None:
+                # An earlier attempt may have landed; this rejection may be its echo.
+                raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+            raise JobCommandRejected(command, job_key, exc) from exc
+        if attempt >= w._job_command_max_attempts:
+            # The single warning for exhaustion, whoever issued the command (worker or
+            # handler via job.client) and whether or not the handler catches the error.
+            w.logger.warning(
+                f"job {job_key}: {command} outcome unknown after {attempt} attempts; "
+                "the job will time out and be re-activated"
+            )
+            raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
+        delay = min(
+            w._job_command_backoff_max_s,
+            w._job_command_backoff_base_s * (2 ** (attempt - 1)),
+        )
+        delay = delay * (0.5 + 0.5 * w._random.next())
+        if self._retry_blocked(w._clock.now() + delay):
+            # Only while no other worker can hold the job (lease deadline - margin).
+            raise self._stop_at_lease(exc) from exc
+        w.logger.debug(
+            f"{command} for job {job_key} failed ({kind}: {exc!r}); "
+            f"retry {attempt}/{w._job_command_max_attempts - 1} in {delay:.2f}s"
+        )
+        return delay

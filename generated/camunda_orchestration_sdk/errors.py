@@ -13,6 +13,7 @@ class ApiError(Exception):
         content: The raw response body as bytes.
         parsed: The parsed error model (typically ProblemDetail), or None.
         operation_id: The SDK operation that raised this error (e.g. 'create_process_instance').
+        job_key: The job the operation targeted, for operations that take a job key; else None.
     """
 
     def __init__(
@@ -22,11 +23,13 @@ class ApiError(Exception):
         content: bytes,
         parsed: Any | None = None,
         operation_id: str | None = None,
+        job_key: str | None = None,
     ):
         self.status_code = status_code
         self.content = content
         self.parsed = parsed
         self.operation_id = operation_id
+        self.job_key = job_key
 
         super().__init__(self._build_message())
 
@@ -44,13 +47,19 @@ class UnexpectedStatus(ApiError):
     """Raised when the server returns a status code that is not handled/parsed by the SDK."""
 
     def __init__(
-        self, status_code: int, content: bytes, *, operation_id: str | None = None
+        self,
+        status_code: int,
+        content: bytes,
+        *,
+        operation_id: str | None = None,
+        job_key: str | None = None,
     ):
         super().__init__(
             status_code=status_code,
             content=content,
             parsed=None,
             operation_id=operation_id,
+            job_key=job_key,
         )
 
 

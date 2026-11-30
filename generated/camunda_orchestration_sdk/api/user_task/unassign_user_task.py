@@ -25,22 +25,40 @@ def _parse_response(
         response_204 = cast(Any, None)
         return response_204
     if response.status_code == 400:
-        response_400 = ProblemDetail.from_dict(response.json())
+        try:
+            response_400 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_400
     if response.status_code == 404:
-        response_404 = ProblemDetail.from_dict(response.json())
+        try:
+            response_404 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_404
     if response.status_code == 409:
-        response_409 = ProblemDetail.from_dict(response.json())
+        try:
+            response_409 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_409
     if response.status_code == 500:
-        response_500 = ProblemDetail.from_dict(response.json())
+        try:
+            response_500 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_500
     if response.status_code == 503:
-        response_503 = ProblemDetail.from_dict(response.json())
+        try:
+            response_503 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_503
     if response.status_code == 504:
-        response_504 = ProblemDetail.from_dict(response.json())
+        try:
+            response_504 = ProblemDetail.from_dict(response.json())
+        except Exception:  # undecodable error body: keep the status
+            return None
         return response_504
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -106,7 +124,12 @@ def sync(user_task_key: str, *, client: AuthenticatedClient, **kwargs: Any) -> N
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = sync_detailed(user_task_key=user_task_key, client=client)
+    try:
+        response = sync_detailed(user_task_key=user_task_key, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "unassign_user_task"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -205,7 +228,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = await asyncio_detailed(user_task_key=user_task_key, client=client)
+    try:
+        response = await asyncio_detailed(user_task_key=user_task_key, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "unassign_user_task"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
