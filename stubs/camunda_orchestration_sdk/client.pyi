@@ -420,6 +420,7 @@ from .models.user_task_variable_search_query_request import (
 )
 from .models.user_update_request import UserUpdateRequest
 from .models.user_update_result import UserUpdateResult
+from .models.variable_history_item_result import VariableHistoryItemResult
 from .models.variable_history_item_search_query import VariableHistoryItemSearchQuery
 from .models.variable_history_item_search_query_result import (
     VariableHistoryItemSearchQueryResult,
@@ -452,6 +453,7 @@ from .semantic_types import (
     TenantId,
     UserTaskKey,
     Username,
+    VariableHistoryItemKey,
     VariableKey,
 )
 from .types import File
@@ -1832,6 +1834,13 @@ class CamundaClient:
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> VariableResult: ...
+    def get_variable_history_item(
+        self,
+        variable_history_item_key: VariableHistoryItemKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> VariableHistoryItemResult: ...
     def search_variable_history(
         self,
         *,
@@ -3181,6 +3190,13 @@ class CamundaAsyncClient:
         consistency: ConsistencyOptions | None = None,
         **kwargs: Any,
     ) -> VariableResult: ...
+    async def get_variable_history_item(
+        self,
+        variable_history_item_key: VariableHistoryItemKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> VariableHistoryItemResult: ...
     async def search_variable_history(
         self,
         *,

@@ -19227,6 +19227,79 @@ paths:
                 $ref: '#/components/schemas/ProblemDetail'
       x-added-in-version: '8.11'
       x-scope: physical-tenant
+  /variables/history/{variableHistoryItemKey}:
+    get:
+      x-eventually-consistent: true
+      tags:
+      - Variable
+      operationId: getVariableHistoryItem
+      x-required-permissions:
+      - resourceType: PROCESS_DEFINITION
+        permissionType: READ_PROCESS_INSTANCE
+      security:
+      - bearerAuth: []
+      - basicAuth: []
+      summary: Get variable history item
+      description: 'Get a variable history item by its key.
+
+
+        A variable history item records one change of a variable. Unlike the variable
+        history
+
+        search, this endpoint returns the full value of the variable after the change
+        and doesn''t
+
+        truncate it.'
+      parameters:
+      - name: variableHistoryItemKey
+        in: path
+        required: true
+        description: The key of the variable history item.
+        schema:
+          $ref: '#/components/schemas/VariableHistoryItemKey'
+      responses:
+        '200':
+          description: The variable history item is successfully returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariableHistoryItemResult'
+        '400':
+          description: The provided data is not valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: The request lacks valid authentication credentials.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Forbidden. The request is not allowed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: The variable history item with the given key was not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: An internal error occurred while processing the request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-added-in-version: '8.11'
+      x-scope: physical-tenant
   /variables/search:
     post:
       x-eventually-consistent: true
@@ -42255,6 +42328,168 @@ components:
         isTruncated:
           description: Indicates if the value is truncated.
           type: boolean
+        variableHistoryItemKey:
+          description: The unique key of this variable history item.
+          format: VariableHistoryItemKey
+          x-semantic-type: VariableHistoryItemKey
+          example: '2251799813683999'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        variableKey:
+          description: The key of the variable this history item belongs to.
+          format: VariableKey
+          x-semantic-type: VariableKey
+          example: '2251799813683287'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        name:
+          description: Name of the variable.
+          type: string
+        scopeKey:
+          description: 'The key of the scope where this variable is directly defined.
+            For process-level
+
+            variables, this is the process instance key. For local variables, this
+            is the key
+
+            of the specific element instance where the variable is directly defined.
+
+            '
+          type: string
+          format: ScopeKey
+          x-semantic-type: ScopeKey
+          oneOf:
+          - $ref: '#/components/schemas/ProcessInstanceKey'
+          - $ref: '#/components/schemas/ElementInstanceKey'
+        elementInstanceKey:
+          description: The key of the element instance that caused this change, if
+            any.
+          nullable: true
+          format: ElementInstanceKey
+          x-semantic-type: ElementInstanceKey
+          example: '2251799813686789'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        elementId:
+          description: The model-defined id of the element that caused this change,
+            if any.
+          nullable: true
+          format: ElementId
+          type: string
+          x-semantic-type: ElementId
+          example: Activity_106kosb
+        processInstanceKey:
+          description: The key of the process instance of this variable.
+          format: ProcessInstanceKey
+          x-semantic-type: ProcessInstanceKey
+          example: '2251799813690746'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        rootProcessInstanceKey:
+          description: 'The key of the root process instance. The root process instance
+            is the top-level
+
+            ancestor in the process instance hierarchy. This field is only present
+            for data
+
+            belonging to process instance hierarchies created in version 8.9 or later.
+
+            '
+          nullable: true
+          format: ProcessInstanceKey
+          x-semantic-type: ProcessInstanceKey
+          example: '2251799813690746'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        processDefinitionKey:
+          description: The key of the process definition.
+          format: ProcessDefinitionKey
+          x-semantic-type: ProcessDefinitionKey
+          example: '2251799813686749'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        processDefinitionId:
+          description: The id of the process definition.
+          format: ProcessDefinitionId
+          type: string
+          x-semantic-type: ProcessDefinitionId
+          minLength: 1
+          pattern: ^[\w_][\w0-9_\-\.]*$
+          example: new-account-onboarding-workflow
+        tenantId:
+          description: The tenant id of this variable.
+          example: customer-service
+          format: TenantId
+          type: string
+          x-semantic-type: TenantId
+          x-semantic-client-minted: true
+          minLength: 1
+          maxLength: 31
+          pattern: ^(<default>|[\w\.\-]{1,31})$
+        timestamp:
+          type: string
+          format: date-time
+          description: The timestamp when this change occurred.
+        operationType:
+          $ref: '#/components/schemas/VariableHistoryItemOperationTypeEnum'
+        variableOperationType:
+          $ref: '#/components/schemas/VariableHistoryItemVariableOperationTypeEnum'
+        actorType:
+          $ref: '#/components/schemas/VariableHistoryItemActorTypeEnum'
+        actorId:
+          type: string
+          description: The id of the user or client that caused this change, if known.
+          nullable: true
+        agentElementId:
+          description: 'The element id of the agent that caused this change, for example
+            the element id
+
+            of an ad-hoc sub-process, if any.
+
+            '
+          nullable: true
+          format: ElementId
+          type: string
+          x-semantic-type: ElementId
+          example: Activity_106kosb
+    VariableHistoryItemResult:
+      description: Variable history item response.
+      type: object
+      required:
+      - actorId
+      - actorType
+      - agentElementId
+      - elementId
+      - elementInstanceKey
+      - name
+      - operationType
+      - processDefinitionId
+      - processDefinitionKey
+      - processInstanceKey
+      - rootProcessInstanceKey
+      - scopeKey
+      - tenantId
+      - timestamp
+      - value
+      - variableHistoryItemKey
+      - variableKey
+      - variableOperationType
+      properties:
+        value:
+          description: Full value of this variable after the change.
+          type: string
         variableHistoryItemKey:
           description: The unique key of this variable history item.
           format: VariableHistoryItemKey

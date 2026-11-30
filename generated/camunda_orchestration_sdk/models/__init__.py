@@ -1427,6 +1427,7 @@ from .variable_history_item_operation_type_enum import (
 from .variable_history_item_operation_type_exact_match import (
     VariableHistoryItemOperationTypeExactMatch,
 )
+from .variable_history_item_result import VariableHistoryItemResult
 from .variable_history_item_result_base import VariableHistoryItemResultBase
 from .variable_history_item_search_query import VariableHistoryItemSearchQuery
 from .variable_history_item_search_query_filter import (
@@ -2407,6 +2408,7 @@ __all__: list[str] = [
     "VariableHistoryItemFilter",
     "VariableHistoryItemOperationTypeEnum",
     "VariableHistoryItemOperationTypeExactMatch",
+    "VariableHistoryItemResult",
     "VariableHistoryItemResultBase",
     "VariableHistoryItemSearchQuery",
     "VariableHistoryItemSearchQueryFilter",
