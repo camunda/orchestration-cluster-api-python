@@ -2,6 +2,42 @@
 
 <!-- version list -->
 
+## v10.4.1 (2026-11-30)
+
+### Bug Fixes
+
+- **auth**: Write the oauth token cache private and atomically
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+- **auth**: Write the oauth token cache private and atomically (#429)
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+### Chores
+
+- **auth**: Stop claiming a Windows guarantee, and harden two edges
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+- **generation**: Regenerate SDK for private atomic token cache writes
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+- **generation**: Regenerate SDK for the token cache write edges
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`75ffb20`](https://github.com/camunda/orchestration-cluster-api-python/commit/75ffb203d6513b3f203e5a247288023ba3bdc0d8))
+
+### Testing
+
+- **auth**: Pin the long-filename and raising-logger token cache edges
+  ([#519](https://github.com/camunda/orchestration-cluster-api-python/pull/519),
+  [`4d08885`](https://github.com/camunda/orchestration-cluster-api-python/commit/4d08885230d403de2a28ce2cf8611676dec6f3d1))
+
+
 ## v10.4.0 (2026-11-30)
 
 ### Chores
