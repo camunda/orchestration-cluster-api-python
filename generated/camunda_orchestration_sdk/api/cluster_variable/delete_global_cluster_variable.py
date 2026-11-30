@@ -113,7 +113,12 @@ def sync(name: str, *, client: AuthenticatedClient, **kwargs: Any) -> None:
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = sync_detailed(name=name, client=client)
+    try:
+        response = sync_detailed(name=name, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "delete_global_cluster_variable"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -200,7 +205,12 @@ async def asyncio(name: str, *, client: AuthenticatedClient, **kwargs: Any) -> N
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = await asyncio_detailed(name=name, client=client)
+    try:
+        response = await asyncio_detailed(name=name, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "delete_global_cluster_variable"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

@@ -100,7 +100,12 @@ def sync(*, client: AuthenticatedClient, **kwargs: Any) -> ClusterTopologyRespon
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         ClusterTopologyResponse"""
-    response = sync_detailed(client=client)
+    try:
+        response = sync_detailed(client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_cluster_topology"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(
@@ -178,7 +183,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         ClusterTopologyResponse"""
-    response = await asyncio_detailed(client=client)
+    try:
+        response = await asyncio_detailed(client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_cluster_topology"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(

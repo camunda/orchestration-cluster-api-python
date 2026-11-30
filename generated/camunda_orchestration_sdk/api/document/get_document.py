@@ -124,12 +124,17 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         File"""
-    response = sync_detailed(
-        document_id=document_id,
-        client=client,
-        store_id=store_id,
-        content_hash=content_hash,
-    )
+    try:
+        response = sync_detailed(
+            document_id=document_id,
+            client=client,
+            store_id=store_id,
+            content_hash=content_hash,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_document"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -212,12 +217,17 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         File"""
-    response = await asyncio_detailed(
-        document_id=document_id,
-        client=client,
-        store_id=store_id,
-        content_hash=content_hash,
-    )
+    try:
+        response = await asyncio_detailed(
+            document_id=document_id,
+            client=client,
+            store_id=store_id,
+            content_hash=content_hash,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_document"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 404:
             raise errors.NotFoundError(
