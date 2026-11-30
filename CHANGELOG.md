@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.32 (2026-11-30)
+
+### Chores
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.17.2
+  ([#511](https://github.com/camunda/orchestration-cluster-api-python/pull/511),
+  [`631ed02`](https://github.com/camunda/orchestration-cluster-api-python/commit/631ed0223c4b9e176d99c025a325c0a9dc6d7288))
+
+- **generation**: Regenerate SDK for variable history lookup
+  ([#516](https://github.com/camunda/orchestration-cluster-api-python/pull/516),
+  [`bfe53b3`](https://github.com/camunda/orchestration-cluster-api-python/commit/bfe53b3fc27c7cbaa8f890fcd5717a99b9bccb7e))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`d1be8e5`](https://github.com/camunda/orchestration-cluster-api-python/commit/d1be8e5d73725658fca7e6b2aaf8beac6a9d6c4f))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`250a4d6`](https://github.com/camunda/orchestration-cluster-api-python/commit/250a4d6064a33b20873109ee8f9c711fd1a7be4b))
+
+### Documentation
+
+- **examples**: Add variable history item lookup
+  ([#516](https://github.com/camunda/orchestration-cluster-api-python/pull/516),
+  [`bfe53b3`](https://github.com/camunda/orchestration-cluster-api-python/commit/bfe53b3fc27c7cbaa8f890fcd5717a99b9bccb7e))
+
+### Features
+
+- Add example coverage for getVariableHistoryItem
+  ([#516](https://github.com/camunda/orchestration-cluster-api-python/pull/516),
+  [`bfe53b3`](https://github.com/camunda/orchestration-cluster-api-python/commit/bfe53b3fc27c7cbaa8f890fcd5717a99b9bccb7e))
+
+
 ## v11.0.0-dev.31 (2026-11-30)
 
 ### Chores
