@@ -142,13 +142,18 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         UsageMetricsResponse"""
-    response = sync_detailed(
-        client=client,
-        start_time=start_time,
-        end_time=end_time,
-        tenant_id=tenant_id,
-        with_tenants=with_tenants,
-    )
+    try:
+        response = sync_detailed(
+            client=client,
+            start_time=start_time,
+            end_time=end_time,
+            tenant_id=tenant_id,
+            with_tenants=with_tenants,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_usage_metrics"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -248,13 +253,18 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         UsageMetricsResponse"""
-    response = await asyncio_detailed(
-        client=client,
-        start_time=start_time,
-        end_time=end_time,
-        tenant_id=tenant_id,
-        with_tenants=with_tenants,
-    )
+    try:
+        response = await asyncio_detailed(
+            client=client,
+            start_time=start_time,
+            end_time=end_time,
+            tenant_id=tenant_id,
+            with_tenants=with_tenants,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_usage_metrics"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

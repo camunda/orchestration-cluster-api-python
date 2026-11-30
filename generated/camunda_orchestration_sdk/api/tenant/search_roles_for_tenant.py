@@ -95,7 +95,12 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         TenantRoleSearchResult"""
-    response = sync_detailed(tenant_id=tenant_id, client=client, body=body)
+    try:
+        response = sync_detailed(tenant_id=tenant_id, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "search_roles_for_tenant"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         raise errors.UnexpectedStatus(
             response.status_code,
@@ -152,7 +157,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         TenantRoleSearchResult"""
-    response = await asyncio_detailed(tenant_id=tenant_id, client=client, body=body)
+    try:
+        response = await asyncio_detailed(tenant_id=tenant_id, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "search_roles_for_tenant"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         raise errors.UnexpectedStatus(
             response.status_code,

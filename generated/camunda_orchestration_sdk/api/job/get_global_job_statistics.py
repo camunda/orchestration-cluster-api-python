@@ -130,7 +130,12 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         GlobalJobStatisticsQueryResult"""
-    response = sync_detailed(client=client, from_=from_, to=to, job_type=job_type)
+    try:
+        response = sync_detailed(client=client, from_=from_, to=to, job_type=job_type)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_global_job_statistics"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -225,9 +230,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         GlobalJobStatisticsQueryResult"""
-    response = await asyncio_detailed(
-        client=client, from_=from_, to=to, job_type=job_type
-    )
+    try:
+        response = await asyncio_detailed(
+            client=client, from_=from_, to=to, job_type=job_type
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_global_job_statistics"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

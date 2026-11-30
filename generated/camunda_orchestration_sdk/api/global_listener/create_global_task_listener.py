@@ -122,7 +122,12 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         GlobalTaskListenerResult"""
-    response = sync_detailed(client=client, body=body)
+    try:
+        response = sync_detailed(client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "create_global_task_listener"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -218,7 +223,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         GlobalTaskListenerResult"""
-    response = await asyncio_detailed(client=client, body=body)
+    try:
+        response = await asyncio_detailed(client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "create_global_task_listener"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

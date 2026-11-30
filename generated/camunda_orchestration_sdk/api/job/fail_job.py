@@ -125,7 +125,14 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = sync_detailed(job_key=job_key, client=client, body=body)
+    try:
+        response = sync_detailed(job_key=job_key, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "fail_job"
+        if e.job_key is None:
+            e.job_key = job_key
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -133,6 +140,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -140,6 +148,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -147,6 +156,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -154,6 +164,7 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -161,9 +172,13 @@ def sync(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="fail_job"
+            response.status_code,
+            response.content,
+            operation_id="fail_job",
+            job_key=job_key,
         )
     return None
 
@@ -216,7 +231,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = await asyncio_detailed(job_key=job_key, client=client, body=body)
+    try:
+        response = await asyncio_detailed(job_key=job_key, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "fail_job"
+        if e.job_key is None:
+            e.job_key = job_key
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -224,6 +246,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -231,6 +254,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 409:
             raise errors.ConflictError(
@@ -238,6 +262,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 500:
             raise errors.InternalServerErrorError(
@@ -245,6 +270,7 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         if response.status_code == 503:
             raise errors.ServiceUnavailableError(
@@ -252,8 +278,12 @@ async def asyncio(
                 content=response.content,
                 parsed=cast(ProblemDetail, response.parsed),
                 operation_id="fail_job",
+                job_key=job_key,
             )
         raise errors.UnexpectedStatus(
-            response.status_code, response.content, operation_id="fail_job"
+            response.status_code,
+            response.content,
+            operation_id="fail_job",
+            job_key=job_key,
         )
     return None

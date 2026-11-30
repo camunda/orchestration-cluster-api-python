@@ -126,7 +126,14 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         list[Any]"""
-    response = sync_detailed(process_instance_key=process_instance_key, client=client)
+    try:
+        response = sync_detailed(
+            process_instance_key=process_instance_key, client=client
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_process_instance_call_hierarchy"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -218,9 +225,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         list[Any]"""
-    response = await asyncio_detailed(
-        process_instance_key=process_instance_key, client=client
-    )
+    try:
+        response = await asyncio_detailed(
+            process_instance_key=process_instance_key, client=client
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_process_instance_call_hierarchy"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

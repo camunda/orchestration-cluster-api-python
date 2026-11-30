@@ -100,7 +100,12 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         MappingRuleResult"""
-    response = sync_detailed(mapping_rule_id=mapping_rule_id, client=client)
+    try:
+        response = sync_detailed(mapping_rule_id=mapping_rule_id, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_mapping_rule"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(
@@ -170,7 +175,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         MappingRuleResult"""
-    response = await asyncio_detailed(mapping_rule_id=mapping_rule_id, client=client)
+    try:
+        response = await asyncio_detailed(
+            mapping_rule_id=mapping_rule_id, client=client
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_mapping_rule"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 401:
             raise errors.UnauthorizedError(

@@ -101,7 +101,12 @@ def sync(resource_key: str, *, client: AuthenticatedClient, **kwargs: Any) -> Fi
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         File"""
-    response = sync_detailed(resource_key=resource_key, client=client)
+    try:
+        response = sync_detailed(resource_key=resource_key, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_resource_content_binary"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 404:
             raise errors.NotFoundError(
@@ -175,7 +180,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         File"""
-    response = await asyncio_detailed(resource_key=resource_key, client=client)
+    try:
+        response = await asyncio_detailed(resource_key=resource_key, client=client)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "get_resource_content_binary"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 404:
             raise errors.NotFoundError(

@@ -131,7 +131,12 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         RoleMappingRuleSearchResult"""
-    response = sync_detailed(role_id=role_id, client=client, body=body)
+    try:
+        response = sync_detailed(role_id=role_id, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "search_mapping_rules_for_role"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -228,7 +233,12 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         RoleMappingRuleSearchResult"""
-    response = await asyncio_detailed(role_id=role_id, client=client, body=body)
+    try:
+        response = await asyncio_detailed(role_id=role_id, client=client, body=body)
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "search_mapping_rules_for_role"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

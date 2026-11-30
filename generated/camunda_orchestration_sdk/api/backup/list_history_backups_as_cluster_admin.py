@@ -180,12 +180,17 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         list[Any]"""
-    response = sync_detailed(
-        client=client,
-        physical_tenant_id=physical_tenant_id,
-        prefix=prefix,
-        verbose=verbose,
-    )
+    try:
+        response = sync_detailed(
+            client=client,
+            physical_tenant_id=physical_tenant_id,
+            prefix=prefix,
+            verbose=verbose,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "list_history_backups_as_cluster_admin"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -326,12 +331,17 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         list[Any]"""
-    response = await asyncio_detailed(
-        client=client,
-        physical_tenant_id=physical_tenant_id,
-        prefix=prefix,
-        verbose=verbose,
-    )
+    try:
+        response = await asyncio_detailed(
+            client=client,
+            physical_tenant_id=physical_tenant_id,
+            prefix=prefix,
+            verbose=verbose,
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "list_history_backups_as_cluster_admin"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

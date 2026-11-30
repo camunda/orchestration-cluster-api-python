@@ -123,9 +123,14 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = sync_detailed(
-        group_id=group_id, mapping_rule_id=mapping_rule_id, client=client
-    )
+    try:
+        response = sync_detailed(
+            group_id=group_id, mapping_rule_id=mapping_rule_id, client=client
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "assign_mapping_rule_to_group"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(
@@ -222,9 +227,14 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
     Returns:
         None"""
-    response = await asyncio_detailed(
-        group_id=group_id, mapping_rule_id=mapping_rule_id, client=client
-    )
+    try:
+        response = await asyncio_detailed(
+            group_id=group_id, mapping_rule_id=mapping_rule_id, client=client
+        )
+    except errors.UnexpectedStatus as e:
+        if e.operation_id is None:
+            e.operation_id = "assign_mapping_rule_to_group"
+        raise
     if response.status_code < 200 or response.status_code >= 300:
         if response.status_code == 400:
             raise errors.BadRequestError(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import attrs
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 from typing import Callable, Literal, Any, Coroutine, Union, Tuple
@@ -22,16 +23,33 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.PoolTimeout,
     httpx.UnsupportedProtocol,
 )
+UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
+DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
+DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
 
-class JobCommandOutcomeUnknown(Exception):
+class JobCommandError(Exception):
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, msg: str
+    ) -> None: ...
+
+class JobCommandRejected(JobCommandError):
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
 
-class JobCommandJobNotFound(Exception):
+class JobCommandRetriesExhausted(JobCommandError):
+    def __init__(
+        self, command: str, job_key: object, cause: BaseException, attempts: int
+    ) -> None: ...
+
+class JobCommandOutcomeUnknown(JobCommandError):
+    def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
+
+class JobCommandJobNotFound(JobCommandError):
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
 
 def _job_command_status(exc: BaseException) -> int | None: ...
 def classify_job_command_error(exc: BaseException) -> str: ...
 def _lease_token_value(job: ActivatedJobResult) -> str | None: ...
+def _job_deadline_ms(job: ActivatedJobResult) -> int | None: ...
 
 _EFFECTIVE_EXECUTION_STRATEGY = Literal["thread", "process", "async"]
 EXECUTION_STRATEGY = _EFFECTIVE_EXECUTION_STRATEGY | Literal["auto"]
@@ -41,8 +59,19 @@ ActionComplete = Tuple[
 ActionFail = Tuple[Literal["fail"], Tuple[str, int | None, int, dict[str, Any] | None]]
 ActionError = Tuple[Literal["error"], Tuple[str, str, dict[str, Any] | None]]
 ActionSubprocessError = Tuple[Literal["subprocess_error"], str]
-JobAction = Union[ActionComplete, ActionFail, ActionError, ActionSubprocessError]
+ActionSkip = Tuple[Literal["skip"], str]
+JobAction = Union[
+    ActionComplete, ActionFail, ActionError, ActionSubprocessError, ActionSkip
+]
+_TERMINAL_JOB_COMMAND_OPERATIONS = frozenset(
+    {"complete_job", "fail_job", "throw_job_error"}
+)
+_TERMINAL_JOB_COMMAND_PATH = re.compile(
+    r"/jobs/([^/]+)/(?:completion|failure|error)/?$"
+)
 
+def _terminal_job_command_error(exc: BaseException, job_key: object) -> bool: ...
+def _handler_exception_action(exc: Exception, job_key: object) -> JobAction: ...
 @attrs.define
 class JobContext(ActivatedJobResult):
     log: SdkLogger = attrs.field(factory=lambda: SdkLogger(NullLogger()))
@@ -107,6 +136,8 @@ class WorkerConfig:
     fetch_variables: list[str] | None = None
     worker_name: str | None = None
     with_lease: bool = False
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
+    job_command_retry_lease_margin_ms: int | None = None
 
 def resolve_worker_config(config: WorkerConfig, configuration: Any) -> WorkerConfig: ...
 @dataclass
@@ -118,6 +149,8 @@ class _ResolvedWorkerConfig:
     fetch_variables: list[str] | None
     worker_name: str
     with_lease: bool
+    job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
+    job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
 
 class JobError(Exception):
     def __init__(
@@ -148,6 +181,12 @@ def _with_lease_token(
 def _note_handler_command_error(
     scoped: object, job_key: object, exc: BaseException
 ) -> None: ...
+async def _scoped_send(
+    scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[object]]
+) -> object: ...
+def _scoped_send_sync(
+    scoped: object, command: str, job_key: object, send: Callable[[], object]
+) -> object: ...
 
 class _JobScopedAsyncClient:
     def __init__(
@@ -156,6 +195,10 @@ class _JobScopedAsyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[
+            [str, Callable[[], Awaitable[object]]], Awaitable[object]
+        ]
+        | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
@@ -175,6 +218,7 @@ class _JobScopedSyncClient:
         job_key: str,
         ack: _AckFlag,
         lease_token: str | None = None,
+        send_command: Callable[[str, Callable[[], object]], object] | None = None,
     ) -> None: ...
     def __getattr__(self, name: str) -> Any: ...
     def _fence(
@@ -232,7 +276,43 @@ class JobWorker:
     _job_command_max_attempts: int = 5
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
+    def _job_command_run(
+        self,
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> "_JobCommandRetryRun": ...
     async def _send_job_command(
-        self, command: str, job_key: object, send: Callable[[], Awaitable[object]]
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], Awaitable[object]],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
+    ) -> object: ...
+    def _send_job_command_sync(
+        self,
+        command: str,
+        job_key: object,
+        send: Callable[[], object],
+        *,
+        lease_token: str | None = None,
+        deadline_ms: int | None = None,
     ) -> object: ...
     async def _execute_job(self, job_item: ActivatedJobResult) -> None: ...
+
+class _JobCommandRetryRun:
+    def __init__(
+        self,
+        worker: "JobWorker",
+        command: str,
+        job_key: object,
+        lease_token: str | None,
+        deadline_ms: int | None,
+    ) -> None: ...
+    def _retry_blocked(self, at_s: float) -> bool: ...
+    def _stop_at_lease(self, exc: BaseException) -> JobCommandError: ...
+    def before_send(self) -> None: ...
+    def after_error(self, exc: Exception) -> float | None: ...

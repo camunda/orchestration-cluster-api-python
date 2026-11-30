@@ -331,11 +331,12 @@ async def test_autocomplete_suppressed_when_handler_calls_complete_job(
 
 
 @pytest.mark.asyncio
-async def test_ack_flag_not_set_when_api_call_fails(
+async def test_failed_handler_command_suppresses_auto_fail(
     mock_client: MagicMock, mock_job_item: JobContext
 ):
-    """If the underlying complete_job API call raises, the ack flag must stay
-    unset so the worker can still attempt auto-fail for the job."""
+    """If the handler's own complete_job for its job raises, the worker must not follow
+    with an automatic fail_job: an error from a job command is never turned into
+    fail_job (issue #501)."""
 
     mock_client.complete_job.side_effect = RuntimeError("API unavailable")
 
@@ -346,7 +347,7 @@ async def test_ack_flag_not_set_when_api_call_fails(
                 job_key=job.job_key,
                 data=JobCompletionRequest(),
             )
-        # Handler re-raises so the worker auto-fails
+        # Handler raises; the worker must still not auto-fail
         raise RuntimeError("complete failed")
 
     config = WorkerConfig(job_type="test", job_timeout_milliseconds=1000)
@@ -356,8 +357,7 @@ async def test_ack_flag_not_set_when_api_call_fails(
 
     # complete_job was attempted once (by handler) and raised
     mock_client.complete_job.assert_called_once()
-    # Worker should auto-fail because ack flag was NOT set (the API call failed)
-    mock_client.fail_job.assert_called_once()
+    mock_client.fail_job.assert_not_called()
 
 
 @pytest.mark.asyncio
