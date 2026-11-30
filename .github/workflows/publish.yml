@@ -125,6 +125,7 @@ jobs:
       id-token: write
     outputs:
       has_changes: ${{ steps.check_changes.outputs.has_changes }}
+      regen-sha: ${{ steps.regen.outputs.sha }}
     steps:
       # This job pushes directly to a ruleset-protected branch. GITHUB_TOKEN can never
       # bypass a ruleset (the GitHub Actions app is not an eligible bypass actor), so the
@@ -190,6 +191,7 @@ jobs:
           fi
 
       - name: Commit generated changes
+        id: regen
         if: steps.check_changes.outputs.has_changes == 'true'
         env:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -200,6 +202,8 @@ jobs:
           git commit -m "chore(generation): update generated SDK [skip ci]"
           # Rebase + push, retrying if another commit lands on the branch meanwhile.
           bash scripts/push-with-rebase-retry.sh
+          # release allows exactly this commit on top of the one the security gate checked.
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   release:
     needs: [security-gate, generate]
@@ -212,6 +216,8 @@ jobs:
     env:
       # Read by scripts/check-gated-commits.sh, here and in semantic-release-with-retry.sh.
       GATED_SHA: ${{ github.sha }}
+      # The only commit this run adds on top of GATED_SHA before semantic-release.
+      ALLOWED_SHAS: ${{ needs.generate.outputs.regen-sha }}
       SECURITY_GATE_MODE: report   # keep in step with the security-gate job's `mode`
     steps:
       # semantic-release commits and pushes to a ruleset-protected branch; GITHUB_TOKEN

@@ -1127,44 +1127,48 @@ def _commit(repo: Path, author: str, subject: str) -> str:
     ).stdout.strip()
 
 
-def _check_gated(repo: Path, gated: str, mode: str = "enforce") -> int:
-    env = {**os.environ, "GATED_SHA": gated, "SECURITY_GATE_MODE": mode}
+def _check_gated(repo: Path, mode: str = "enforce", **env: str) -> int:
+    full_env = {**os.environ, "SECURITY_GATE_MODE": mode, **env}
     return subprocess.run(
         ["bash", str(_SCRIPTS / "check-gated-commits.sh")],
         cwd=repo,
-        env=env,
+        env=full_env,
         check=False,
     ).returncode
 
 
 @pytest.mark.parametrize(
-    ("author", "subject", "mode", "expected_rc"),
+    ("recorded", "mode", "expected_rc"),
     [
-        (
-            "camunda-sdk-automation[bot]",
-            "chore(generation): update generated SDK [skip ci]",
-            "enforce",
-            0,
-        ),
-        ("semantic-release", "chore(release): 11.0.0 [skip ci]", "enforce", 0),
-        # The bot also authors squash-merged agent PRs, which change source.
-        (
-            "camunda-sdk-automation[bot]",
-            "feat: add example coverage for getClock (#320)",
-            "enforce",
-            1,
-        ),
-        ("renovate[bot]", "chore(deps): update uv [skip ci]", "enforce", 1),
-        ("renovate[bot]", "chore(deps): update uv", "report", 0),
+        (True, "enforce", 0),
+        # Author and subject are caller-controlled: only the recorded SHA counts.
+        (False, "enforce", 1),
+        (False, "report", 0),
     ],
 )
-def test_check_gated_commits_allows_only_release_automation(
-    tmp_path: Path, author: str, subject: str, mode: str, expected_rc: int
+def test_check_gated_commits_allows_only_recorded_commits(
+    tmp_path: Path, recorded: bool, mode: str, expected_rc: int
 ) -> None:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     gated = _commit(tmp_path, "Someone", "feat: gated change")
-    _commit(tmp_path, author, subject)
-    assert _check_gated(tmp_path, gated, mode) == expected_rc
+    regen = _commit(
+        tmp_path,
+        "camunda-sdk-automation[bot]",
+        "chore(generation): update generated SDK [skip ci]",
+    )
+    allowed = regen if recorded else ""
+    rc = _check_gated(tmp_path, mode, GATED_SHA=gated, ALLOWED_SHAS=allowed)
+    assert rc == expected_rc
+
+
+@pytest.mark.parametrize(("mode", "expected_rc"), [("enforce", 1), ("report", 0)])
+def test_check_gated_commits_failures_follow_the_mode(
+    tmp_path: Path, mode: str, expected_rc: int
+) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    _commit(tmp_path, "Someone", "feat: change")
+    assert _check_gated(tmp_path, mode, GATED_SHA="0" * 40) == expected_rc
+    assert _check_gated(tmp_path, mode) == expected_rc
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------
