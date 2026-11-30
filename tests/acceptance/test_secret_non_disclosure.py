@@ -76,7 +76,8 @@ def _structured_text(value: object) -> str:
         return " ".join(
             _structured_text(item) for item in cast("Iterable[object]", value)
         )
-    return f"{value}"
+    # ``__format__`` (f-strings, loguru) and ``__str__`` (``default=str``) can differ.
+    return format(value) + " " + str(value)
 
 
 class _CapturingLogger:
@@ -309,12 +310,11 @@ class _Surfaces:
             if id(current) in seen:  # cycle protection
                 continue
             seen[id(current)] = current
-            # The same rule the traceback printer applies: an explicit cause is
-            # always shown, an implicit context only when ``from None`` did not
-            # suppress it.
+            # ``from None`` only hides the context from the printed traceback; it is
+            # still retained and visible to structured crash reporters, so follow it.
             if current.__cause__ is not None:
                 pending.append(current.__cause__)
-            elif current.__context__ is not None and not current.__suppress_context__:
+            if current.__context__ is not None:
                 pending.append(current.__context__)
         return list(seen.values())
 
@@ -397,8 +397,8 @@ def test_the_collector_inspects_exception_chains_and_tracebacks() -> None:
         with pytest.raises(AssertionError, match="credential reached"):
             _assert_absent(surfaces, None, SENTINEL)
 
-    # ``from None`` is how the SDK hides the original: nothing an operator sees
-    # carries it, so the collector must not report it either.
+    # ``from None`` hides the original from the traceback but keeps it in
+    # ``__context__``, where structured crash reporters still read it.
     def suppressed() -> None:
         try:
             raise ValueError(f"upstream said {SENTINEL}")
@@ -407,7 +407,8 @@ def test_the_collector_inspects_exception_chains_and_tracebacks() -> None:
 
     surfaces = _Surfaces()
     surfaces.drive(suppressed)
-    _assert_absent(surfaces, None, SENTINEL)
+    with pytest.raises(AssertionError, match="credential reached"):
+        _assert_absent(surfaces, None, SENTINEL)
 
 
 def test_the_collector_renders_state_that_only_exists_after_a_request() -> None:
@@ -621,6 +622,20 @@ class _StrOnlyLeak:
         return str(self)
 
 
+class _StrNotFormatLeak:
+    """``repr`` and ``format`` hide the secret, only ``str`` shows it: what a JSON sink
+    with ``default=str`` prints, but an f-string rendering does not."""
+
+    def __repr__(self) -> str:
+        return "<opaque>"
+
+    def __str__(self) -> str:
+        return f"rendered {SENTINEL}"
+
+    def __format__(self, spec: str) -> str:
+        return "<opaque>"
+
+
 def test_the_capturing_logger_renders_brace_formatted_messages_and_structured_fields() -> (
     None
 ):
@@ -643,6 +658,9 @@ def test_the_capturing_logger_renders_brace_formatted_messages_and_structured_fi
             "authenticated", extra={"ctx": [{"tok": leaky}]}
         ),
         "structured key": lambda s: s.logger.info("authenticated", extra={SENTINEL: 1}),
+        "structured str-only": lambda s: s.logger.info(
+            "authenticated", extra={"tok": _StrNotFormatLeak()}
+        ),
     }
     for name, log in leaks.items():
         surfaces = _Surfaces()
@@ -667,6 +685,17 @@ def test_the_stdlib_collector_sees_structured_record_attributes() -> None:
 
     logging.getLogger("camunda.test").info(
         "authenticated", extra={"tok": _StrOnlyLeak()}
+    )
+    with pytest.raises(AssertionError, match="credential reached"):
+        _assert_absent(_Surfaces(), None, SENTINEL)
+
+
+def test_the_stdlib_collector_sees_str_only_record_attributes() -> None:
+    """A JSON formatter with ``default=str`` uses ``str``, which can differ from
+    ``format``."""
+
+    logging.getLogger("camunda.test").info(
+        "authenticated", extra={"tok": _StrNotFormatLeak()}
     )
     with pytest.raises(AssertionError, match="credential reached"):
         _assert_absent(_Surfaces(), None, SENTINEL)
