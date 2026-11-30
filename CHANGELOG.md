@@ -2,6 +2,127 @@
 
 <!-- version list -->
 
+## v10.4.4 (2026-11-30)
+
+### Bug Fixes
+
+- **config**: Do not quote credential values in alias conflict errors
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Keep credentials out of repr() and str()
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Stop configuration errors echoing credentials
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+### Chores
+
+- Address review comments - check exception chains and require the success paths
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- Leave alias conflict redaction to the fix PR
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- Require the expected errors in the configuration-rejection sentinel tests
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Close four gaps in the sentinel test
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Drive the client secret alias and render brace and structured logs
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Drive the memoized-401 sentinel test with a manual clock
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Format logged exceptions and narrow the token exemption
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Render client and provider again after requests
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Render logged messages and exc_info as a sink prints them
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Require the expected errors in the sync OAuth failure tests
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Tighten the sentinel test per review
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Widen the sentinel test per review
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Assert credential suppression across the visible exception chain
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Keep a rejected credential's error when another field is also invalid
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Leave empty credentials unredacted
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **config**: Type the redaction helpers with object, not Any
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **gen**: Regenerate for redacted alias conflict errors
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **generation**: Regenerate SDK for credential repr redaction
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **generation**: Regenerate SDK for redacted configuration errors
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **generation**: Regenerate SDK for the empty-credential redaction fix
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **generation**: Regenerate SDK for the mixed-invalid-fields redaction fix
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **generation**: Regenerate SDK for the redaction helper signatures
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+### Testing
+
+- **auth**: Add the sentinel-secret regression test
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Fold repr and invalid-config errors into the sentinel test
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+- **auth**: Fold repr and invalid-config errors into the sentinel test (#437)
+  ([#530](https://github.com/camunda/orchestration-cluster-api-python/pull/530),
+  [`e30ab39`](https://github.com/camunda/orchestration-cluster-api-python/commit/e30ab39c24a8f7234ca1fbe18733b7dbfb238bcf))
+
+
 ## v10.4.3 (2026-11-30)
 
 ### Bug Fixes
