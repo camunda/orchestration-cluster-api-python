@@ -580,6 +580,13 @@ class JobFailure(Exception):
         super().__init__(f"JobFailure: {message}")
 
 
+_AUTO_COMMAND_NAMES = {
+    "complete": "complete_job",
+    "fail": "fail_job",
+    "error": "throw_job_error",
+}
+
+
 class _AckFlag:
     """Mutable flag shared between a job-scoped client wrapper and the worker dispatch."""
 
@@ -632,6 +639,17 @@ def _note_handler_command_error(
     if job_key != object.__getattribute__(scoped, "_job_key"):
         return
     object.__getattribute__(scoped, "_ack").value = True
+
+
+def _record_terminal_command(scoped: object, job_key: object) -> None:
+    """Record in the per-activation command ledger that the handler sent a terminal
+    command (complete / fail / throwError) for its own job (issue #509).
+
+    Recorded *before* the send: from that moment the outcome is either applied or
+    unknown, and in both cases the worker must skip its automatic complete (handler
+    returns) and its automatic fail (handler raises) for this activation."""
+    if job_key == object.__getattribute__(scoped, "_job_key"):
+        object.__getattribute__(scoped, "_ack").value = True
 
 
 async def _scoped_send(
@@ -695,6 +713,7 @@ class _JobScopedAsyncClient:
 
     async def complete_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobCompletionRequest)
+        _record_terminal_command(self, job_key)
         try:
             result = await _scoped_send(
                 self,
@@ -707,12 +726,11 @@ class _JobScopedAsyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
     async def fail_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobFailRequest)
+        _record_terminal_command(self, job_key)
         try:
             result = await _scoped_send(
                 self,
@@ -725,12 +743,11 @@ class _JobScopedAsyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
     async def throw_job_error(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs)
+        _record_terminal_command(self, job_key)
         try:
             result = await _scoped_send(
                 self,
@@ -743,8 +760,6 @@ class _JobScopedAsyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
 
@@ -784,6 +799,7 @@ class _JobScopedSyncClient:
 
     def complete_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobCompletionRequest)
+        _record_terminal_command(self, job_key)
         try:
             result = _scoped_send_sync(
                 self,
@@ -796,12 +812,11 @@ class _JobScopedSyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
     def fail_job(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs, JobFailRequest)
+        _record_terminal_command(self, job_key)
         try:
             result = _scoped_send_sync(
                 self,
@@ -814,12 +829,11 @@ class _JobScopedSyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
     def throw_job_error(self, job_key: Any, **kwargs: Any) -> Any:
         kwargs = self._fence(job_key, kwargs)
+        _record_terminal_command(self, job_key)
         try:
             result = _scoped_send_sync(
                 self,
@@ -832,8 +846,6 @@ class _JobScopedSyncClient:
         except Exception as exc:
             _note_handler_command_error(self, job_key, exc)
             raise
-        if job_key == object.__getattribute__(self, "_job_key"):
-            object.__getattribute__(self, "_ack").value = True
         return result
 
 
@@ -1595,7 +1607,8 @@ class JobWorker:
                 if action:
                     if ack_flag.value:
                         job_logger.debug(
-                            f"Job {job_context.job_key} already handled by handler; skipping auto-{action[0]}"
+                            f"Job {job_context.job_key}: handler already sent a terminal "
+                            f"command for this job; skipping automatic {_AUTO_COMMAND_NAMES.get(action[0], action[0])}"
                         )
                     elif action[0] == "skip":
                         job_logger.warning(

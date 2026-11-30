@@ -169,6 +169,12 @@ class JobFailure(Exception):
         variables: dict[str, Any] | None = None,
     ) -> None: ...
 
+_AUTO_COMMAND_NAMES = {
+    "complete": "complete_job",
+    "fail": "fail_job",
+    "error": "throw_job_error",
+}
+
 class _AckFlag:
     __slots__ = ("value",)
     def __init__(self) -> None: ...
@@ -181,6 +187,7 @@ def _with_lease_token(
 def _note_handler_command_error(
     scoped: object, job_key: object, exc: BaseException
 ) -> None: ...
+def _record_terminal_command(scoped: object, job_key: object) -> None: ...
 async def _scoped_send(
     scoped: object, command: str, job_key: object, send: Callable[[], Awaitable[object]]
 ) -> object: ...
