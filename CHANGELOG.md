@@ -2,6 +2,52 @@
 
 <!-- version list -->
 
+## v10.4.6 (2026-12-01)
+
+### Bug Fixes
+
+- **generation**: Let httpx choose the multipart boundary
+  ([#543](https://github.com/camunda/orchestration-cluster-api-python/pull/543),
+  [`5adf2ac`](https://github.com/camunda/orchestration-cluster-api-python/commit/5adf2ac1c9fb7d5b85e9d349c3cbb78641da1f05))
+
+- **generation**: Let httpx choose the multipart boundary (#542)
+  ([#543](https://github.com/camunda/orchestration-cluster-api-python/pull/543),
+  [`5adf2ac`](https://github.com/camunda/orchestration-cluster-api-python/commit/5adf2ac1c9fb7d5b85e9d349c3cbb78641da1f05))
+
+### Chores
+
+- **auth**: Pin the clamped expiry, and mirror the cases on the async provider
+  ([#535](https://github.com/camunda/orchestration-cluster-api-python/pull/535),
+  [`74ee138`](https://github.com/camunda/orchestration-cluster-api-python/commit/74ee1382fe241580629cc5e70f625f1e44ce4bff))
+
+- **generation**: Regenerate SDK for the multipart boundary fix
+  ([#543](https://github.com/camunda/orchestration-cluster-api-python/pull/543),
+  [`5adf2ac`](https://github.com/camunda/orchestration-cluster-api-python/commit/5adf2ac1c9fb7d5b85e9d349c3cbb78641da1f05))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`ee7c7d0`](https://github.com/camunda/orchestration-cluster-api-python/commit/ee7c7d0f3aad5654fe43e0727cf9a17389bfb3aa))
+
+### Continuous Integration
+
+- Add the shared security gate to the release workflow in report mode (backport #505 to stable/10)
+  ([#537](https://github.com/camunda/orchestration-cluster-api-python/pull/537),
+  [`ee6ebf9`](https://github.com/camunda/orchestration-cluster-api-python/commit/ee6ebf9ec90071665079d1fb4a0e0b3d66495658))
+
+### Testing
+
+- **auth**: Cover non-401 token errors and expiry boundaries
+  ([#535](https://github.com/camunda/orchestration-cluster-api-python/pull/535),
+  [`74ee138`](https://github.com/camunda/orchestration-cluster-api-python/commit/74ee1382fe241580629cc5e70f625f1e44ce4bff))
+
+- **auth**: Cover non-401 token errors and expiry boundaries (#432)
+  ([#535](https://github.com/camunda/orchestration-cluster-api-python/pull/535),
+  [`74ee138`](https://github.com/camunda/orchestration-cluster-api-python/commit/74ee1382fe241580629cc5e70f625f1e44ce4bff))
+
+- **generation**: Reproduce truncated multipart uploads from the fixed boundary
+  ([#543](https://github.com/camunda/orchestration-cluster-api-python/pull/543),
+  [`5adf2ac`](https://github.com/camunda/orchestration-cluster-api-python/commit/5adf2ac1c9fb7d5b85e9d349c3cbb78641da1f05))
+
+
 ## v10.4.5 (2026-11-30)
 
 ### Bug Fixes
