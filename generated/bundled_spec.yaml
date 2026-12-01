@@ -21766,6 +21766,7 @@ components:
       - USER_TASK
       - VARIABLE
       - CLIENT
+      - PROBE
     AuditLogOperationTypeEnum:
       type: string
       description: The type of operation performed.
@@ -21869,6 +21870,7 @@ components:
           - USER_TASK
           - VARIABLE
           - CLIENT
+          - PROBE
         $neq:
           description: Checks for inequality with the provided value.
           type: string
@@ -21888,6 +21890,7 @@ components:
           - USER_TASK
           - VARIABLE
           - CLIENT
+          - PROBE
         $exists:
           description: Checks if the current property exists.
           type: boolean
@@ -43061,6 +43064,7 @@ components:
       - USER_TASK
       - VARIABLE
       - CLIENT
+      - PROBE
     OperationTypeExactMatch:
       type: string
       title: OperationTypeExactMatch
@@ -48208,6 +48212,7 @@ components:
       - USER_TASK
       - VARIABLE
       - CLIENT
+      - PROBE
     BatchOperationResponseBatchOperationType:
       description: 'The type of the batch operation.
 

@@ -10,6 +10,7 @@ class AdvancedEntityTypeFilterEq(str, Enum):
     INCIDENT = "INCIDENT"
     JOB = "JOB"
     MAPPING_RULE = "MAPPING_RULE"
+    PROBE = "PROBE"
     PROCESS_INSTANCE = "PROCESS_INSTANCE"
     RESOURCE = "RESOURCE"
     ROLE = "ROLE"
