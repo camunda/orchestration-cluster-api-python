@@ -13,7 +13,11 @@ T = TypeVar("T", bound="CreateProcessInstanceResultVariables")
 
 @_attrs_define
 class CreateProcessInstanceResultVariables:
-    """All the variables visible in the root scope."""
+    """The result variables of the process instance. Only filled when the request sets
+    `awaitCompletion` to `true`; otherwise this is an empty object. Use `fetchVariables`
+    to limit which variables are returned.
+
+    """
 
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory

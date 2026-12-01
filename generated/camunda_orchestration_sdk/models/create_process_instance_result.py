@@ -36,7 +36,10 @@ class CreateProcessInstanceResult:
             instance.
              Example: 3.
         tenant_id (str): The tenant id of the created process instance. Example: <default>.
-        variables (CreateProcessInstanceResultVariables): All the variables visible in the root scope.
+        variables (CreateProcessInstanceResultVariables): The result variables of the process instance. Only filled when
+            the request sets
+            `awaitCompletion` to `true`; otherwise this is an empty object. Use `fetchVariables`
+            to limit which variables are returned.
         process_definition_key (str): The key of the process definition which was used to create the process instance.
              Example: 2251799813686749.
         process_instance_key (str): The unique identifier of the created process instance; to be used wherever a request
