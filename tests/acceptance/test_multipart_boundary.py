@@ -120,3 +120,51 @@ def test_a_payload_containing_the_old_boundary_round_trips(module_name: str) -> 
 
     assert len(file_parts) == 1
     assert file_parts[0].get_payload(decode=True) == PAYLOAD
+
+
+def _load_hook() -> Any:
+    import importlib.util
+
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "hooks"
+        / "post_gen"
+        / "0420_drop_fixed_multipart_boundary.py"
+    )
+    spec = importlib.util.spec_from_file_location("drop_fixed_boundary_hook", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '    headers["Content-Type"] = "multipart/form-data; boundary=+++"\n',
+        "    headers['Content-Type'] = 'multipart/form-data; boundary=+++'\n",
+        '\theaders[ "Content-Type" ] = "multipart/form-data;boundary=xyz"  \n',
+    ],
+)
+def test_the_hook_drops_a_pinned_boundary_line(line: str) -> None:
+    hook = _load_hook()
+    source = f"def f():\n    headers = {{}}\n{line}    return headers\n"
+
+    assert hook.drop_fixed_boundary(source) == (
+        "def f():\n    headers = {}\n    return headers\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '    headers["Content-Type"] = "application/json"\n',
+        '    headers["Content-Type"] = "multipart/form-data"\n',
+        '    headers["X-Boundary"] = "multipart/form-data; boundary=+++"\n',
+    ],
+)
+def test_the_hook_leaves_other_headers_alone(line: str) -> None:
+    hook = _load_hook()
+    source = f"def f():\n{line}"
+
+    assert hook.drop_fixed_boundary(source) == source
