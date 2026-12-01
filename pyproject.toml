@@ -28,7 +28,6 @@ venvPath = "."
 venv = ".venv"
 extraPaths = ["generated"]
 exclude = [
-    "demo",
     "scripts",
     ".venv",
     "**/__pycache__",
@@ -39,7 +38,6 @@ exclude = [
 [tool.ruff]
 extend-exclude = [
     "generated",
-    "demo",
 ]
 
 [build-system]
