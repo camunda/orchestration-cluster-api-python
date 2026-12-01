@@ -2,6 +2,60 @@
 
 <!-- version list -->
 
+## v9.1.6 (2026-12-01)
+
+### Bug Fixes
+
+- **generation**: Let httpx choose the multipart boundary
+  ([#544](https://github.com/camunda/orchestration-cluster-api-python/pull/544),
+  [`bdb8be8`](https://github.com/camunda/orchestration-cluster-api-python/commit/bdb8be8c50461aadf5e2099756668983e586b7c5))
+
+- **generation**: Let httpx choose the multipart boundary (backport #542 to stable/9)
+  ([#544](https://github.com/camunda/orchestration-cluster-api-python/pull/544),
+  [`bdb8be8`](https://github.com/camunda/orchestration-cluster-api-python/commit/bdb8be8c50461aadf5e2099756668983e586b7c5))
+
+### Chores
+
+- **auth**: Pin the clamped expiry, and mirror the cases on the async provider
+  ([#536](https://github.com/camunda/orchestration-cluster-api-python/pull/536),
+  [`a1e438f`](https://github.com/camunda/orchestration-cluster-api-python/commit/a1e438f2076fcef8ee58f5d50f95117eebc9c7e3))
+
+- **generation**: Regenerate SDK for the multipart boundary fix
+  ([#544](https://github.com/camunda/orchestration-cluster-api-python/pull/544),
+  [`bdb8be8`](https://github.com/camunda/orchestration-cluster-api-python/commit/bdb8be8c50461aadf5e2099756668983e586b7c5))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`0aa1c9f`](https://github.com/camunda/orchestration-cluster-api-python/commit/0aa1c9f23554f42a47e2e6f2607ac6002c774a3d))
+
+### Continuous Integration
+
+- Add the shared security gate to the release workflow in report mode (backport #505 to stable/9)
+  ([#538](https://github.com/camunda/orchestration-cluster-api-python/pull/538),
+  [`c2d95f8`](https://github.com/camunda/orchestration-cluster-api-python/commit/c2d95f82ef5f068150710f3f8f958babeae4fe52))
+
+### Testing
+
+- Scan the imported SDK for multipart endpoints, not generated/
+  ([#544](https://github.com/camunda/orchestration-cluster-api-python/pull/544),
+  [`bdb8be8`](https://github.com/camunda/orchestration-cluster-api-python/commit/bdb8be8c50461aadf5e2099756668983e586b7c5))
+
+- Use test-local clock in OAuth backport tests (stable/9 lacks runtime clock)
+  ([#536](https://github.com/camunda/orchestration-cluster-api-python/pull/536),
+  [`a1e438f`](https://github.com/camunda/orchestration-cluster-api-python/commit/a1e438f2076fcef8ee58f5d50f95117eebc9c7e3))
+
+- **auth**: Cover non-401 token errors and expiry boundaries
+  ([#536](https://github.com/camunda/orchestration-cluster-api-python/pull/536),
+  [`a1e438f`](https://github.com/camunda/orchestration-cluster-api-python/commit/a1e438f2076fcef8ee58f5d50f95117eebc9c7e3))
+
+- **auth**: Cover non-401 token errors and expiry boundaries (backport #432 to stable/9)
+  ([#536](https://github.com/camunda/orchestration-cluster-api-python/pull/536),
+  [`a1e438f`](https://github.com/camunda/orchestration-cluster-api-python/commit/a1e438f2076fcef8ee58f5d50f95117eebc9c7e3))
+
+- **generation**: Reproduce truncated multipart uploads from the fixed boundary
+  ([#544](https://github.com/camunda/orchestration-cluster-api-python/pull/544),
+  [`bdb8be8`](https://github.com/camunda/orchestration-cluster-api-python/commit/bdb8be8c50461aadf5e2099756668983e586b7c5))
+
+
 ## v9.1.5 (2026-11-30)
 
 ### Bug Fixes
