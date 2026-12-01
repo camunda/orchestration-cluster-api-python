@@ -2,6 +2,84 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.33 (2026-12-01)
+
+### Bug Fixes
+
+- **generation**: Let httpx choose the multipart boundary
+  ([#542](https://github.com/camunda/orchestration-cluster-api-python/pull/542),
+  [`0bea8e3`](https://github.com/camunda/orchestration-cluster-api-python/commit/0bea8e35adbfda3da183cc19f7423636446b4ea0))
+
+### Build System
+
+- **release**: Relock and stage uv.lock in the release commit
+  ([#522](https://github.com/camunda/orchestration-cluster-api-python/pull/522),
+  [`032b8b8`](https://github.com/camunda/orchestration-cluster-api-python/commit/032b8b8c62694225201189c67f4e823e0b56d821))
+
+### Chores
+
+- **deps**: Update dependency camunda-schema-bundler to v2.6.0
+  ([#539](https://github.com/camunda/orchestration-cluster-api-python/pull/539),
+  [`f4c9c37`](https://github.com/camunda/orchestration-cluster-api-python/commit/f4c9c3783c2a2a7c2a90d9208e89ef71fe35cfa0))
+
+- **deps**: Update dependency camunda-schema-bundler to v2.6.1
+  ([#540](https://github.com/camunda/orchestration-cluster-api-python/pull/540),
+  [`64f141c`](https://github.com/camunda/orchestration-cluster-api-python/commit/64f141c93efc6ee25c7a5a920bd9f39a9ec26acd))
+
+- **generation**: Regenerate SDK for the multipart boundary fix
+  ([#542](https://github.com/camunda/orchestration-cluster-api-python/pull/542),
+  [`0bea8e3`](https://github.com/camunda/orchestration-cluster-api-python/commit/0bea8e35adbfda3da183cc19f7423636446b4ea0))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`b682a31`](https://github.com/camunda/orchestration-cluster-api-python/commit/b682a310f2edbe98e7a965091caba2011ba04def))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`8c99ea4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c99ea4907919a3b703b33a95e0e6f7f03ca2cd0))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`3f01fec`](https://github.com/camunda/orchestration-cluster-api-python/commit/3f01fec98b1b21cdef7871d7213cf528f8fa36fb))
+
+- **renovate**: Never auto-merge generator updates
+  ([#399](https://github.com/camunda/orchestration-cluster-api-python/pull/399),
+  [`efe3874`](https://github.com/camunda/orchestration-cluster-api-python/commit/efe387465ef9a43c9d7e0156ace27b700ed7f425))
+
+### Continuous Integration
+
+- Run each test matrix leg on the Python it names
+  ([#398](https://github.com/camunda/orchestration-cluster-api-python/pull/398),
+  [`dcf3690`](https://github.com/camunda/orchestration-cluster-api-python/commit/dcf36901db7dab78b36ebf03a06cdd50fd49365b))
+
+- Test on the matrix Python and smoke-test the wheel before publishing
+  ([#398](https://github.com/camunda/orchestration-cluster-api-python/pull/398),
+  [`dcf3690`](https://github.com/camunda/orchestration-cluster-api-python/commit/dcf36901db7dab78b36ebf03a06cdd50fd49365b))
+
+- **publish**: Gate github release asset upload on the exact-wheel smoke test
+  ([#398](https://github.com/camunda/orchestration-cluster-api-python/pull/398),
+  [`dcf3690`](https://github.com/camunda/orchestration-cluster-api-python/commit/dcf36901db7dab78b36ebf03a06cdd50fd49365b))
+
+- **publish**: Smoke-test the built wheel before tagging and before upload
+  ([#398](https://github.com/camunda/orchestration-cluster-api-python/pull/398),
+  [`dcf3690`](https://github.com/camunda/orchestration-cluster-api-python/commit/dcf36901db7dab78b36ebf03a06cdd50fd49365b))
+
+### Testing
+
+- Check that the release commit carries uv.lock's version bump
+  ([#522](https://github.com/camunda/orchestration-cluster-api-python/pull/522),
+  [`032b8b8`](https://github.com/camunda/orchestration-cluster-api-python/commit/032b8b8c62694225201189c67f4e823e0b56d821))
+
+- Let the relock test resolve with the network
+  ([#522](https://github.com/camunda/orchestration-cluster-api-python/pull/522),
+  [`032b8b8`](https://github.com/camunda/orchestration-cluster-api-python/commit/032b8b8c62694225201189c67f4e823e0b56d821))
+
+- Make the acceptance suite runnable on real Python 3.10
+  ([#398](https://github.com/camunda/orchestration-cluster-api-python/pull/398),
+  [`dcf3690`](https://github.com/camunda/orchestration-cluster-api-python/commit/dcf36901db7dab78b36ebf03a06cdd50fd49365b))
+
+- **generation**: Reproduce truncated multipart uploads from the fixed boundary
+  ([#542](https://github.com/camunda/orchestration-cluster-api-python/pull/542),
+  [`0bea8e3`](https://github.com/camunda/orchestration-cluster-api-python/commit/0bea8e35adbfda3da183cc19f7423636446b4ea0))
+
+
 ## v11.0.0-dev.32 (2026-11-30)
 
 ### Chores
