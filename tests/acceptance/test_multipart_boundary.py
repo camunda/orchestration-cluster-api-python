@@ -27,6 +27,7 @@ from typing import Any, cast
 import httpx
 import pytest
 
+import camunda_orchestration_sdk
 from camunda_orchestration_sdk.models.create_deployment_data import (
     CreateDeploymentData,
 )
@@ -36,12 +37,9 @@ from camunda_orchestration_sdk.models.create_documents_data import (
 )
 from camunda_orchestration_sdk.types import File
 
-API_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "generated"
-    / "camunda_orchestration_sdk"
-    / "api"
-)
+# Scan the SDK that is actually imported (generate.py --out-dir puts its output on
+# PYTHONPATH), not a hard-coded generated/ checkout.
+API_DIR = Path(camunda_orchestration_sdk.__file__).resolve().parent / "api"
 
 # Contains the boundary 0.29 hard-codes, preceded by the CRLF that makes it a delimiter.
 PAYLOAD = b"<definitions>\r\n--+++\r\nnot a new part</definitions>\x00\xff"
