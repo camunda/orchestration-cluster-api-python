@@ -65,6 +65,10 @@ class UserTaskFilterFields:
         user_task_key (str | Unset): The key for this user task.
         process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The key of the process definition.
         process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The key of the process instance.
+        root_process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The key of the root process
+            instance. The root process instance is the top-level ancestor in the process instance hierarchy. Filters user
+            tasks belonging to a specific call hierarchy, including user tasks of called process instances. User tasks
+            created before version 8.9 do not have a root process instance key and are not matched by this filter.
         element_instance_key (str | Unset): The key of the element instance. Example: 2251799813686789.
         tags (list[str] | Unset): List of tags. Tags need to start with a letter; then alphanumerics, `_`, `-`, `:`, or
             `.`; length ≤ 100. Example: ['high-touch', 'remediation'].
@@ -90,6 +94,7 @@ class UserTaskFilterFields:
     user_task_key: UserTaskKey | Unset = UNSET
     process_definition_key: AdvancedProcessDefinitionKeyFilter | str | Unset = UNSET
     process_instance_key: AdvancedProcessInstanceKeyFilter | str | Unset = UNSET
+    root_process_instance_key: AdvancedProcessInstanceKeyFilter | str | Unset = UNSET
     element_instance_key: ElementInstanceKey | Unset = UNSET
     tags: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(
@@ -257,6 +262,16 @@ class UserTaskFilterFields:
         else:
             process_instance_key = self.process_instance_key
 
+        root_process_instance_key: dict[str, Any] | str | Unset
+        if isinstance(self.root_process_instance_key, Unset):
+            root_process_instance_key = UNSET
+        elif isinstance(
+            self.root_process_instance_key, AdvancedProcessInstanceKeyFilter
+        ):
+            root_process_instance_key = self.root_process_instance_key.to_dict()
+        else:
+            root_process_instance_key = self.root_process_instance_key
+
         element_instance_key = self.element_instance_key
 
         tags: list[str] | Unset = UNSET
@@ -306,6 +321,8 @@ class UserTaskFilterFields:
             field_dict["processDefinitionKey"] = process_definition_key
         if process_instance_key is not UNSET:
             field_dict["processInstanceKey"] = process_instance_key
+        if root_process_instance_key is not UNSET:
+            field_dict["rootProcessInstanceKey"] = root_process_instance_key
         if element_instance_key is not UNSET:
             field_dict["elementInstanceKey"] = element_instance_key
         if tags is not UNSET:
@@ -681,6 +698,29 @@ class UserTaskFilterFields:
             d.pop("processInstanceKey", UNSET)
         )
 
+        def _parse_root_process_instance_key(
+            data: object,
+        ) -> AdvancedProcessInstanceKeyFilter | str | Unset:
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+
+                data = cast(dict[str, Any], data)
+                root_process_instance_key_type_1 = (
+                    AdvancedProcessInstanceKeyFilter.from_dict(data)
+                )
+
+                return root_process_instance_key_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(AdvancedProcessInstanceKeyFilter | str | Unset, data)
+
+        root_process_instance_key = _parse_root_process_instance_key(
+            d.pop("rootProcessInstanceKey", UNSET)
+        )
+
         element_instance_key = (
             ElementInstanceKey(_val)
             if (_val := d.pop("elementInstanceKey", UNSET)) is not UNSET
@@ -710,6 +750,7 @@ class UserTaskFilterFields:
             user_task_key=user_task_key,
             process_definition_key=process_definition_key,
             process_instance_key=process_instance_key,
+            root_process_instance_key=root_process_instance_key,
             element_instance_key=element_instance_key,
             tags=tags,
         )

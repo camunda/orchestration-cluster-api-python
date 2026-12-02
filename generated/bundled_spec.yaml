@@ -40333,6 +40333,8 @@ components:
         addedInVersion: '8.10'
       - propertyName: isSuspended
         addedInVersion: '8.11'
+      - propertyName: rootProcessInstanceKey
+        addedInVersion: '8.11'
       properties:
         state:
           description: The user task state.
@@ -40444,6 +40446,17 @@ components:
           - $ref: '#/components/schemas/AdvancedProcessDefinitionKeyFilter'
         processInstanceKey:
           description: The key of the process instance.
+          oneOf:
+          - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
+          - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
+        rootProcessInstanceKey:
+          description: 'The key of the root process instance. The root process instance
+            is the top-level ancestor in the process instance hierarchy. Filters user
+            tasks belonging to a specific call hierarchy, including user tasks of
+            called process instances. User tasks created before version 8.9 do not
+            have a root process instance key and are not matched by this filter.
+
+            '
           oneOf:
           - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
           - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
@@ -40595,6 +40608,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
           - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
+        rootProcessInstanceKey:
+          description: 'The key of the root process instance. The root process instance
+            is the top-level ancestor in the process instance hierarchy. Filters user
+            tasks belonging to a specific call hierarchy, including user tasks of
+            called process instances. User tasks created before version 8.9 do not
+            have a root process instance key and are not matched by this filter.
+
+            '
+          oneOf:
+          - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
+          - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
         elementInstanceKey:
           description: The key of the element instance.
           format: ElementInstanceKey
@@ -40634,6 +40658,8 @@ components:
       - propertyName: businessId
         addedInVersion: '8.10'
       - propertyName: isSuspended
+        addedInVersion: '8.11'
+      - propertyName: rootProcessInstanceKey
         addedInVersion: '8.11'
     UserTaskSearchQueryResult:
       description: User task search query response.
@@ -47768,6 +47794,8 @@ components:
         addedInVersion: '8.10'
       - propertyName: isSuspended
         addedInVersion: '8.11'
+      - propertyName: rootProcessInstanceKey
+        addedInVersion: '8.11'
       properties:
         state:
           description: The user task state.
@@ -47879,6 +47907,17 @@ components:
           - $ref: '#/components/schemas/AdvancedProcessDefinitionKeyFilter'
         processInstanceKey:
           description: The key of the process instance.
+          oneOf:
+          - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
+          - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
+        rootProcessInstanceKey:
+          description: 'The key of the root process instance. The root process instance
+            is the top-level ancestor in the process instance hierarchy. Filters user
+            tasks belonging to a specific call hierarchy, including user tasks of
+            called process instances. User tasks created before version 8.9 do not
+            have a root process instance key and are not matched by this filter.
+
+            '
           oneOf:
           - $ref: '#/components/schemas/ProcessInstanceKeyExactMatch'
           - $ref: '#/components/schemas/AdvancedProcessInstanceKeyFilter'
