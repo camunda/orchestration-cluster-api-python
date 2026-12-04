@@ -380,6 +380,23 @@ from camunda_orchestration_sdk import CamundaClient
 client = CamundaClient()  # TLS configured from env vars
 ```
 
+### Post-quantum TLS
+
+The SDK does not pin TLS versions, key-exchange groups, curves or cipher suites. It uses Python's `ssl` module (through httpx), which uses the OpenSSL library your Python interpreter is linked against. Whether a connection can use the post-quantum hybrid key exchange **X25519MLKEM768** therefore depends on that OpenSSL build, not on the Python or SDK version:
+
+- **OpenSSL 3.5 or later**: offers X25519MLKEM768 by default. The hybrid is used when the server supports it too.
+- **OpenSSL older than 3.5, or LibreSSL**: classical key exchange only.
+
+Check the OpenSSL your interpreter uses:
+
+```bash
+python -c "import ssl; print(ssl.OPENSSL_VERSION)"
+```
+
+Some Python builds bundle their own OpenSSL (for example python.org installers); others use the operating system's. If the reported version is below 3.5, use a Python build or base image linked against OpenSSL 3.5+.
+
+If you pass your own `httpx` client, transport or `ssl.SSLContext`, or call `set_ciphers()` / `set_ecdh_curve()` / set `minimum_version` / `maximum_version`, you can restrict or disable the post-quantum key exchange. Leave the defaults alone to keep it.
+
 ## Deploying Resources
 
 Deploy BPMN, DMN, or Form files from disk:
