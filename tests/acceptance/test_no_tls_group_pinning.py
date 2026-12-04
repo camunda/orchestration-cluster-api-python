@@ -19,8 +19,8 @@ PINNING_PATTERNS = [
     re.compile(r"\.set_ciphers\s*\("),
     re.compile(r"\.set_ecdh_curve\s*\("),
     re.compile(r"\.set_groups\s*\("),
-    re.compile(r"\.minimum_version\s*="),
-    re.compile(r"\.maximum_version\s*="),
+    re.compile(r"\.minimum_version\s*=(?!=)"),
+    re.compile(r"\.maximum_version\s*=(?!=)"),
     re.compile(r"\bOP_NO_TLSv1_3\b"),
     re.compile(r"\bPROTOCOL_TLSv1(_[12])?\b"),
     re.compile(r"\bciphers\s*=\s*[\"']"),
@@ -46,12 +46,29 @@ def test_detector_flags_pinning(snippet: str) -> None:
     assert find_pinning(snippet)
 
 
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "if ctx.minimum_version == ssl.TLSVersion.TLSv1_2: pass",
+        "assert ctx.maximum_version == ssl.TLSVersion.MAXIMUM_SUPPORTED",
+    ],
+)
+def test_detector_ignores_read_only_comparisons(snippet: str) -> None:
+    assert not find_pinning(snippet)
+
+
+@pytest.mark.parametrize("d", SCANNED_DIRS)
+def test_scanned_dirs_exist_and_contain_python(d: str) -> None:
+    base = ROOT / d
+    assert base.is_dir(), f"scanned dir {d} missing; guard would pass vacuously"
+    assert any(base.rglob("*.py")), f"no .py files under {d}"
+
+
 def test_sdk_code_does_not_pin_tls_parameters() -> None:
     offenders: list[str] = []
     for d in SCANNED_DIRS:
         base = ROOT / d
-        if not base.exists():
-            continue
+        assert base.is_dir(), f"scanned dir {d} missing; guard would pass vacuously"
         for path in base.rglob("*.py"):
             hits = find_pinning(path.read_text(encoding="utf-8"))
             if hits:
