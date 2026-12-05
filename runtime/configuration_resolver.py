@@ -7,7 +7,7 @@ from typing import Any, Mapping, TypedDict, Literal, cast
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 
-CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC"]
+CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC", "BEARER"]
 CamundaSdkLogLevel = Literal[
     "silent",
     "error",
@@ -28,6 +28,7 @@ SECRET_CONFIG_KEYS: frozenset[str] = frozenset(
         "CAMUNDA_CLIENT_SECRET",
         "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
         "CAMUNDA_BASIC_AUTH_PASSWORD",
+        "CAMUNDA_BEARER_TOKEN",
         "CAMUNDA_MTLS_KEY",
         "CAMUNDA_MTLS_KEY_PASSPHRASE",
     }
@@ -125,6 +126,8 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_BASIC_AUTH_USERNAME: str
     CAMUNDA_BASIC_AUTH_PASSWORD: str
 
+    CAMUNDA_BEARER_TOKEN: str
+
     CAMUNDA_CLIENT_ID: str
     CAMUNDA_CLIENT_SECRET: str
 
@@ -183,6 +186,7 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_AUTH_STRATEGY",
     "CAMUNDA_BASIC_AUTH_USERNAME",
     "CAMUNDA_BASIC_AUTH_PASSWORD",
+    "CAMUNDA_BEARER_TOKEN",
     "CAMUNDA_CLIENT_ID",
     "CAMUNDA_CLIENT_SECRET",
     "CAMUNDA_CLIENT_AUTH_CLIENTID",
@@ -344,7 +348,7 @@ class CamundaSdkConfiguration(BaseModel):
     # Auth strategy
     CAMUNDA_AUTH_STRATEGY: CamundaAuthStrategy = Field(
         default="NONE",
-        description="Authentication strategy: NONE, OAUTH, or BASIC. Auto-inferred from credentials if omitted.",
+        description="Authentication strategy: NONE, OAUTH, BASIC, or BEARER. Auto-inferred from credentials if omitted.",
     )
 
     CAMUNDA_BASIC_AUTH_USERNAME: str | None = Field(
@@ -354,6 +358,12 @@ class CamundaSdkConfiguration(BaseModel):
     CAMUNDA_BASIC_AUTH_PASSWORD: str | None = Field(
         default=None,
         description="Basic auth password. Required when CAMUNDA_AUTH_STRATEGY=BASIC.",
+        repr=False,
+    )
+
+    CAMUNDA_BEARER_TOKEN: str | None = Field(
+        default=None,
+        description="Static bearer token sent as `Authorization: Bearer <token>` on every request. Required when CAMUNDA_AUTH_STRATEGY=BEARER.",
         repr=False,
     )
 
@@ -575,6 +585,12 @@ class CamundaSdkConfiguration(BaseModel):
                     "CAMUNDA_BASIC_AUTH_PASSWORD is required when CAMUNDA_AUTH_STRATEGY=BASIC"
                 )
 
+        if self.CAMUNDA_AUTH_STRATEGY == "BEARER":
+            if not (self.CAMUNDA_BEARER_TOKEN and self.CAMUNDA_BEARER_TOKEN.strip()):
+                raise ValueError(
+                    "CAMUNDA_BEARER_TOKEN is required when CAMUNDA_AUTH_STRATEGY=BEARER"
+                )
+
         if self.CAMUNDA_AUTH_STRATEGY == "OAUTH":
             if not self.CAMUNDA_CLIENT_ID:
                 raise ValueError(
@@ -707,6 +723,8 @@ class ConfigurationResolver:
                 merged["CAMUNDA_AUTH_STRATEGY"] = "OAUTH"
             elif has_basic_creds:
                 merged["CAMUNDA_AUTH_STRATEGY"] = "BASIC"
+            elif _non_empty(merged.get("CAMUNDA_BEARER_TOKEN")):
+                merged["CAMUNDA_AUTH_STRATEGY"] = "BEARER"
 
         # Strip keys not recognised by the configuration model so that
         # unrelated env vars (from .env files or explicit dicts) don't
