@@ -20,13 +20,14 @@ TOKEN = "nano-secret-token"
 
 class _Recorder(BaseHTTPRequestHandler):
     seen: ClassVar[list[tuple[str, str | None]]] = []
+    reject_all: ClassVar[bool] = False
 
     def _reply(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
         if length:
             self.rfile.read(length)
         type(self).seen.append((self.path, self.headers.get("Authorization")))
-        if self.path.endswith("/unauthorized"):
+        if type(self).reject_all or self.path.endswith("/unauthorized"):
             data = b'{"title":"Unauthorized","status":401}'
             self.send_response(401)
             self.send_header("Content-Type", "application/problem+json")
@@ -63,6 +64,7 @@ class _Recorder(BaseHTTPRequestHandler):
 @pytest.fixture
 def server() -> Iterator[str]:
     _Recorder.seen = []
+    _Recorder.reject_all = False
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Recorder)
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
     t.start()
@@ -184,6 +186,15 @@ def test_bearer_token_never_leaks_end_to_end(server: str) -> None:
             resp.raise_for_status()
         renderings += [str(excinfo.value), repr(excinfo.value)]
 
-    assert logger.lines, "trace logging produced no output; the log check would be vacuous"
+        # The SDK's own error path: a generated operation answered with 401.
+        _Recorder.reject_all = True
+        with pytest.raises(Exception) as sdk_exc:
+            client.get_topology()
+        err = sdk_exc.value
+        renderings += [str(err), repr(err), repr(vars(err)) if hasattr(err, "__dict__") else ""]
+        renderings += [str(a) for a in err.args]
+
+    assert _Recorder.seen[-1][0].endswith("/topology")
+    assert logger.lines, "debug logging produced no output; the log check would be vacuous"
     for text in [*logger.lines, *renderings]:
         assert TOKEN not in text
