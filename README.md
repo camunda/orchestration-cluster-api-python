@@ -337,7 +337,7 @@ Nano 0.16.0 and later listen on loopback only. To accept remote clients, the ser
 
 ```bash
 export NANOBPM_API_TOKEN=$(openssl rand -hex 32)   # keep this value; the SDK needs it
-export NANOBPM_LISTEN=0.0.0.0:8080                 # or start Nano with --listen-all
+export NANOBPM_LISTEN=0.0.0.0                      # IP only, no port; or start Nano with --listen-all
 ```
 
 and give the same token to the SDK:
