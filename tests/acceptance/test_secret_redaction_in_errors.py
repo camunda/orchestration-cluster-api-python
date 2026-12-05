@@ -22,7 +22,7 @@ from camunda_orchestration_sdk.runtime.configuration_resolver import (
 )
 
 
-_SECRET_NAME_MARKERS = ("SECRET", "PASSWORD", "PASSPHRASE", "KEY")
+_SECRET_NAME_MARKERS = ("SECRET", "PASSWORD", "PASSPHRASE", "KEY", "BEARER_TOKEN")
 
 
 def _sentinel_for(key: str) -> str:
