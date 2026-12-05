@@ -331,12 +331,13 @@ client = CamundaClient(
 
 ### Static bearer token (connecting to a remote Nano >= 0.16.0)
 
-With `BEARER`, every request carries `Authorization: Bearer <token>`. The token is sent as-is and never refreshed. `CAMUNDA_BEARER_TOKEN` is a secret and is redacted from configuration dumps and error messages. Choosing `BEARER` without a token fails at client construction.
+With `BEARER`, every request carries `Authorization: Bearer <token>`. The token is sent as-is and never refreshed. `CAMUNDA_BEARER_TOKEN` is a secret: it is hidden from the configuration's `repr`/`str` and from resolver validation errors, but `model_dump()` / `model_dump_json()` still return it in plaintext, so never log serialized configuration. Choosing `BEARER` without a token fails at client construction.
 
-Nano 0.16.0 and later listen on loopback only unless `NANOBPM_API_TOKEN` is set, and then require that token from every non-loopback client. Set it in the server's environment:
+Nano 0.16.0 and later listen on loopback only. To accept remote clients, the server needs both an explicit non-loopback bind (`NANOBPM_LISTEN` or `--listen-all`) and an API token of at least 32 characters in `NANOBPM_API_TOKEN`, which it then requires from every non-loopback client. On the Nano server host:
 
 ```bash
-export NANOBPM_API_TOKEN=change-me   # on the Nano server host
+export NANOBPM_API_TOKEN=$(openssl rand -hex 32)   # keep this value; the SDK needs it
+export NANOBPM_LISTEN=0.0.0.0:8080                 # or start Nano with --listen-all
 ```
 
 and give the same token to the SDK:
@@ -344,7 +345,7 @@ and give the same token to the SDK:
 ```bash
 CAMUNDA_REST_ADDRESS=http://nano.example:8080/v2
 CAMUNDA_AUTH_STRATEGY=BEARER
-CAMUNDA_BEARER_TOKEN=change-me
+CAMUNDA_BEARER_TOKEN=<the same 64-character token>
 ```
 
 Or programmatically:
