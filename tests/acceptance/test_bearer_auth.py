@@ -26,6 +26,14 @@ class _Recorder(BaseHTTPRequestHandler):
         if length:
             self.rfile.read(length)
         type(self).seen.append((self.path, self.headers.get("Authorization")))
+        if self.path.endswith("/unauthorized"):
+            data = b'{"title":"Unauthorized","status":401}'
+            self.send_response(401)
+            self.send_header("Content-Type", "application/problem+json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.endswith("/topology"):
             body = {
                 "brokers": [],
@@ -141,3 +149,41 @@ async def test_bearer_header_sent_on_topology_probe_async(server: str) -> None:
 
     assert _Recorder.seen
     assert all(auth == f"Bearer {TOKEN}" for _, auth in _Recorder.seen)
+
+
+class _CapturingLogger:
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def _log(self, msg: str, *args: object, **kwargs: object) -> None:
+        self.lines.append(f"{msg} {args!r} {kwargs!r}")
+
+    debug = info = warning = error = _log
+
+
+def test_bearer_token_never_leaks_end_to_end(server: str) -> None:
+    """The token must not appear in logs, client/provider renderings or raised errors."""
+    from camunda_orchestration_sdk import CamundaClient
+
+    logger = _CapturingLogger()
+    renderings: list[str] = []
+    with CamundaClient(
+        configuration={
+            "CAMUNDA_REST_ADDRESS": server,
+            "CAMUNDA_BEARER_TOKEN": TOKEN,
+            "CAMUNDA_SDK_LOG_LEVEL": "debug",
+        },
+        logger=logger,
+    ) as client:
+        client.get_topology()
+        renderings += [repr(client), str(client), repr(client.auth_provider), str(client.auth_provider)]
+        resp = client.client.get_httpx_client().get("/unauthorized")
+        resp.read()
+        assert resp.status_code == 401
+        with pytest.raises(Exception) as excinfo:
+            resp.raise_for_status()
+        renderings += [str(excinfo.value), repr(excinfo.value)]
+
+    assert logger.lines, "trace logging produced no output; the log check would be vacuous"
+    for text in [*logger.lines, *renderings]:
+        assert TOKEN not in text
