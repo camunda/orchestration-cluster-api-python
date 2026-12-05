@@ -1121,7 +1121,7 @@ def generate_flat_client(
     imports_content += "\nfrom .runtime.job_worker import JobWorker, WorkerConfig, ConnectedJobHandler, IsolatedJobHandler, JobHandler, resolve_worker_config"
     imports_content += "\nfrom typing import Literal, overload"
     imports_content += "\nfrom .runtime.configuration_resolver import DEFAULT_TENANT_ID, CamundaSdkConfigPartial, CamundaSdkConfiguration, ConfigurationResolver, read_environment"
-    imports_content += "\nfrom .runtime.auth import AuthProvider, BasicAuthProvider, NullAuthProvider, OAuthClientCredentialsAuthProvider, AsyncOAuthClientCredentialsAuthProvider, inject_auth_event_hooks"
+    imports_content += "\nfrom .runtime.auth import AuthProvider, BasicAuthProvider, BearerTokenAuthProvider, NullAuthProvider, OAuthClientCredentialsAuthProvider, AsyncOAuthClientCredentialsAuthProvider, inject_auth_event_hooks"
     imports_content += (
         "\nfrom .runtime.cluster_admin_url import inject_cluster_admin_url_hook"
     )
@@ -1255,6 +1255,10 @@ class CamundaClient:
                 auth_provider = BasicAuthProvider(
                     username=self.configuration.CAMUNDA_BASIC_AUTH_USERNAME or "",
                     password=self.configuration.CAMUNDA_BASIC_AUTH_PASSWORD or "",
+                )
+            elif self.configuration.CAMUNDA_AUTH_STRATEGY == "BEARER":
+                auth_provider = BearerTokenAuthProvider(
+                    token=self.configuration.CAMUNDA_BEARER_TOKEN or "",
                 )
             elif self.configuration.CAMUNDA_AUTH_STRATEGY == "OAUTH":
                 httpx_args: dict[str, Any] = kwargs.get("httpx_args") or {{}}
@@ -1495,6 +1499,10 @@ class CamundaAsyncClient:
                 auth_provider = BasicAuthProvider(
                     username=self.configuration.CAMUNDA_BASIC_AUTH_USERNAME or "",
                     password=self.configuration.CAMUNDA_BASIC_AUTH_PASSWORD or "",
+                )
+            elif self.configuration.CAMUNDA_AUTH_STRATEGY == "BEARER":
+                auth_provider = BearerTokenAuthProvider(
+                    token=self.configuration.CAMUNDA_BEARER_TOKEN or "",
                 )
             elif self.configuration.CAMUNDA_AUTH_STRATEGY == "OAUTH":
                 httpx_args: dict[str, Any] = kwargs.get("httpx_args") or {{}}

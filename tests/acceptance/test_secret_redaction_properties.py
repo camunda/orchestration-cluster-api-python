@@ -49,7 +49,7 @@ def _credential_fields() -> list[str]:
         name
         for name in CamundaSdkConfiguration.model_fields
         if not name.endswith("_PATH")
-        and any(m in name for m in ("SECRET", "PASSWORD", "PASSPHRASE", "KEY"))
+        and any(m in name for m in ("SECRET", "PASSWORD", "PASSPHRASE", "KEY", "BEARER_TOKEN"))
     )
 
 
