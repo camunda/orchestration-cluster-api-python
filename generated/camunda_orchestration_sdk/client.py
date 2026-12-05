@@ -28,6 +28,7 @@ from .runtime.configuration_resolver import (
 from .runtime.auth import (
     AuthProvider,
     BasicAuthProvider,
+    BearerTokenAuthProvider,
     NullAuthProvider,
     OAuthClientCredentialsAuthProvider,
     AsyncOAuthClientCredentialsAuthProvider,
@@ -903,6 +904,10 @@ class CamundaClient:
                 auth_provider = BasicAuthProvider(
                     username=self.configuration.CAMUNDA_BASIC_AUTH_USERNAME or "",
                     password=self.configuration.CAMUNDA_BASIC_AUTH_PASSWORD or "",
+                )
+            elif self.configuration.CAMUNDA_AUTH_STRATEGY == "BEARER":
+                auth_provider = BearerTokenAuthProvider(
+                    token=self.configuration.CAMUNDA_BEARER_TOKEN or "",
                 )
             elif self.configuration.CAMUNDA_AUTH_STRATEGY == "OAUTH":
                 httpx_args: dict[str, Any] = kwargs.get("httpx_args") or {}
@@ -19828,6 +19833,10 @@ class CamundaAsyncClient:
                 auth_provider = BasicAuthProvider(
                     username=self.configuration.CAMUNDA_BASIC_AUTH_USERNAME or "",
                     password=self.configuration.CAMUNDA_BASIC_AUTH_PASSWORD or "",
+                )
+            elif self.configuration.CAMUNDA_AUTH_STRATEGY == "BEARER":
+                auth_provider = BearerTokenAuthProvider(
+                    token=self.configuration.CAMUNDA_BEARER_TOKEN or "",
                 )
             elif self.configuration.CAMUNDA_AUTH_STRATEGY == "OAUTH":
                 httpx_args: dict[str, Any] = kwargs.get("httpx_args") or {}

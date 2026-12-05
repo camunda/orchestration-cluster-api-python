@@ -11,7 +11,7 @@ from pydantic import (
     model_validator,
 )
 
-CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC"]
+CamundaAuthStrategy = Literal["NONE", "OAUTH", "BASIC", "BEARER"]
 CamundaSdkLogLevel = Literal[
     "silent",
     "error",
@@ -27,6 +27,7 @@ SECRET_CONFIG_KEYS: frozenset[str] = frozenset(
         "CAMUNDA_CLIENT_SECRET",
         "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
         "CAMUNDA_BASIC_AUTH_PASSWORD",
+        "CAMUNDA_BEARER_TOKEN",
         "CAMUNDA_MTLS_KEY",
         "CAMUNDA_MTLS_KEY_PASSPHRASE",
     }
@@ -53,6 +54,7 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_AUTH_STRATEGY: CamundaAuthStrategy
     CAMUNDA_BASIC_AUTH_USERNAME: str
     CAMUNDA_BASIC_AUTH_PASSWORD: str
+    CAMUNDA_BEARER_TOKEN: str
     CAMUNDA_CLIENT_ID: str
     CAMUNDA_CLIENT_SECRET: str
     CAMUNDA_CLIENT_AUTH_CLIENTID: str
@@ -90,6 +92,7 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_AUTH_STRATEGY",
     "CAMUNDA_BASIC_AUTH_USERNAME",
     "CAMUNDA_BASIC_AUTH_PASSWORD",
+    "CAMUNDA_BEARER_TOKEN",
     "CAMUNDA_CLIENT_ID",
     "CAMUNDA_CLIENT_SECRET",
     "CAMUNDA_CLIENT_AUTH_CLIENTID",
@@ -184,7 +187,7 @@ class CamundaSdkConfiguration(BaseModel):
     )
     CAMUNDA_AUTH_STRATEGY: CamundaAuthStrategy = Field(
         default="NONE",
-        description="Authentication strategy: NONE, OAUTH, or BASIC. Auto-inferred from credentials if omitted.",
+        description="Authentication strategy: NONE, OAUTH, BASIC, or BEARER. Auto-inferred from credentials if omitted.",
     )
     CAMUNDA_BASIC_AUTH_USERNAME: str | None = Field(
         default=None,
@@ -193,6 +196,11 @@ class CamundaSdkConfiguration(BaseModel):
     CAMUNDA_BASIC_AUTH_PASSWORD: str | None = Field(
         default=None,
         description="Basic auth password. Required when CAMUNDA_AUTH_STRATEGY=BASIC.",
+        repr=False,
+    )
+    CAMUNDA_BEARER_TOKEN: str | None = Field(
+        default=None,
+        description="Static bearer token sent as `Authorization: Bearer <token>` on every request. Required when CAMUNDA_AUTH_STRATEGY=BEARER.",
         repr=False,
     )
     CAMUNDA_SDK_LOG_LEVEL: CamundaSdkLogLevel = Field(
