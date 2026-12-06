@@ -98,6 +98,8 @@ Add Python files under `hooks/` exporting a `run(context)` function. Hooks are e
 
 Example hook: see `hooks/postprocess_example.py`.
 
+Unicode property escapes (`\p{L}`, `\p{N}`) in spec patterns are expanded to explicit code point ranges by `hooks/post_gen/_unicode_regex.py`, using the generator interpreter's `unicodedata`. To keep generated output deterministic the hook pins the Unicode version (`PINNED_UNICODE_VERSION`) and fails on any other. When you bump `.python-version` to a Python with a newer Unicode database, bump the pin and regenerate in the same change.
+
 ### Acceptance tests (post-generation)
 
 After generation and post-processing, acceptance tests run automatically unless `--skip-tests` is provided. Tests live under `tests/acceptance/` and run against the generated package by injecting `PYTHONPATH`.

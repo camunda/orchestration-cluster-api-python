@@ -57,6 +57,7 @@ def _extract_constraints(
         if key in schema:
             constraints[key] = schema[key]
     if "pattern" in constraints and isinstance(constraints["pattern"], str):
+        constraints["specPattern"] = constraints["pattern"]
         constraints["pattern"] = _convert_unicode_regex(constraints["pattern"])
     return constraints
 
@@ -104,7 +105,9 @@ def _emit_semantic_types_py(
         pattern = constraints.get("pattern")
         if pattern and isinstance(pattern, str):
             class_def.append(f'\t\tif re.fullmatch({pattern!r}, value) is None:\n')
-            class_def.append(f'\t\t\tpat = {pattern!r}\n')
+            # Report the spec's pattern: the expanded \\p{..} classes run to KBs.
+            spec_pattern = constraints.get("specPattern", pattern)
+            class_def.append(f'\t\t\tpat = {spec_pattern!r}\n')
             class_def.append(
                 f'\t\t\traise ValueError(f"{alias_name} does not match pattern {{pat!r}}, got {{value!r}}")\n'
             )
@@ -254,6 +257,7 @@ def _aliases_from_metadata(metadata_path: Path) -> Dict[str, Dict[str, Any]]:
         name = entry["name"]
         constraints = entry.get("constraints", {})
         if "pattern" in constraints and isinstance(constraints["pattern"], str):
+            constraints["specPattern"] = constraints["pattern"]
             constraints["pattern"] = _convert_unicode_regex(constraints["pattern"])
         # Infer base type from constraints or default to string
         base_type = "string"

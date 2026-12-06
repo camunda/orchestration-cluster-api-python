@@ -29,6 +29,19 @@ import sys
 import unicodedata
 
 
+# The generated classes depend on the generator interpreter's Unicode database.
+# Pin it so regenerating on another Python cannot silently change generated
+# output. Bump together with .python-version (see CONTRIBUTING.md).
+PINNED_UNICODE_VERSION = "16.0.0"
+
+if unicodedata.unidata_version != PINNED_UNICODE_VERSION:
+    raise RuntimeError(
+        f"Unicode database {unicodedata.unidata_version} != pinned "
+        f"{PINNED_UNICODE_VERSION}: run the generator with the Python in "
+        ".python-version (uv run), or bump PINNED_UNICODE_VERSION deliberately."
+    )
+
+
 def _esc(cp: int) -> str:
     return f"\\u{cp:04x}" if cp <= 0xFFFF else f"\\U{cp:08x}"
 

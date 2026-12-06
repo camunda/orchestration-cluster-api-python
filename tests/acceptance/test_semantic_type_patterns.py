@@ -163,3 +163,36 @@ def test_property_classes_match_unicode_categories_exactly() -> None:
         cat = unicodedata.category(ch)
         assert (letter.fullmatch(ch) is not None) == cat.startswith("L"), hex(cp)
         assert (number.fullmatch(ch) is not None) == cat.startswith("N"), hex(cp)
+
+
+def test_generated_pattern_errors_report_spec_pattern() -> None:
+    """Every emitted ``pat = ...`` (used only in error messages) is the spec's
+    original pattern, never the KB-sized expanded \\p{..} class."""
+    src = (
+        _ROOT / "generated" / "camunda_orchestration_sdk" / "semantic_types.py"
+    ).read_text(encoding="utf-8")
+    pats = re.findall(r"^\s*pat = (.*)$", src, re.MULTILINE)
+    assert pats
+    for p in pats:
+        assert len(p) < 200, p[:120]
+        assert "\\\\u" not in p and "\\\\U" not in p
+
+
+def test_process_id_error_message_is_readable() -> None:
+    from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+    with pytest.raises(ValueError) as e:
+        ProcessDefinitionId("1process")
+    assert "\\p{L}" in str(e.value)
+    assert len(str(e.value)) < 300
+
+
+def test_unicode_database_is_pinned() -> None:
+    import unicodedata
+
+    pinned = re.search(
+        r'PINNED_UNICODE_VERSION = "([^"]+)"',
+        (_HOOKS / "_unicode_regex.py").read_text(encoding="utf-8"),
+    )
+    assert pinned
+    assert unicodedata.unidata_version == pinned.group(1)
