@@ -206,8 +206,11 @@ class DecisionDefinitionId(str):
             raise TypeError(
                 f"DecisionDefinitionId must be str, got {type(value).__name__}: {value!r}"
             )
-        if re.fullmatch("^[\\w_][\\w0-9_\\-\\.]*$", value) is None:
-            pat = "^[\\w_][\\w0-9_\\-\\.]*$"
+        if (
+            re.fullmatch("^(?:[^\\W\\d_]|[_])(?:[^\\W\\d_]|\\d|[_\\-\\.])*$", value)
+            is None
+        ):
+            pat = "^(?:[^\\W\\d_]|[_])(?:[^\\W\\d_]|\\d|[_\\-\\.])*$"
             raise ValueError(
                 f"DecisionDefinitionId does not match pattern {pat!r}, got {value!r}"
             )
@@ -620,8 +623,11 @@ class ProcessDefinitionId(str):
             raise TypeError(
                 f"ProcessDefinitionId must be str, got {type(value).__name__}: {value!r}"
             )
-        if re.fullmatch("^[\\w_][\\w0-9_\\-\\.]*$", value) is None:
-            pat = "^[\\w_][\\w0-9_\\-\\.]*$"
+        if (
+            re.fullmatch("^(?:[^\\W\\d_]|[_])(?:[^\\W\\d_]|\\d|[_\\-\\.])*$", value)
+            is None
+        ):
+            pat = "^(?:[^\\W\\d_]|[_])(?:[^\\W\\d_]|\\d|[_\\-\\.])*$"
             raise ValueError(
                 f"ProcessDefinitionId does not match pattern {pat!r}, got {value!r}"
             )

@@ -19707,7 +19707,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: The key of the process definition that owns the agent definition.
@@ -20045,7 +20045,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           type: integer
@@ -21313,7 +21313,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: The key of the process definition.
@@ -21403,7 +21403,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionKey:
           description: The key of the decision definition.
@@ -25894,7 +25894,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         name:
           type: string
@@ -26001,7 +26001,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionKey:
           description: The assigned key, which acts as a unique identifier for this
@@ -26092,7 +26092,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         variables:
           $ref: '#/components/schemas/DecisionEvaluationByIdVariables'
@@ -26154,7 +26154,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionKey:
           description: The unique key identifying the decision which was evaluated.
@@ -26218,7 +26218,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         failureMessage:
           description: Message describing why the decision which was evaluated failed.
@@ -26266,7 +26266,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionName:
           description: The name of the decision which was evaluated.
@@ -26403,7 +26403,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionName:
           type: string
@@ -26593,7 +26593,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionKey:
           description: The key of the decision.
@@ -26823,7 +26823,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionKey:
           description: The key of the decision.
@@ -27379,7 +27379,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           type: integer
@@ -27438,7 +27438,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         version:
           type: integer
@@ -28046,7 +28046,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processInstanceKey:
           description: The key of the process instance that created the document.
@@ -28108,7 +28108,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processInstanceKey:
           description: The key of the process instance that created the document.
@@ -28229,7 +28229,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         state:
           description: State of element instance as defined set of values.
@@ -28374,7 +28374,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         state:
           description: State of element instance as defined set of values.
@@ -28571,7 +28571,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         startDate:
           description: Date when element instance started.
@@ -30360,7 +30360,7 @@ components:
       type: string
       x-semantic-type: ProcessDefinitionId
       minLength: 1
-      pattern: ^[\w_][\w0-9_\-\.]*$
+      pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
       example: new-account-onboarding-workflow
     ElementId:
       description: The model-defined id of an element.
@@ -30381,7 +30381,7 @@ components:
       x-semantic-type: DecisionDefinitionId
       type: string
       minLength: 1
-      pattern: ^[\w_][\w0-9_\-\.]*$
+      pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
       example: new-hire-onboarding-workflow
     GlobalListenerId:
       description: The user-defined id for the global listener
@@ -30652,7 +30652,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         $neq:
           description: Checks for inequality with the provided value.
@@ -30660,7 +30660,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         $exists:
           description: Checks if the current property exists.
@@ -31020,7 +31020,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         errorType:
           description: The type of the incident error.
@@ -31853,7 +31853,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           description: The version of the job's process definition.
@@ -32450,7 +32450,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: 'The process definition key associated with the job. This field
@@ -34661,7 +34661,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           nullable: true
@@ -35092,7 +35092,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: 'The process definition key associated with this correlated
@@ -35883,7 +35883,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           description: 'The version of the process definition. Must be 1 or greater;
@@ -36030,7 +36030,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           description: 'The version of the process definition. Must be 1 or greater;
@@ -36316,7 +36316,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: Tenant ID of this process definition.
@@ -36504,7 +36504,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: The tenant ID associated with this message subscription.
@@ -36632,7 +36632,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: Tenant ID of this process definition.
@@ -36672,7 +36672,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: The unique key of the process definition.
@@ -36854,7 +36854,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           description: "The version of the process. If omitted, the latest active\
@@ -36967,7 +36967,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersionTag:
           description: 'The version tag of the process definition to start an instance
@@ -37246,7 +37246,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
         processDefinitionVersion:
           description: 'The version of the process definition which was used to create
             the process instance.
@@ -38321,7 +38321,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         elementId:
           description: The element id for this sequence flow, as provided in the BPMN
@@ -40740,7 +40740,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         creationDate:
           type: string
@@ -41262,7 +41262,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionKey:
           description: The key of the process definition.
@@ -42455,7 +42455,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: The tenant id of this variable.
@@ -42617,7 +42617,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: The tenant id of this variable.
@@ -42775,7 +42775,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: The tenant id of this variable.
@@ -43306,7 +43306,7 @@ components:
       format: ProcessDefinitionId
       x-semantic-type: ProcessDefinitionId
       minLength: 1
-      pattern: ^[\w_][\w0-9_\-\.]*$
+      pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
       example: new-account-onboarding-workflow
     IncidentErrorTypeExactMatch:
       type: string
@@ -44625,7 +44625,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionName:
           type: string
@@ -45112,7 +45112,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         name:
           type: string
@@ -45243,7 +45243,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         decisionDefinitionName:
           type: string
@@ -45380,7 +45380,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         processDefinitionVersion:
           type: integer
@@ -45439,7 +45439,7 @@ components:
           x-semantic-type: DecisionDefinitionId
           type: string
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-hire-onboarding-workflow
         version:
           type: integer
@@ -45738,7 +45738,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         state:
           description: State of element instance as defined set of values.
@@ -47434,7 +47434,7 @@ components:
           type: string
           x-semantic-type: ProcessDefinitionId
           minLength: 1
-          pattern: ^[\w_][\w0-9_\-\.]*$
+          pattern: ^(?:[^\W\d_]|[_])(?:[^\W\d_]|\d|[_\-\.])*$
           example: new-account-onboarding-workflow
         tenantId:
           description: Tenant ID of this process definition.
