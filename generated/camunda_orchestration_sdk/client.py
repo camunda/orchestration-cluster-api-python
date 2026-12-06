@@ -40,7 +40,7 @@ from .runtime.user_agent import (
     ensure_user_agent_hook,
     inject_user_agent_hook,
 )
-from .runtime.tls import build_ssl_context
+from .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled
 from .runtime.http_limits import apply_http_max_connections
 from .runtime.logging import CamundaLogger, SdkLogger, create_logger
 from .runtime.backpressure import (
@@ -893,9 +893,12 @@ class CamundaClient:
 
         # mTLS: build an ssl.SSLContext from CAMUNDA_MTLS_* config and
         # inject it as verify_ssl (unless the caller supplied one explicitly).
-        _ssl_ctx = build_ssl_context(self.configuration)
+        _ssl_ctx = build_ssl_context(self.configuration, logger=self._sdk_logger)
         if _ssl_ctx is not None and "verify_ssl" not in kwargs:
             kwargs["verify_ssl"] = _ssl_ctx
+        # TLS diagnostics: log only, never change behaviour.
+        warn_if_verify_disabled(kwargs.get("verify_ssl", True), self._sdk_logger)
+        log_openssl_pq_note(self._sdk_logger)
 
         if auth_provider is None:
             if self.configuration.CAMUNDA_AUTH_STRATEGY == "NONE":
@@ -19822,9 +19825,12 @@ class CamundaAsyncClient:
 
         # mTLS: build an ssl.SSLContext from CAMUNDA_MTLS_* config and
         # inject it as verify_ssl (unless the caller supplied one explicitly).
-        _ssl_ctx = build_ssl_context(self.configuration)
+        _ssl_ctx = build_ssl_context(self.configuration, logger=self._sdk_logger)
         if _ssl_ctx is not None and "verify_ssl" not in kwargs:
             kwargs["verify_ssl"] = _ssl_ctx
+        # TLS diagnostics: log only, never change behaviour.
+        warn_if_verify_disabled(kwargs.get("verify_ssl", True), self._sdk_logger)
+        log_openssl_pq_note(self._sdk_logger)
 
         if auth_provider is None:
             if self.configuration.CAMUNDA_AUTH_STRATEGY == "NONE":
