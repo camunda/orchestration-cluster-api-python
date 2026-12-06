@@ -31,6 +31,7 @@ _PEM_CERT_RE = re.compile(
     r"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.DOTALL
 )
 _OID_RSA = bytes.fromhex("2a864886f70d010101")
+_OID_RSA_PSS = bytes.fromhex("2a864886f70d01010a")
 _OID_EC = bytes.fromhex("2a8648ce3d0201")
 _OID_P256 = bytes.fromhex("2a8648ce3d030107")
 
