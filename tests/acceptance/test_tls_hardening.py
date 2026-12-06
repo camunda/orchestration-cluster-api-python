@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import http.server
 import shutil
 import ssl
@@ -16,11 +17,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
-from camunda_orchestration_sdk import CamundaClient
+from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient
 from camunda_orchestration_sdk.runtime.configuration_resolver import (
+    CamundaSdkConfigPartial,
     ConfigurationResolver,
 )
 from camunda_orchestration_sdk.runtime.tls import (
@@ -91,7 +92,17 @@ def _cnf(d: Path) -> str:
 
 
 def _keygen(path: Path, kind: str) -> None:
-    if kind.startswith("rsa"):
+    if kind.startswith("rsapss"):
+        _run(
+            "genpkey",
+            "-algorithm",
+            "RSA-PSS",
+            "-pkeyopt",
+            f"rsa_keygen_bits:{kind[6:]}",
+            "-out",
+            str(path),
+        )
+    elif kind.startswith("rsa"):
         _run("genrsa", "-out", str(path), kind[3:])
     else:
         curve = {"p256": "prime256v1", "p384": "secp384r1"}[kind]
@@ -174,7 +185,14 @@ def certdir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.mark.parametrize(
     ("kind", "expected"),
-    [("p256", "EC P-256"), ("p384", None), ("rsa2048", "RSA-2048"), ("rsa3072", None)],
+    [
+        ("p256", "EC P-256"),
+        ("p384", None),
+        ("rsa2048", "RSA-2048"),
+        ("rsa3072", None),
+        ("rsapss2048", "RSA-2048"),
+        ("rsapss3072", None),
+    ],
 )
 def test_describe_weak_key(certdir: Path, kind: str, expected: str | None) -> None:
     _, crt = _make_ca(certdir, kind)
@@ -242,6 +260,7 @@ def tls_server(
 
     httpd = http.server.HTTPServer(("127.0.0.1", 0), Handler)
     sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    sctx.minimum_version = ssl.TLSVersion.TLSv1_2
     sctx.load_cert_chain(str(srv_crt), str(srv_key))
     httpd.socket = sctx.wrap_socket(httpd.socket, server_side=True)
     t = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -255,19 +274,26 @@ def tls_server(
 
 @pytest.mark.parametrize("tls_server", ["p256", "p384"], indirect=True)
 def test_default_config_connects_to_ec_ca_chain(tls_server: tuple[str, Path]) -> None:
+    """Exercise the SDK-owned HTTP clients: the CA context must be injected."""
     url, ca_crt = tls_server
-    config = (
-        ConfigurationResolver(
-            environment={},
-            explicit_configuration={"CAMUNDA_MTLS_CA": ca_crt.read_text()},
+    configuration: CamundaSdkConfigPartial = {
+        "CAMUNDA_AUTH_STRATEGY": "NONE",
+        "CAMUNDA_REST_ADDRESS": url,
+        "CAMUNDA_MTLS_CA": ca_crt.read_text(),
+    }
+    client = CamundaClient(configuration=configuration, logger=CaptureLogger())
+    assert isinstance(client.client._verify_ssl, ssl.SSLContext)
+    assert client.client.get_httpx_client().get(url).text == "ok"
+
+    async def _async_get() -> str:
+        aclient = CamundaAsyncClient(
+            configuration=configuration, logger=CaptureLogger()
         )
-        .resolve()
-        .effective
-    )
-    ctx = build_ssl_context(config, logger=CaptureLogger())
-    assert ctx is not None
-    with httpx.Client(verify=ctx) as c:
-        assert c.get(url).text == "ok"
+        assert isinstance(aclient.client._verify_ssl, ssl.SSLContext)
+        r = await aclient.client.get_async_httpx_client().get(url)
+        return r.text
+
+    assert asyncio.run(_async_get()) == "ok"
 
 
 # ---------------------------------------------------------------------------

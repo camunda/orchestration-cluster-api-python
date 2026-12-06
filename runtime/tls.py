@@ -215,6 +215,7 @@ _PEM_CERT_RE = re.compile(
 
 # DER-encoded OIDs
 _OID_RSA = bytes.fromhex("2a864886f70d010101")  # 1.2.840.113549.1.1.1
+_OID_RSA_PSS = bytes.fromhex("2a864886f70d01010a")  # 1.2.840.113549.1.1.10
 _OID_EC = bytes.fromhex("2a8648ce3d0201")  # 1.2.840.10045.2.1
 _OID_P256 = bytes.fromhex("2a8648ce3d030107")  # 1.2.840.10045.3.1.7
 
@@ -274,7 +275,7 @@ def describe_weak_key(cert_der: bytes) -> str | None:
             if cert_der[alg[1][1] : alg[1][2]] == _OID_P256:
                 return "EC P-256"
             return None
-        if oid == _OID_RSA:
+        if oid in (_OID_RSA, _OID_RSA_PSS):
             # BIT STRING: first byte = unused bits, then RSAPublicKey SEQUENCE
             _, rs, re_ = _tlv(cert_der, bs + 1)
             _, ns, ne = _children(cert_der, rs, re_)[0]
