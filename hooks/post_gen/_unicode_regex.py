@@ -83,25 +83,29 @@ def _property_map() -> dict[str, str]:
         _PROPERTY_MAP[r"\p{N}"] = _category_class("N")
     return _PROPERTY_MAP
 
-# A character class (optionally negated) and its body, honouring backslash escapes.
-_CHAR_CLASS_RE = re.compile(r"\[(\^?)((?:\\.|[^\]\\])*)\]")
+# One token of a pattern: a character class (optionally negated, honouring
+# backslash escapes in its body) or an escape outside a class. Matching escapes
+# as tokens keeps ``\[`` / ``\]`` / ``\\`` from being read as class delimiters
+# or as the start of a ``\p{...}`` escape.
+_TOKEN_RE = re.compile(r"\[(\^?)((?:\\.|[^\]\\])*)\]|\\p\{[LN]\}|\\.", re.DOTALL)
 
 
-def _convert_class(match: re.Match[str]) -> str:
+def _convert_token(match: re.Match[str]) -> str:
+    token = match.group(0)
+    if not token.startswith("["):
+        return _property_map().get(token, token)
     negated, body = match.group(1), match.group(2)
     if "\\p{" not in body:
         return match.group(0)
+    # Tokenise the body so an escaped backslash before "p{" is not misread.
+    pieces = re.findall(r"\\p\{[LN]\}|\\.|[^\\]", body, re.DOTALL)
+    props = _property_map()
     if negated:
         # An alternation cannot express a complement; splice the range bodies
         # into the existing negated class so [^\p{L}] keeps its semantics.
-        for esc, replacement in _property_map().items():
-            body = body.replace(esc, replacement[1:-1])
-        return f"[^{body}]"
-    alternatives: list[str] = []
-    for esc, replacement in _property_map().items():
-        if esc in body:
-            alternatives.append(replacement)
-            body = body.replace(esc, "")
+        return "[^" + "".join(props[t][1:-1] if t in props else t for t in pieces) + "]"
+    alternatives = [props[t] for t in dict.fromkeys(pieces) if t in props]
+    body = "".join(t for t in pieces if t not in props)
     if body:
         # A leftover leading caret was a literal; keep it from negating the class.
         if body.startswith("^"):
@@ -114,7 +118,4 @@ def convert_unicode_regex(pattern: str) -> str:
     """Convert Unicode property escapes in ``pattern`` to Python ``re`` syntax."""
     if "\\p{" not in pattern:
         return pattern
-    result = _CHAR_CLASS_RE.sub(_convert_class, pattern)
-    for esc, replacement in _property_map().items():
-        result = result.replace(esc, replacement)
-    return result
+    return _TOKEN_RE.sub(_convert_token, pattern)

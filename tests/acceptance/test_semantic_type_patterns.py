@@ -281,3 +281,24 @@ def test_unicode_classes_keep_literal_metacharacters(
         assert rx.fullmatch(s), (pattern, s)
     for s in rejects:
         assert not rx.fullmatch(s), (pattern, s)
+
+
+@pytest.mark.parametrize(
+    ("pattern", "matches", "rejects"),
+    [
+        (r"^\[\p{L}+\]$", ["[ab]"], ["ab", "[1]"]),
+        (r"^\[[\p{L}]\]$", ["[a]"], ["a", "[1]"]),
+        (r"^[\p{L}\]]+$", ["a]"], ["1"]),
+        (r"^\\p{L}$", ["\\p{L}"], ["a"]),
+        (r"^[\\p{L}]+$", ["\\p{L}"], ["a1"]),
+        (r"^\p{N}\[$", ["1["], ["a["]),
+    ],
+)
+def test_escaped_brackets_and_backslashes_stay_literal(
+    pattern: str, matches: list[str], rejects: list[str]
+) -> None:
+    compiled = re.compile(_hook._convert_unicode_regex(pattern))
+    for s in matches:
+        assert compiled.fullmatch(s), (pattern, s)
+    for s in rejects:
+        assert not compiled.fullmatch(s), (pattern, s)
