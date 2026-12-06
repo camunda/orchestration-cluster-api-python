@@ -6,11 +6,16 @@ post-gen semantic-type / composite-alias emitters so they cannot drift.
 
 Translation:
 
-- ``\\p{L}`` -> ``[^\\W\\d_]`` (word characters minus digits and ``_``: letters)
-- ``\\p{N}`` -> ``\\d`` (Unicode decimal digits)
+- ``\\p{L}`` -> a class of every code point in Unicode general category L*
+- ``\\p{N}`` -> a class of every code point in Unicode general category N*
+
+Both classes are computed from ``unicodedata`` and emitted as ASCII
+``\\uXXXX`` / ``\\UXXXXXXXX`` ranges. Built-in shorthands are not exact:
+``[^\\W\\d_]`` still admits non-decimal numerics (``²``, ``½``, ``Ⅳ``) and
+``\\d`` misses them.
 
 A character class mixing escapes with literals, e.g. ``[\\p{L}\\p{N}_\\-]``,
-becomes a non-capturing alternation ``(?:[^\\W\\d_]|\\d|[_\\-])``.
+becomes a non-capturing alternation ``(?:[<L>]|[<N>]|[_\\-])``.
 
 Mapping ``\\p{L}`` to bare ``\\w`` (the old approach) admitted digits and ``_``
 wherever the spec allows letters only, and put ranges such as ``0-9`` next to
@@ -20,10 +25,34 @@ wherever the spec allows letters only, and put ranges such as ``0-9`` next to
 from __future__ import annotations
 
 import re
+import sys
+import unicodedata
+
+
+def _esc(cp: int) -> str:
+    return f"\\u{cp:04x}" if cp <= 0xFFFF else f"\\U{cp:08x}"
+
+
+def _category_class(prefix: str) -> str:
+    """A ``[...]`` class matching exactly the code points in category ``prefix``*."""
+    parts: list[str] = []
+    start = -1
+    for cp in range(sys.maxunicode + 2):
+        inside = (
+            cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(prefix)
+        )
+        if inside and start < 0:
+            start = cp
+        elif not inside and start >= 0:
+            end = cp - 1
+            parts.append(_esc(start) if start == end else f"{_esc(start)}-{_esc(end)}")
+            start = -1
+    return "[" + "".join(parts) + "]"
+
 
 UNICODE_PROPERTY_MAP: dict[str, str] = {
-    r"\p{L}": r"[^\W\d_]",
-    r"\p{N}": r"\d",
+    r"\p{L}": _category_class("L"),
+    r"\p{N}": _category_class("N"),
 }
 
 # A non-negated character class body, honouring backslash escapes.

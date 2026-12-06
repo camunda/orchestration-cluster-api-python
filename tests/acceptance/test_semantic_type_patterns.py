@@ -39,6 +39,11 @@ _CHARS: list[tuple[str, bool, bool]] = [
     ("0", False, True),
     ("9", False, True),
     ("٣", False, True),  # Arabic-Indic digit three
+    ("²", False, True),  # superscript two (No): \w-based shorthands misclassify
+    ("½", False, True),  # vulgar fraction one half (No)
+    ("Ⅳ", False, True),  # Roman numeral four (Nl)
+    ("ʰ", True, False),  # modifier letter (Lm)
+    ("ǅ", True, False),  # titlecase letter (Lt)
     ("_", False, False),
     ("-", False, False),
     (".", False, False),
@@ -135,3 +140,26 @@ def test_process_id_rejects_leading_digit() -> None:
     assert re.fullmatch(pat, "-process") is None
     assert re.fullmatch(pat, "_process-1.v2") is not None
     assert re.fullmatch(pat, "prozess_ä٣") is not None
+
+
+@pytest.mark.parametrize("ch", ["²", "½", "Ⅳ", "٣", "0"])
+def test_process_id_rejects_leading_non_letter_numerics(ch: str) -> None:
+    from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+    with pytest.raises(ValueError):
+        ProcessDefinitionId(f"{ch}process")
+    assert ProcessDefinitionId(f"p{ch}") == f"p{ch}"
+
+
+def test_property_classes_match_unicode_categories_exactly() -> None:
+    """Every code point: translated \\p{L}/\\p{N} agree with unicodedata."""
+    import sys
+    import unicodedata
+
+    letter = re.compile(_hook._convert_unicode_regex("[\\p{L}]"))
+    number = re.compile(_hook._convert_unicode_regex("[\\p{N}]"))
+    for cp in range(sys.maxunicode + 1):
+        ch = chr(cp)
+        cat = unicodedata.category(ch)
+        assert (letter.fullmatch(ch) is not None) == cat.startswith("L"), hex(cp)
+        assert (number.fullmatch(ch) is not None) == cat.startswith("N"), hex(cp)
