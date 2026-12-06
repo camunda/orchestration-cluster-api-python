@@ -259,3 +259,25 @@ def test_negated_unicode_classes_keep_complement(
         assert rx.fullmatch(s), (pattern, s)
     for s in rejects:
         assert not rx.fullmatch(s), (pattern, s)
+
+
+@needs_pinned_unicode
+@pytest.mark.parametrize(
+    "pattern, matches, rejects",
+    [
+        # Literal caret left at the head of the remainder must stay literal.
+        (r"^[\p{L}^]$", ["a", "^"], ["1", "!"]),
+        (r"^[\p{N}^_]$", ["1", "^", "_"], ["a", "!"]),
+        # Escaped brackets inside the class are literals, not class delimiters.
+        (r"^[\p{L}\[\]]$", ["a", "[", "]"], ["1", "!"]),
+        (r"^[^\p{L}\]]$", ["1", "!"], ["a", "]"]),
+    ],
+)
+def test_unicode_classes_keep_literal_metacharacters(
+    pattern: str, matches: list[str], rejects: list[str]
+) -> None:
+    rx = re.compile(_unicode_regex.convert_unicode_regex(pattern))
+    for s in matches:
+        assert rx.fullmatch(s), (pattern, s)
+    for s in rejects:
+        assert not rx.fullmatch(s), (pattern, s)

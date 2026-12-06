@@ -103,6 +103,9 @@ def _convert_class(match: re.Match[str]) -> str:
             alternatives.append(replacement)
             body = body.replace(esc, "")
     if body:
+        # A leftover leading caret was a literal; keep it from negating the class.
+        if body.startswith("^"):
+            body = "\\" + body
         alternatives.append(f"[{body}]")
     return "(?:" + "|".join(alternatives) + ")"
 
