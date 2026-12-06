@@ -8,6 +8,21 @@ It supports three modes:
 1. **CA-only** — trust a self-signed server certificate (no client identity).
 2. **Client cert + key** — present a client identity using system CAs.
 3. **Full mTLS** — both a custom CA and a client cert/key pair.
+
+Key-strength guidance (CNSA 1.0)
+--------------------------------
+
+For client keys and private CAs, use **ECDSA P-384** or **RSA-3072 or
+larger**. Google Chrome stops trusting TLS chains that contain an ECDSA P-256
+CA key from 2027-03-15. When the configured mTLS material contains an EC P-256
+key or an RSA key shorter than 3072 bits, the SDK logs one warning naming the
+key type. It never rejects the material, so existing setups keep working.
+
+The SDK deliberately does not pin TLS versions, key-exchange groups, curves,
+signature algorithms or ciphers. That lets OpenSSL 3.5+ negotiate the hybrid
+post-quantum key exchange X25519MLKEM768 when the server supports it, and keeps
+the SDK compatible with every Camunda 8 server certificate chain (P-256
+included).
 """
 
 from __future__ import annotations
@@ -15,13 +30,18 @@ from __future__ import annotations
 import ssl
 import tempfile
 from pathlib import Path
+import base64
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .configuration_resolver import CamundaSdkConfiguration
+    from .logging import CamundaLogger
 
 
-def build_ssl_context(config: CamundaSdkConfiguration) -> ssl.SSLContext | None:
+def build_ssl_context(
+    config: CamundaSdkConfiguration, logger: CamundaLogger | None = None
+) -> ssl.SSLContext | None:
     """Return an ``ssl.SSLContext`` configured for custom TLS, or ``None``.
 
     Supports three modes:
@@ -35,6 +55,10 @@ def build_ssl_context(config: CamundaSdkConfiguration) -> ssl.SSLContext | None:
 
     Inline PEM values (``CAMUNDA_MTLS_CERT``, ``CAMUNDA_MTLS_KEY``,
     ``CAMUNDA_MTLS_CA``) take precedence over their ``_PATH`` counterparts.
+
+    When ``logger`` is given, weak key material (EC P-256, RSA < 3072 bits)
+    in the client certificate or CA is reported as a single warning. The
+    material is still used.
     """
 
     # Resolve cert material — inline takes precedence over path.
@@ -45,6 +69,9 @@ def build_ssl_context(config: CamundaSdkConfiguration) -> ssl.SSLContext | None:
 
     if not cert_pem and not key_pem and not ca_pem:
         return None
+
+    if logger is not None:
+        warn_on_weak_mtls_material(logger, cert_pem=cert_pem, ca_pem=ca_pem)
 
     ctx = ssl.create_default_context()
 
@@ -64,9 +91,7 @@ def _read_path(path: str | None) -> str | None:
         return None
     p = Path(path)
     if not p.exists():
-        raise FileNotFoundError(
-            f"mTLS certificate file not found: {path}"
-        )
+        raise FileNotFoundError(f"mTLS certificate file not found: {path}")
     return p.read_text(encoding="utf-8")
 
 
@@ -102,6 +127,7 @@ def _write_temp_pem(pem: str) -> Path:
     soon as it has been loaded.
     """
     import os
+
     fd = tempfile.NamedTemporaryFile(
         mode="w", suffix=".pem", delete=False, encoding="utf-8"
     )
@@ -111,3 +137,150 @@ def _write_temp_pem(pem: str) -> Path:
         fd.close()
     os.chmod(fd.name, 0o600)
     return Path(fd.name)
+
+
+# ---------------------------------------------------------------------------
+# Diagnostics (log only — never change behaviour)
+# ---------------------------------------------------------------------------
+
+_PQ_MIN_OPENSSL = (3, 5)
+_openssl_note_logged = False
+
+
+def warn_if_verify_disabled(verify: object, logger: CamundaLogger) -> None:
+    """Log a warning when TLS certificate verification is disabled.
+
+    ``verify_ssl=False`` turns off all certificate checks. Behaviour is not
+    changed; this only makes the insecure setting visible.
+    """
+    if verify is False:
+        logger.warning(
+            "TLS certificate verification is disabled (verify_ssl=False). "
+            "The connection is vulnerable to interception; use this only for "
+            "local development. To trust a private CA, set CAMUNDA_MTLS_CA or "
+            "CAMUNDA_MTLS_CA_PATH instead."
+        )
+
+
+def log_openssl_pq_note(logger: CamundaLogger) -> None:
+    """Log a one-time debug note when OpenSSL cannot do hybrid PQ key exchange."""
+    global _openssl_note_logged
+    if _openssl_note_logged:
+        return
+    _openssl_note_logged = True
+    if not openssl_supports_hybrid_pq():
+        logger.debug(
+            f"Python is linked against {ssl.OPENSSL_VERSION}; the post-quantum "
+            "hybrid key exchange X25519MLKEM768 needs OpenSSL 3.5 or later. "
+            "TLS connections use classical key exchange."
+        )
+
+
+def openssl_supports_hybrid_pq(
+    version: str | None = None,
+    version_info: tuple[int, ...] | None = None,
+) -> bool:
+    """Return True when the linked OpenSSL offers X25519MLKEM768 by default."""
+    version = ssl.OPENSSL_VERSION if version is None else version
+    version_info = ssl.OPENSSL_VERSION_INFO if version_info is None else version_info
+    if not version.startswith("OpenSSL"):
+        return False  # LibreSSL / BoringSSL builds: not assumed
+    return tuple(version_info[:2]) >= _PQ_MIN_OPENSSL
+
+
+def warn_on_weak_mtls_material(
+    logger: CamundaLogger, *, cert_pem: str | None = None, ca_pem: str | None = None
+) -> None:
+    """Log one warning if mTLS certificates use EC P-256 or RSA < 3072 keys."""
+    weak: list[str] = []
+    for label, pem in (("client certificate", cert_pem), ("CA", ca_pem)):
+        if not pem:
+            continue
+        for der in _pem_certificates(pem):
+            desc = describe_weak_key(der)
+            if desc and f"{label}: {desc}" not in weak:
+                weak.append(f"{label}: {desc}")
+    if weak:
+        logger.warning(
+            "mTLS material uses a key weaker than CNSA 1.0 ("
+            + "; ".join(weak)
+            + "). Prefer ECDSA P-384 or RSA-3072+; Chrome distrusts P-256 CA "
+            "keys from 2027-03-15. The material is still used."
+        )
+
+
+_PEM_CERT_RE = re.compile(
+    r"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.DOTALL
+)
+
+# DER-encoded OIDs
+_OID_RSA = bytes.fromhex("2a864886f70d010101")  # 1.2.840.113549.1.1.1
+_OID_EC = bytes.fromhex("2a8648ce3d0201")  # 1.2.840.10045.2.1
+_OID_P256 = bytes.fromhex("2a8648ce3d030107")  # 1.2.840.10045.3.1.7
+
+
+def _pem_certificates(pem: str) -> list[bytes]:
+    out: list[bytes] = []
+    for m in _PEM_CERT_RE.finditer(pem):
+        try:
+            out.append(base64.b64decode("".join(m.group(1).split())))
+        except ValueError:
+            continue
+    return out
+
+
+def _tlv(data: bytes, pos: int) -> tuple[int, int, int]:
+    """Parse a DER TLV at ``pos``; return (tag, content_start, content_end)."""
+    tag = data[pos]
+    length = data[pos + 1]
+    pos += 2
+    if length & 0x80:
+        n = length & 0x7F
+        length = int.from_bytes(data[pos : pos + n], "big")
+        pos += n
+    end = pos + length
+    if end > len(data):
+        raise ValueError("truncated DER")
+    return tag, pos, end
+
+
+def _children(data: bytes, start: int, end: int) -> list[tuple[int, int, int]]:
+    items: list[tuple[int, int, int]] = []
+    pos = start
+    while pos < end:
+        tag, cs, ce = _tlv(data, pos)
+        items.append((tag, cs, ce))
+        pos = ce
+    return items
+
+
+def describe_weak_key(cert_der: bytes) -> str | None:
+    """Return a key description if the certificate key is EC P-256 or RSA < 3072.
+
+    Uses a minimal DER walk of the certificate's SubjectPublicKeyInfo so it
+    needs no third-party dependency. Unparseable input returns ``None``.
+    """
+    try:
+        _, cs, ce = _tlv(cert_der, 0)
+        _, ts, te = _children(cert_der, cs, ce)[0]  # tbsCertificate
+        fields = _children(cert_der, ts, te)
+        if fields and fields[0][0] == 0xA0:  # explicit version
+            fields = fields[1:]
+        _, ss, se = fields[5]  # subjectPublicKeyInfo
+        (_, as_, ae), (_, bs, _) = _children(cert_der, ss, se)[:2]
+        alg = _children(cert_der, as_, ae)
+        oid = cert_der[alg[0][1] : alg[0][2]]
+        if oid == _OID_EC and len(alg) > 1:
+            if cert_der[alg[1][1] : alg[1][2]] == _OID_P256:
+                return "EC P-256"
+            return None
+        if oid == _OID_RSA:
+            # BIT STRING: first byte = unused bits, then RSAPublicKey SEQUENCE
+            _, rs, re_ = _tlv(cert_der, bs + 1)
+            _, ns, ne = _children(cert_der, rs, re_)[0]
+            bits = int.from_bytes(cert_der[ns:ne], "big").bit_length()
+            if bits < 3072:
+                return f"RSA-{bits}"
+        return None
+    except (IndexError, ValueError):
+        return None

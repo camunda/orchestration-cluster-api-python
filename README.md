@@ -435,6 +435,20 @@ Some Python builds bundle their own OpenSSL (for example python.org installers);
 
 If you pass your own `httpx` client, transport or `ssl.SSLContext`, or call `set_ciphers()` / `set_ecdh_curve()` / set `minimum_version` / `maximum_version`, you can restrict or disable the post-quantum key exchange. Leave the defaults alone to keep it.
 
+When the linked OpenSSL is older than 3.5 (or is LibreSSL), the client logs a one-time debug message saying that only classical key exchange is available.
+
+### Key strength for mTLS and private CAs (CNSA 1.0)
+
+For client keys and private CAs, use **ECDSA P-384** or **RSA-3072 or larger** (CNSA 1.0). Google Chrome stops trusting TLS chains that contain an ECDSA P-256 CA key from 2027-03-15, so treat P-256 as a legacy choice for new material.
+
+- If the configured `CAMUNDA_MTLS_*` certificates use an EC P-256 key or an RSA key shorter than 3072 bits, the client logs **one warning** naming the key type. The material is still used; nothing is rejected.
+- The SDK does not restrict server certificate chains: it keeps connecting to every Camunda 8 cluster (SaaS and Self-Managed), including chains with P-256 keys.
+- The SDK deliberately does not pin TLS groups, ciphers or versions, so the hybrid post-quantum key exchange X25519MLKEM768 is negotiated when both sides support it.
+
+### Disabling certificate verification
+
+Passing `verify_ssl=False` disables all certificate checks. The client honours it but logs a warning, because the connection can then be intercepted. To trust a private or self-signed CA, set `CAMUNDA_MTLS_CA` / `CAMUNDA_MTLS_CA_PATH` instead.
+
 ## Deploying Resources
 
 Deploy BPMN, DMN, or Form files from disk:
