@@ -1,0 +1,114 @@
+"""Regression guard for regex patterns emitted into ``semantic_types.py``.
+
+The spec uses ECMAScript Unicode property escapes (``\\p{L}``, ``\\p{N}``),
+which Python ``re`` lacks. Translating ``\\p{L}`` to ``\\w`` over-admits digits
+and ``_`` wherever the spec allows letters only (e.g. a ProcessDefinitionId
+starting with a digit), and produces overlapping class ranges flagged by
+CodeQL ``py/overly-large-range``.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+_ROOT = Path(__file__).resolve().parents[2]
+_HOOKS = _ROOT / "hooks" / "post_gen"
+sys.path.insert(0, str(_HOOKS))
+_spec = importlib.util.spec_from_file_location(
+    "_gen_semantic_types", _HOOKS / "0700_generate_semantic_types.py"
+)
+assert _spec and _spec.loader
+_hook = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_hook)
+
+_BUNDLE = _ROOT / "external-spec" / "bundled" / "rest-api.bundle.json"
+
+# Boundary characters: (char, is \p{L}, is \p{N})
+_CHARS: list[tuple[str, bool, bool]] = [
+    ("a", True, False),
+    ("Z", True, False),
+    ("é", True, False),
+    ("ж", True, False),
+    ("0", False, True),
+    ("9", False, True),
+    ("٣", False, True),  # Arabic-Indic digit three
+    ("_", False, False),
+    ("-", False, False),
+    (".", False, False),
+    (" ", False, False),
+    ("$", False, False),
+]
+
+
+def _spec_patterns() -> list[str]:
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            p = node.get("pattern")
+            if isinstance(p, str) and "\\p{" in p:
+                found.add(p)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(json.loads(_BUNDLE.read_text()))
+    return sorted(found)
+
+
+def _ecma_class_matches(body: str, ch: str, letter: bool, number: bool) -> bool:
+    """Reference semantics for a non-negated class using only \\p{L}/\\p{N}
+    plus literal chars/escapes."""
+    if "\\p{L}" in body and letter:
+        return True
+    if "\\p{N}" in body and number:
+        return True
+    rest = body.replace("\\p{L}", "").replace("\\p{N}", "")
+    return bool(rest) and re.fullmatch(f"[{rest}]", ch) is not None
+
+
+def test_spec_has_unicode_property_patterns() -> None:
+    assert _spec_patterns(), "expected \\p{..} patterns in the bundled spec"
+
+
+@pytest.mark.parametrize("pattern", _spec_patterns())
+def test_converted_classes_match_ecmascript_semantics(pattern: str) -> None:
+    converted = _hook._convert_unicode_regex(pattern)
+    assert "\\p{" not in converted
+    # Check each original character class in isolation.
+    for body in re.findall(r"\[([^\]^][^\]]*)\]", pattern):
+        if "\\p{" not in body:
+            continue
+        py = _hook._convert_unicode_regex(f"[{body}]")
+        for ch, letter, number in _CHARS:
+            expected = _ecma_class_matches(body, ch, letter, number)
+            actual = re.fullmatch(py, ch) is not None
+            assert actual == expected, (
+                f"class [{body}] -> {py!r}: char {ch!r} expected {expected}"
+            )
+
+
+def test_converted_patterns_have_no_range_overlapping_word_class() -> None:
+    """CodeQL py/overly-large-range: no class may combine \\w with a range."""
+    for pattern in _spec_patterns():
+        converted = _hook._convert_unicode_regex(pattern)
+        for body in re.findall(r"\[((?:\\.|[^\]])*)\]", converted):
+            if "\\w" in body:
+                assert not re.search(r"(?<!\\)\w-\w", body), (pattern, converted)
+
+
+def test_process_id_rejects_leading_digit() -> None:
+    pat = _hook._convert_unicode_regex("^[\\p{L}_][\\p{L}\\p{N}_\\-\\.]*$")
+    assert re.fullmatch(pat, "1process") is None
+    assert re.fullmatch(pat, "-process") is None
+    assert re.fullmatch(pat, "_process-1.v2") is not None
+    assert re.fullmatch(pat, "prozess_ä٣") is not None
