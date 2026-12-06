@@ -283,6 +283,7 @@ def test_unicode_classes_keep_literal_metacharacters(
         assert not rx.fullmatch(s), (pattern, s)
 
 
+@needs_pinned_unicode
 @pytest.mark.parametrize(
     ("pattern", "matches", "rejects"),
     [
