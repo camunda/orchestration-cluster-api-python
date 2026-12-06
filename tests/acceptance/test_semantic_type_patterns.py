@@ -106,6 +106,29 @@ def test_converted_patterns_have_no_range_overlapping_word_class() -> None:
                 assert not re.search(r"(?<!\\)\w-\w", body), (pattern, converted)
 
 
+@pytest.mark.parametrize(
+    "hook",
+    [
+        "pre_gen/0075_convert_unicode_regex.py",
+        "post_gen/0700_generate_semantic_types.py",
+        "post_gen/0800_generate_composite_alias_models.py",
+    ],
+)
+def test_every_hook_uses_the_shared_translation(hook: str) -> None:
+    """All \\p{..} translations go through one helper so they cannot drift."""
+    src = (_ROOT / "hooks" / hook).read_text()
+    assert "_unicode_regex" in src
+    assert '"\\w"' not in src and "r\"\\w\"" not in src
+
+
+def test_generated_semantic_types_reject_leading_digit() -> None:
+    from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+    with pytest.raises(ValueError):
+        ProcessDefinitionId("1process")
+    assert ProcessDefinitionId("process_1-v.2") == "process_1-v.2"
+
+
 def test_process_id_rejects_leading_digit() -> None:
     pat = _hook._convert_unicode_regex("^[\\p{L}_][\\p{L}\\p{N}_\\-\\.]*$")
     assert re.fullmatch(pat, "1process") is None

@@ -7,42 +7,7 @@ import yaml
 
 from _identifier_guard import safe_py_identifier, safe_py_identifiers, safe_numeric_value
 
-# Unicode property escapes (ECMAScript) -> Python re equivalents.
-# Python ``re`` has no ``\p{..}``; within a character class we expand them
-# into alternatives of a non-capturing group:
-#   \p{L} (letters) -> [^\W\d_]  (word chars minus digits and underscore)
-#   \p{N} (numbers) -> \d        (Unicode decimal digits)
-# Mapping \p{L} to bare \w would also admit digits and "_" and creates
-# ranges overlapping \w (CodeQL py/overly-large-range).
-_UNICODE_PROPERTY_MAP: Dict[str, str] = {
-    r"\p{L}": r"[^\W\d_]",
-    r"\p{N}": r"\d",
-}
-
-_CHAR_CLASS_RE = re.compile(r"\[(?!\^)((?:\\.|[^\]\\])*)\]")
-
-
-def _convert_class(match: "re.Match[str]") -> str:
-    body = match.group(1)
-    if "\\p{" not in body:
-        return match.group(0)
-    alternatives: List[str] = []
-    for esc, replacement in _UNICODE_PROPERTY_MAP.items():
-        if esc in body:
-            alternatives.append(replacement)
-            body = body.replace(esc, "")
-    if body:
-        alternatives.append(f"[{body}]")
-    return "(?:" + "|".join(alternatives) + ")"
-
-
-def _convert_unicode_regex(pattern: str) -> str:
-    """Convert Unicode property escapes to Python-compatible regex."""
-    result = _CHAR_CLASS_RE.sub(_convert_class, pattern)
-    # Escapes outside a character class.
-    for esc, replacement in _UNICODE_PROPERTY_MAP.items():
-        result = result.replace(esc, replacement)
-    return result
+from _unicode_regex import convert_unicode_regex as _convert_unicode_regex
 
 
 def _snake(name: str) -> str:

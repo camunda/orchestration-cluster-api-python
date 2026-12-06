@@ -3,7 +3,7 @@
 The upstream OpenAPI spec may use ECMAScript-style Unicode property escapes
 such as ``\\p{L}`` (Unicode letter) and ``\\p{N}`` (Unicode digit).  Python's
 built-in ``re`` module does not support these.  This hook rewrites them to
-equivalent character-class ranges that work with ``re``.
+equivalents that work with ``re`` (see ``hooks/post_gen/_unicode_regex.py``).
 
 Runs early in the pre-gen pipeline so all downstream hooks and the generator
 see Python-compatible patterns.
@@ -11,30 +11,25 @@ see Python-compatible patterns.
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-# Mapping from Unicode property escape to Python re-compatible equivalent.
-# These replacements are used inside character classes (i.e. inside [...]).
-_UNICODE_PROPERTY_MAP: dict[str, str] = {
-    r"\p{L}": r"\w",  # Close enough: \w = [a-zA-Z0-9_] with re.UNICODE includes letters
-    r"\p{N}": r"0-9",  # Unicode digits — ASCII subset is sufficient for IDs
-}
-
-# For standalone (outside character class) occurrences
-_STANDALONE_MAP: dict[str, str] = {
-    r"\p{L}": r"\w",
-    r"\p{N}": r"\d",
-}
+# The translation lives in hooks/post_gen/_unicode_regex.py, shared with the
+# post-gen emitters so the two cannot drift. Load it by path: the post_gen
+# directory is not on sys.path while pre-gen hooks run.
+_SHARED = Path(__file__).resolve().parent.parent / "post_gen" / "_unicode_regex.py"
+_spec = importlib.util.spec_from_file_location("_unicode_regex", _SHARED)
+assert _spec is not None and _spec.loader is not None
+_unicode_regex = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_unicode_regex)
 
 
 def _convert_pattern(pattern: str) -> str:
     """Replace Unicode property escapes in a regex pattern string."""
-    result = pattern
-    for esc, replacement in _UNICODE_PROPERTY_MAP.items():
-        result = result.replace(esc, replacement)
+    result: str = _unicode_regex.convert_unicode_regex(pattern)
     return result
 
 
