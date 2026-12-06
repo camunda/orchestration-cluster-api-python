@@ -56,8 +56,12 @@ def _extract_constraints(
     ]:
         if key in schema:
             constraints[key] = schema[key]
+    if isinstance(schema.get("pattern"), str):
+        # Pre-gen 0075 rewrites patterns in place and keeps the spec's own
+        # pattern as x-original-pattern; report that one in errors.
+        constraints["specPattern"] = schema.get("x-original-pattern", schema["pattern"])
     if "pattern" in constraints and isinstance(constraints["pattern"], str):
-        constraints["specPattern"] = constraints["pattern"]
+        constraints.setdefault("specPattern", constraints["pattern"])
         constraints["pattern"] = _convert_unicode_regex(constraints["pattern"])
     return constraints
 

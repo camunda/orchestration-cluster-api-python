@@ -34,12 +34,21 @@ import unicodedata
 # output. Bump together with .python-version (see CONTRIBUTING.md).
 PINNED_UNICODE_VERSION = "16.0.0"
 
-if unicodedata.unidata_version != PINNED_UNICODE_VERSION:
-    raise RuntimeError(
-        f"Unicode database {unicodedata.unidata_version} != pinned "
-        f"{PINNED_UNICODE_VERSION}: run the generator with the Python in "
-        ".python-version (uv run), or bump PINNED_UNICODE_VERSION deliberately."
-    )
+# Checked when a translation is first needed (generation time), not on import:
+# the acceptance suite imports the hooks on every supported Python (3.10+).
+
+
+def unicode_version_matches_pin() -> bool:
+    return unicodedata.unidata_version == PINNED_UNICODE_VERSION
+
+
+def _check_unicode_version() -> None:
+    if not unicode_version_matches_pin():
+        raise RuntimeError(
+            f"Unicode database {unicodedata.unidata_version} != pinned "
+            f"{PINNED_UNICODE_VERSION}: run the generator with the Python in "
+            ".python-version (uv run), or bump PINNED_UNICODE_VERSION deliberately."
+        )
 
 
 def _esc(cp: int) -> str:
@@ -63,10 +72,16 @@ def _category_class(prefix: str) -> str:
     return "[" + "".join(parts) + "]"
 
 
-UNICODE_PROPERTY_MAP: dict[str, str] = {
-    r"\p{L}": _category_class("L"),
-    r"\p{N}": _category_class("N"),
-}
+_PROPERTY_MAP: dict[str, str] = {}
+
+
+def _property_map() -> dict[str, str]:
+    """Escape -> class map, built (and the Unicode pin checked) on first use."""
+    if not _PROPERTY_MAP:
+        _check_unicode_version()
+        _PROPERTY_MAP[r"\p{L}"] = _category_class("L")
+        _PROPERTY_MAP[r"\p{N}"] = _category_class("N")
+    return _PROPERTY_MAP
 
 # A non-negated character class body, honouring backslash escapes.
 _CHAR_CLASS_RE = re.compile(r"\[(?!\^)((?:\\.|[^\]\\])*)\]")
@@ -77,7 +92,7 @@ def _convert_class(match: re.Match[str]) -> str:
     if "\\p{" not in body:
         return match.group(0)
     alternatives: list[str] = []
-    for esc, replacement in UNICODE_PROPERTY_MAP.items():
+    for esc, replacement in _property_map().items():
         if esc in body:
             alternatives.append(replacement)
             body = body.replace(esc, "")
@@ -88,7 +103,9 @@ def _convert_class(match: re.Match[str]) -> str:
 
 def convert_unicode_regex(pattern: str) -> str:
     """Convert Unicode property escapes in ``pattern`` to Python ``re`` syntax."""
+    if "\\p{" not in pattern:
+        return pattern
     result = _CHAR_CLASS_RE.sub(_convert_class, pattern)
-    for esc, replacement in UNICODE_PROPERTY_MAP.items():
+    for esc, replacement in _property_map().items():
         result = result.replace(esc, replacement)
     return result

@@ -41,6 +41,9 @@ def _walk_and_convert(node: Any, converted: list[str]) -> None:
             updated = _convert_pattern(original)
             if updated != original:
                 node["pattern"] = updated
+                # Keep the spec's pattern for readable validation errors
+                # (post-gen 0700 reads it when no bundler metadata exists).
+                node.setdefault("x-original-pattern", original)
                 converted.append(f"  {original!r} -> {updated!r}")
         for value in node.values():  # type: ignore[reportUnknownVariableType]
             _walk_and_convert(value, converted)

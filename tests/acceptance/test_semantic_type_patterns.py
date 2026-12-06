@@ -28,6 +28,15 @@ assert _spec and _spec.loader
 _hook = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_hook)
 
+_unicode_regex = sys.modules.get("_unicode_regex") or __import__("_unicode_regex")
+
+# The translated classes depend on the generator interpreter's Unicode
+# database; the generated SDK tests below run on every supported Python.
+needs_pinned_unicode = pytest.mark.skipif(
+    not _unicode_regex.unicode_version_matches_pin(),
+    reason="translation tests need the generator's pinned Unicode database",
+)
+
 _BUNDLE = _ROOT / "external-spec" / "bundled" / "rest-api.bundle.json"
 
 # Boundary characters: (char, is \p{L}, is \p{N})
@@ -85,6 +94,7 @@ def test_spec_has_unicode_property_patterns() -> None:
     assert _spec_patterns(), "expected \\p{..} patterns in the bundled spec"
 
 
+@needs_pinned_unicode
 @pytest.mark.parametrize("pattern", _spec_patterns())
 def test_converted_classes_match_ecmascript_semantics(pattern: str) -> None:
     converted = _hook._convert_unicode_regex(pattern)
@@ -102,6 +112,7 @@ def test_converted_classes_match_ecmascript_semantics(pattern: str) -> None:
             )
 
 
+@needs_pinned_unicode
 def test_converted_patterns_have_no_range_overlapping_word_class() -> None:
     """CodeQL py/overly-large-range: no class may combine \\w with a range."""
     for pattern in _spec_patterns():
@@ -134,6 +145,7 @@ def test_generated_semantic_types_reject_leading_digit() -> None:
     assert ProcessDefinitionId("process_1-v.2") == "process_1-v.2"
 
 
+@needs_pinned_unicode
 def test_process_id_rejects_leading_digit() -> None:
     pat = _hook._convert_unicode_regex("^[\\p{L}_][\\p{L}\\p{N}_\\-\\.]*$")
     assert re.fullmatch(pat, "1process") is None
@@ -151,6 +163,7 @@ def test_process_id_rejects_leading_non_letter_numerics(ch: str) -> None:
     assert ProcessDefinitionId(f"p{ch}") == f"p{ch}"
 
 
+@needs_pinned_unicode
 def test_property_classes_match_unicode_categories_exactly() -> None:
     """Every code point: translated \\p{L}/\\p{N} agree with unicodedata."""
     import sys
@@ -187,8 +200,39 @@ def test_process_id_error_message_is_readable() -> None:
     assert len(str(e.value)) < 300
 
 
+def test_translation_refuses_unpinned_unicode_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_unicode_regex, "PINNED_UNICODE_VERSION", "0.0.0")
+    monkeypatch.setattr(_unicode_regex, "_PROPERTY_MAP", {})
+    with pytest.raises(RuntimeError, match="pinned"):
+        _unicode_regex.convert_unicode_regex("[\\p{L}]")
+
+
+def test_spec_fallback_reports_original_pattern() -> None:
+    schemas = {
+        "Id": {
+            "type": "string",
+            "pattern": "^[a]$",
+            "x-original-pattern": "^[\\p{L}]$",
+        }
+    }
+    direct = _hook._extract_constraints(schemas["Id"], schemas)
+    via_ref = _hook._extract_constraints({"$ref": "#/components/schemas/Id"}, schemas)
+    via_all_of = _hook._extract_constraints(
+        {"allOf": [{"$ref": "#/components/schemas/Id"}]}, schemas
+    )
+    for c in (direct, via_ref, via_all_of):
+        assert c["specPattern"] == "^[\\p{L}]$"
+        assert c["pattern"] == "^[a]$"
+
+
 def test_unicode_database_is_pinned() -> None:
     import unicodedata
+
+    generator_python = (_ROOT / ".python-version").read_text().strip()
+    if "%d.%d" % sys.version_info[:2] != generator_python:
+        pytest.skip("pin applies to the generator interpreter (.python-version)")
 
     pinned = re.search(
         r'PINNED_UNICODE_VERSION = "([^"]+)"',
