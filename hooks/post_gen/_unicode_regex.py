@@ -83,14 +83,20 @@ def _property_map() -> dict[str, str]:
         _PROPERTY_MAP[r"\p{N}"] = _category_class("N")
     return _PROPERTY_MAP
 
-# A non-negated character class body, honouring backslash escapes.
-_CHAR_CLASS_RE = re.compile(r"\[(?!\^)((?:\\.|[^\]\\])*)\]")
+# A character class (optionally negated) and its body, honouring backslash escapes.
+_CHAR_CLASS_RE = re.compile(r"\[(\^?)((?:\\.|[^\]\\])*)\]")
 
 
 def _convert_class(match: re.Match[str]) -> str:
-    body = match.group(1)
+    negated, body = match.group(1), match.group(2)
     if "\\p{" not in body:
         return match.group(0)
+    if negated:
+        # An alternation cannot express a complement; splice the range bodies
+        # into the existing negated class so [^\p{L}] keeps its semantics.
+        for esc, replacement in _property_map().items():
+            body = body.replace(esc, replacement[1:-1])
+        return f"[^{body}]"
     alternatives: list[str] = []
     for esc, replacement in _property_map().items():
         if esc in body:

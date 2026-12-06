@@ -240,3 +240,22 @@ def test_unicode_database_is_pinned() -> None:
     )
     assert pinned
     assert unicodedata.unidata_version == pinned.group(1)
+
+
+@needs_pinned_unicode
+@pytest.mark.parametrize(
+    "pattern, matches, rejects",
+    [
+        (r"^[^\p{L}]$", ["1", "!", "_"], ["a", "é", "Ж"]),
+        (r"^[^\p{N}]$", ["a", "!"], ["1", "²", "Ⅳ"]),
+        (r"^[^\p{L}\p{N}_]$", ["!", "-"], ["a", "1", "_", "²"]),
+    ],
+)
+def test_negated_unicode_classes_keep_complement(
+    pattern: str, matches: list[str], rejects: list[str]
+) -> None:
+    rx = re.compile(_unicode_regex.convert_unicode_regex(pattern))
+    for s in matches:
+        assert rx.fullmatch(s), (pattern, s)
+    for s in rejects:
+        assert not rx.fullmatch(s), (pattern, s)
