@@ -101,7 +101,7 @@ def test_converted_patterns_have_no_range_overlapping_word_class() -> None:
     """CodeQL py/overly-large-range: no class may combine \\w with a range."""
     for pattern in _spec_patterns():
         converted = _hook._convert_unicode_regex(pattern)
-        for body in re.findall(r"\[((?:\\.|[^\]])*)\]", converted):
+        for body in re.findall(r"\[((?:\\.|[^\]\\])*)\]", converted):
             if "\\w" in body:
                 assert not re.search(r"(?<!\\)\w-\w", body), (pattern, converted)
 
