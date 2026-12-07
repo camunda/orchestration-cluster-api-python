@@ -457,6 +457,23 @@ async def readme_job_corrections_denied() -> None:
     # endregion ReadmeJobCorrectionsDenied
 
 
+async def readme_job_completion_business_id() -> None:
+    # region ReadmeJobCompletionRequest
+    from camunda_orchestration_sdk import BusinessId, ConnectedJobContext
+    from camunda_orchestration_sdk.models import (
+        JobCompletionRequest,
+        JobCompletionRequestVariables,
+    )
+
+    async def create_order(job: ConnectedJobContext) -> JobCompletionRequest:
+        order_id = "order-42"
+        return JobCompletionRequest(
+            variables=JobCompletionRequestVariables.from_dict({"orderId": order_id}),
+            business_id=BusinessId(order_id),
+        )
+    # endregion ReadmeJobCompletionRequest
+
+
 # ---------- Job Logger ----------
 
 
