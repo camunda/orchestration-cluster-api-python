@@ -148,7 +148,7 @@ def test_sample_values_cover_every_spec_property(surface: str) -> None:
 @pytest.mark.parametrize("surface", sorted(SURFACES))
 @pytest.mark.asyncio
 async def test_job_surface_forwards_every_spec_property(surface: str, strategy: str) -> None:
-    schema, method, values, body = SURFACES[surface]
+    _schema, method, values, body = SURFACES[surface]
 
     if strategy == "async":
 
@@ -174,24 +174,21 @@ async def test_job_surface_forwards_every_spec_property(surface: str, strategy: 
 
     getattr(client, method).assert_called_once()
     sent = getattr(client, method).call_args.kwargs["data"].to_dict()
-    assert sent.get("jobLeaseToken") == LEASE
-    for prop in _spec_properties(schema):
-        assert prop in sent, f"{surface} ({strategy}) dropped {schema}.{prop}"
-        expected = values[prop]
-        if isinstance(expected, dict) and prop != "result":
-            assert sent[prop] == expected, f"{surface} ({strategy}) {prop}"
-        elif prop == "result":
-            assert sent[prop]["type"] == "userTask"
-            assert sent[prop]["corrections"]["assignee"] == "someone"
-        else:
-            assert sent[prop] == expected, f"{surface} ({strategy}) {prop}"
+    assert sent == _expected_body(values), f"{surface} ({strategy})"
 
 
+def _expected_body(values: dict[str, Any]) -> dict[str, Any]:
+    return {**values, "jobLeaseToken": LEASE}
+
+
+@pytest.mark.parametrize("strategy", ["async", "thread"])
 @pytest.mark.parametrize("surface", sorted(SURFACES))
 @pytest.mark.asyncio
-async def test_job_client_helper_forwards_every_spec_property(surface: str) -> None:
-    """The handler's own ``job.client.<command>`` helper keeps every field and adds only
-    the lease token."""
+async def test_job_client_helper_forwards_every_spec_property(
+    surface: str, strategy: str
+) -> None:
+    """The handler's own ``job.client.<command>`` helper (async and sync) keeps every
+    field value unchanged and adds only the lease token."""
     schema, method, values, _ = SURFACES[surface]
     from camunda_orchestration_sdk.models.job_error_request import JobErrorRequest
     from camunda_orchestration_sdk.models.job_fail_request import JobFailRequest
@@ -201,22 +198,34 @@ async def test_job_client_helper_forwards_every_spec_property(surface: str) -> N
         "JobErrorRequest": JobErrorRequest,
         "JobCompletionRequest": JobCompletionRequest,
     }[schema]
-    data = model.from_dict(dict(values))
-
-    async def handler(job: Any) -> None:
-        await getattr(job.client, method)(job_key=job.job_key, data=data)
+    data = model.from_dict(json.loads(json.dumps(values)))
 
     client = _client()
+    sync_client = MagicMock()
+    if strategy == "async":
+
+        async def async_handler(job: Any) -> None:
+            await getattr(job.client, method)(job_key=job.job_key, data=data)
+
+        handler: Any = async_handler
+        target = client
+    else:
+
+        def sync_handler(job: Any) -> None:
+            getattr(job.client, method)(job_key=job.job_key, data=data)
+
+        handler = sync_handler
+        target = sync_client
+
     worker = JobWorker(
         client,
         handler,
         WorkerConfig(job_type="t", job_timeout_milliseconds=1000, with_lease=True),
-        execution_strategy="async",
+        execution_strategy="async" if strategy == "async" else "thread",
     )
+    worker._sync_client = sync_client  # pyright: ignore[reportPrivateUsage]
     await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
 
-    getattr(client, method).assert_called_once()
-    sent = getattr(client, method).call_args.kwargs["data"].to_dict()
-    assert sent.get("jobLeaseToken") == LEASE
-    for prop in _spec_properties(schema):
-        assert prop in sent, f"job.client.{method} dropped {schema}.{prop}"
+    getattr(target, method).assert_called_once()
+    sent = getattr(target, method).call_args.kwargs["data"].to_dict()
+    assert sent == _expected_body(values), f"job.client.{method} ({strategy})"
