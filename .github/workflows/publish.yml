@@ -280,7 +280,7 @@ jobs:
             exit 0
           fi
           echo "$output"
-          if grep -qiE '(non-fast-forward|fetch first|stale info|rejected because|failed to update ref|\[rejected\]|\[remote rejected\])' <<<"$output" &&
+          if grep -qiE '(non-fast-forward|fetch first|stale info|failed to update ref|rejected because the (remote|tip))' <<<"$output" &&
             git fetch -q origin "$GITHUB_REF_NAME" &&
             ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
             echo "::notice::${GITHUB_REF_NAME} moved past ${GITHUB_SHA} while this run was generating; not pushing. The run for $(git rev-parse --short FETCH_HEAD) regenerates from it."
