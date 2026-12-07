@@ -28,7 +28,8 @@ def warn_on_weak_mtls_material(
 ) -> None: ...
 
 _PEM_CERT_RE = re.compile(
-    r"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.DOTALL
+    r"-----BEGIN ((?:X509 |TRUSTED )?CERTIFICATE)-----(.+?)-----END \1-----",
+    re.DOTALL,
 )
 _OID_RSA = bytes.fromhex("2a864886f70d010101")
 _OID_RSA_PSS = bytes.fromhex("2a864886f70d01010a")

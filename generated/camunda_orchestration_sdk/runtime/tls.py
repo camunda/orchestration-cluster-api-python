@@ -209,8 +209,11 @@ def warn_on_weak_mtls_material(
         )
 
 
+# Every certificate PEM label OpenSSL's loaders accept (pem.h: PEM_STRING_X509,
+# PEM_STRING_X509_OLD, PEM_STRING_X509_TRUSTED).
 _PEM_CERT_RE = re.compile(
-    r"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.DOTALL
+    r"-----BEGIN ((?:X509 |TRUSTED )?CERTIFICATE)-----(.+?)-----END \1-----",
+    re.DOTALL,
 )
 
 # DER-encoded OIDs
@@ -224,7 +227,7 @@ def _pem_certificates(pem: str) -> list[bytes]:
     out: list[bytes] = []
     for m in _PEM_CERT_RE.finditer(pem):
         try:
-            out.append(base64.b64decode("".join(m.group(1).split())))
+            out.append(base64.b64decode("".join(m.group(2).split())))
         except ValueError:
             continue
     return out
