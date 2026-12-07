@@ -1126,7 +1126,7 @@ def generate_flat_client(
         "\nfrom .runtime.cluster_admin_url import inject_cluster_admin_url_hook"
     )
     imports_content += "\nfrom .runtime.user_agent import asyncify_user_agent_hooks, ensure_user_agent_hook, inject_user_agent_hook"
-    imports_content += "\nfrom .runtime.tls import build_ssl_context"
+    imports_content += "\nfrom .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled"
     imports_content += "\nfrom .runtime.http_limits import apply_http_max_connections"
     imports_content += "\nfrom .runtime.logging import CamundaLogger, NullLogger, SdkLogger, create_logger"
     imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error"
@@ -1244,9 +1244,12 @@ class CamundaClient:
 
         # mTLS: build an ssl.SSLContext from CAMUNDA_MTLS_* config and
         # inject it as verify_ssl (unless the caller supplied one explicitly).
-        _ssl_ctx = build_ssl_context(self.configuration)
+        _ssl_ctx = build_ssl_context(self.configuration, logger=self._sdk_logger)
         if _ssl_ctx is not None and "verify_ssl" not in kwargs:
             kwargs["verify_ssl"] = _ssl_ctx
+        # TLS diagnostics: log only, never change behaviour.
+        warn_if_verify_disabled(kwargs.get("verify_ssl", True), self._sdk_logger)
+        log_openssl_pq_note(self._sdk_logger)
 
         if auth_provider is None:
             if self.configuration.CAMUNDA_AUTH_STRATEGY == "NONE":
@@ -1488,9 +1491,12 @@ class CamundaAsyncClient:
 
         # mTLS: build an ssl.SSLContext from CAMUNDA_MTLS_* config and
         # inject it as verify_ssl (unless the caller supplied one explicitly).
-        _ssl_ctx = build_ssl_context(self.configuration)
+        _ssl_ctx = build_ssl_context(self.configuration, logger=self._sdk_logger)
         if _ssl_ctx is not None and "verify_ssl" not in kwargs:
             kwargs["verify_ssl"] = _ssl_ctx
+        # TLS diagnostics: log only, never change behaviour.
+        warn_if_verify_disabled(kwargs.get("verify_ssl", True), self._sdk_logger)
+        log_openssl_pq_note(self._sdk_logger)
 
         if auth_provider is None:
             if self.configuration.CAMUNDA_AUTH_STRATEGY == "NONE":
