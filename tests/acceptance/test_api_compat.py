@@ -1282,6 +1282,32 @@ def test_regen_step_fails_when_the_push_fails_for_another_reason(
     assert _outputs(output) == {}
 
 
+def test_regen_step_fails_when_a_hook_declines_while_the_branch_moves(
+    tmp_path: Path,
+) -> None:
+    # A ruleset or hook rejection is a real failure even if the branch moved at the
+    # same moment: it must not be mistaken for losing a push race, which would let a
+    # queued successor hide it.
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:refs/heads/other"], cwd=theirs, check=True)
+    hook = tmp_path / "remote.git" / "hooks" / "pre-receive"
+    hook.write_text(
+        "#!/bin/sh\n"
+        # The pushed objects are quarantined during pre-receive; the target commit
+        # is already in the repository, so update the ref outside the quarantine.
+        "env -u GIT_QUARANTINE_PATH git update-ref refs/heads/main refs/heads/other\n"
+        "echo 'declined by a ruleset' >&2\nexit 1\n"
+    )
+    hook.chmod(0o755)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) != 0
+    assert _outputs(output) == {}
+    assert _remote_main(ours) == _head(theirs)
+
+
 @pytest.mark.parametrize(
     ("branch_moved", "push_rejected", "gh_stub", "expected_rc", "superseded"),
     [
