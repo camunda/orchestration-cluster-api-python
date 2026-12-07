@@ -201,6 +201,20 @@ def test_describe_weak_key(certdir: Path, kind: str, expected: str | None) -> No
     assert describe_weak_key(ders[0]) == expected
 
 
+@pytest.mark.parametrize("label", ["CERTIFICATE", "X509 CERTIFICATE", "TRUSTED CERTIFICATE"])
+def test_pem_certificates_accepts_every_openssl_cert_label(
+    certdir: Path, label: str
+) -> None:
+    _, crt = _make_ca(certdir, "rsa2048")
+    pem = crt.read_text().replace("CERTIFICATE-----", f"{label}-----")
+    ders = _pem_certificates(pem)
+    assert len(ders) == 1
+    assert describe_weak_key(ders[0]) == "RSA-2048"
+    log = CaptureLogger()
+    warn_on_weak_mtls_material(log, ca_pem=pem)
+    assert len(log.warnings()) == 1
+
+
 def test_describe_weak_key_tolerates_garbage() -> None:
     assert describe_weak_key(b"\x30\x03\x02\x01") is None
     assert describe_weak_key(b"") is None
