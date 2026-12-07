@@ -863,6 +863,8 @@ async def create_order(job: ConnectedJobContext) -> JobCompletionRequest:
     )
 ```
 
+The server rejects the whole completion (the job stays open) when the business id cannot be assigned: the job belongs to a child process instance started by a call activity, the business id is empty, business id uniqueness enforcement is enabled, or the process instance already has a different business id. Assignment is single and irreversible; re-sending the same business id is a no-op. Only artifacts created after the assignment carry the business id.
+
 ### Job Corrections (User Task Listeners)
 
 When a job worker handles a [user task listener](https://docs.camunda.io/docs/components/concepts/user-task-listeners/), it can correct task properties (assignee, due date, candidate groups, etc.) as part of the completion. Return a `JobCompletionRequest` with a `result` containing `JobResultCorrections`:
