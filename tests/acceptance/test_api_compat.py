@@ -1195,65 +1195,167 @@ def _commit_file(repo: Path, name: str, content: str, subject: str) -> None:
     _commit(repo, "Someone", subject)
 
 
-def _push_with_rebase_retry(repo: Path, sha_file: Path) -> int:
-    env = {
+def _run_generate_step(repo: Path, step_id: str, output: Path, **env: str) -> int:
+    """Run a step of publish.yml's generate job as Actions would."""
+    import yaml
+
+    workflow = _SCRIPTS.parent / ".github" / "workflows" / "publish.yml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["generate"]["steps"]
+    script = next(step for step in steps if step.get("id") == step_id)["run"]
+    full_env = {
         **os.environ,
+        "APP_SLUG": "camunda-sdk-automation",
+        "GITHUB_OUTPUT": str(output),
         "GITHUB_REF_NAME": "main",
-        "PUSHED_SHA_FILE": str(sha_file),
-        # The rebase rewrites commits, so it needs a committer identity.
-        "GIT_COMMITTER_NAME": "c",
-        "GIT_COMMITTER_EMAIL": "c@example.com",
+        "GITHUB_SHA": _head(repo),
+        **env,
     }
     return subprocess.run(
-        ["bash", str(_SCRIPTS / "push-with-rebase-retry.sh")],
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=repo,
-        env=env,
+        env=full_env,
         check=False,
     ).returncode
 
 
-def test_push_with_rebase_retry_records_the_pushed_commit(tmp_path: Path) -> None:
-    ours, theirs = _clone_pair(tmp_path)
-    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
-    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
-    _commit_file(ours, "generated.txt", "regen", "chore(generation): update [skip ci]")
-
-    sha_file = tmp_path / "regen-sha"
-    assert _push_with_rebase_retry(ours, sha_file) == 0
-    head = subprocess.run(
+def _head(repo: Path) -> str:
+    return subprocess.run(
         ["git", "rev-parse", "HEAD"],
-        cwd=ours,
+        cwd=repo,
         capture_output=True,
         text=True,
         check=True,
     ).stdout.strip()
-    assert sha_file.read_text().strip() == head
 
 
-def test_push_with_rebase_retry_records_nothing_when_the_rebase_drops_the_commit(
+def _remote_main(repo: Path) -> str:
+    return subprocess.run(
+        ["git", "ls-remote", "origin", "refs/heads/main"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()[0]
+
+
+def _outputs(output: Path) -> dict[str, str]:
+    if not output.exists():
+        return {}
+    return dict(line.split("=", 1) for line in output.read_text().splitlines())
+
+
+def test_regen_step_pushes_and_records_its_commit(tmp_path: Path) -> None:
+    ours, _ = _clone_pair(tmp_path)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) == 0
+    assert _outputs(output) == {"sha": _head(ours)}
+    assert _remote_main(ours) == _head(ours)
+
+
+def test_regen_step_stands_down_when_the_branch_moved(tmp_path: Path) -> None:
+    # The commit is never rebased onto the concurrent one, which this run's security
+    # gate did not check; the run queued for that commit regenerates instead.
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) == 0
+    assert _outputs(output) == {"rejected": "true"}
+    assert _remote_main(ours) == _head(theirs)
+
+
+def test_regen_step_fails_when_the_push_fails_for_another_reason(
     tmp_path: Path,
 ) -> None:
-    # A concurrent commit already made the same change, so the rebase drops ours and
-    # HEAD becomes that commit, which must not be recorded as this run's own.
-    ours, theirs = _clone_pair(tmp_path)
-    _commit_file(theirs, "generated.txt", "regen", "feat: unchecked change")
-    subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
-    _commit_file(ours, "generated.txt", "regen", "chore(generation): update [skip ci]")
+    ours, _ = _clone_pair(tmp_path)
+    hook = tmp_path / "remote.git" / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'declined by a ruleset' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
 
-    sha_file = tmp_path / "regen-sha"
-    assert _push_with_rebase_retry(ours, sha_file) == 0
-    assert not sha_file.exists()
-    heads = [
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) != 0
+    assert _outputs(output) == {}
+
+
+def test_regen_step_fails_when_a_hook_declines_while_the_branch_moves(
+    tmp_path: Path,
+) -> None:
+    # A ruleset or hook rejection is a real failure even if the branch moved at the
+    # same moment: it must not be mistaken for losing a push race, which would let a
+    # queued successor hide it.
+    ours, theirs = _clone_pair(tmp_path)
+    _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+    subprocess.run(["git", "push", "-q", "origin", "HEAD:refs/heads/other"], cwd=theirs, check=True)
+    hook = tmp_path / "remote.git" / "hooks" / "pre-receive"
+    hook.write_text(
+        "#!/bin/sh\n"
+        # The pushed objects are quarantined during pre-receive; the target commit
+        # is already in the repository, so update the ref outside the quarantine.
+        "env -u GIT_QUARANTINE_PATH git update-ref refs/heads/main refs/heads/other\n"
+        "echo 'declined by a ruleset' >&2\nexit 1\n"
+    )
+    hook.chmod(0o755)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) != 0
+    assert _outputs(output) == {}
+    assert _remote_main(ours) == _head(theirs)
+
+
+@pytest.mark.parametrize(
+    ("branch_moved", "push_rejected", "gh_stub", "expected_rc", "superseded"),
+    [
+        (False, "", "echo 1", 0, False),  # still at this run's commit: no lookup
+        (True, "", "echo 1", 0, True),  # a run is queued for the new tip
+        (True, "", "echo 0", 0, False),  # nobody will release the new tip: release blocks
+        (True, "", "exit 1", 0, False),  # lookup failed: release blocks
+        # The regeneration push was rejected: stand down only for a queued successor.
+        (True, "true", "echo 1", 0, True),
+        (True, "true", "echo 0", 1, False),
+        (True, "true", "exit 1", 1, False),
+    ],
+)
+def test_newer_run_step_stands_down_only_for_a_queued_run(
+    tmp_path: Path,
+    branch_moved: bool,
+    push_rejected: str,
+    gh_stub: str,
+    expected_rc: int,
+    superseded: bool,
+) -> None:
+    ours, theirs = _clone_pair(tmp_path)
+    gated = _head(ours)
+    if branch_moved:
+        _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
         subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=repo,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-        for repo in (ours, theirs)
-    ]
-    assert heads[0] == heads[1], "HEAD is the concurrent commit, not ours"
+            ["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True
+        )
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text(f"#!/usr/bin/env bash\n{gh_stub}\n")
+    (bin_dir / "gh").chmod(0o755)
+
+    output = tmp_path / "github-output"
+    rc = _run_generate_step(
+        ours,
+        "newer_run",
+        output,
+        PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        GATED_SHA=gated,
+        REGEN_SHA="",
+        PUSH_REJECTED=push_rejected,
+        GITHUB_REPOSITORY="camunda/example",
+        GITHUB_RUN_ID="1",
+        GITHUB_WORKFLOW_REF="camunda/example/.github/workflows/publish.yml@refs/heads/main",
+    )
+    assert rc == expected_rc
+    assert _outputs(output) == ({"superseded": "true"} if superseded else {})
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------
