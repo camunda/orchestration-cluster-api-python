@@ -70,6 +70,14 @@ Upstream dependencies — when they misbehave, fix them at the source rather tha
 | `docker/`            | Local Camunda compose stack for integration tests.                                                                                                    |
 | `scripts/`           | Build, bundle, and sync helpers.                                                                                                                      |
 
+## Dependabot alerts in release tooling (accepted risk)
+
+Standing operator decision (2026-12-07, https://github.com/jwulf/friction/issues/18): Dependabot alerts in npm's own bundled dependencies (`tar`, `glob`, `minimatch` and similar) that are reachable only through semantic-release / release tooling in CI (`package-lock.json`, development scope, never shipped in the SDK artifact) are accepted residual risk.
+
+- Alerts whose only path is a development-scope dependency of release tooling (semantic-release → npm's bundled deps) are accepted risk. Do **not** escalate them. Mention them in one line in the PR body if relevant, and move on.
+- Still fix (or escalate) any alert in a **runtime / shipped** dependency, or in development tooling that processes untrusted input.
+- If an update that removes the alert is available as a normal non-major bump, take it; do not force overrides into npm's bundled tree.
+
 ## Working on an issue
 
 Every change must be traceable to a tracked, claimed, in-progress work item **before implementation starts**. This keeps work legible so reviewers and other agents can direct effort and detect drift.
