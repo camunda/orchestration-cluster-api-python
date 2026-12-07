@@ -105,8 +105,14 @@ def _keygen(path: Path, kind: str) -> None:
     elif kind.startswith("rsa"):
         _run("genrsa", "-out", str(path), kind[3:])
     else:
-        curve = {"p256": "prime256v1", "p384": "secp384r1"}[kind]
-        _run("ecparam", "-name", curve, "-genkey", "-noout", "-out", str(path))
+        # "-explicit" suffix: encode the curve as explicit ECParameters instead
+        # of a named-curve OID (both encodings are valid in X.509).
+        base, explicit = kind.removesuffix("-explicit"), kind.endswith("-explicit")
+        curve = {"p256": "prime256v1", "p384": "secp384r1"}[base]
+        args = ["ecparam", "-name", curve, "-genkey", "-noout", "-out", str(path)]
+        if explicit:
+            args[3:3] = ["-param_enc", "explicit"]
+        _run(*args)
 
 
 def _make_ca(d: Path, kind: str) -> tuple[Path, Path]:
@@ -188,6 +194,8 @@ def certdir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     [
         ("p256", "EC P-256"),
         ("p384", None),
+        ("p256-explicit", "EC P-256"),
+        ("p384-explicit", None),
         ("rsa2048", "RSA-2048"),
         ("rsa3072", None),
         ("rsapss2048", "RSA-2048"),
