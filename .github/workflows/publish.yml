@@ -184,11 +184,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read   # list the Publish runs queued for a newer commit (newer_run step)
       contents: write
       id-token: write
     outputs:
       has_changes: ${{ steps.check_changes.outputs.has_changes }}
       regen-sha: ${{ steps.regen.outputs.sha }}
+      # true when a Publish run for a newer commit on the branch will regenerate and
+      # release instead of this one; release is then skipped.
+      superseded: ${{ steps.regen.outputs.superseded || steps.newer_run.outputs.superseded }}
     steps:
       # This job pushes directly to a ruleset-protected branch. GITHUB_TOKEN can never
       # bypass a ruleset (the GitHub Actions app is not an eligible bypass actor), so the
@@ -263,15 +267,63 @@ jobs:
           git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
           git add .
           git commit -m "chore(generation): update generated SDK [skip ci]"
-          git pull --rebase
-          # The rebase drops this commit when a concurrent commit already made the same
-          # change; HEAD is then that other commit, which must not be recorded as ours.
-          if [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{upstream}')" ]; then
-            echo "Nothing left to push: the rebase dropped this commit, as the branch already has its changes."
-          else
-            git push
+          # Fast-forward only: never rebase this commit onto commits the security gate
+          # did not check. If the branch moved since this run's commit, the Publish run
+          # queued for the newer commit regenerates and releases from it, so this run
+          # stands down. Rebasing instead left both runs blocked by the release job's
+          # check-gated-commits.sh: this one by the newer commit, the newer one by this
+          # run's regeneration commit, which it cannot claim as its own.
+          if output=$(git push origin "HEAD:${GITHUB_REF_NAME}" 2>&1); then
+            echo "$output"
             # release allows exactly this commit on top of the one the security gate checked.
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$output"
+          if grep -qiE '(non-fast-forward|fetch first|\[rejected\])' <<<"$output" &&
+            git fetch -q origin "$GITHUB_REF_NAME" &&
+            ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::notice::${GITHUB_REF_NAME} moved past ${GITHUB_SHA} while this run was generating; not pushing or releasing. The Publish run queued for $(git rev-parse --short FETCH_HEAD) regenerates and releases from it."
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::git push to ${GITHUB_REF_NAME} failed, and not because the branch moved."
+          exit 1
+
+      # Even with nothing pushed by this run, the branch can have moved past its commits
+      # by now. The release job would then refuse to publish the commits the security
+      # gate did not check (check-gated-commits.sh) and fail. When a Publish run is queued
+      # for the new tip, that run gates and releases them, so this one stands down
+      # instead. Without such a run (or if this check fails), release runs and blocks.
+      - name: Check whether a newer run supersedes this one
+        id: newer_run
+        if: steps.regen.outputs.superseded != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATED_SHA: ${{ github.sha }}
+          REGEN_SHA: ${{ steps.regen.outputs.sha }}
+        run: |
+          set -uo pipefail
+          if ! git fetch -q origin "$GITHUB_REF_NAME"; then
+            echo "::warning::could not fetch ${GITHUB_REF_NAME}; leaving it to the release job to check the branch."
+            exit 0
+          fi
+          tip=$(git rev-parse FETCH_HEAD)
+          if [ "$tip" = "$GATED_SHA" ] || [ "$tip" = "$REGEN_SHA" ]; then
+            echo "${GITHUB_REF_NAME} is still at this run's commit."
+            exit 0
+          fi
+          workflow="${GITHUB_WORKFLOW_REF%@*}"
+          if ! queued=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow##*/}/runs?head_sha=${tip}&branch=${GITHUB_REF_NAME}" \
+            --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID} and .status != \"completed\")] | length"); then
+            echo "::warning::could not list the Publish runs for ${tip}; leaving it to the release job to check the branch."
+            exit 0
+          fi
+          if [[ "$queued" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::notice::${GITHUB_REF_NAME} moved past this run's commits to ${tip}; not releasing. The Publish run queued for ${tip} gates and releases it."
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::${GITHUB_REF_NAME} moved past this run's commits to ${tip}, and no Publish run is queued for it."
           fi
 
   release:
@@ -283,6 +335,8 @@ jobs:
       ALLOWED_SHAS: ${{ needs.generate.outputs.regen-sha }}
       SECURITY_GATE_MODE: report   # keep in step with the security-gate job's `mode`
     needs: [security-gate, generate]
+    # Skipped, not failed, when a run for a newer commit takes over (see generate).
+    if: needs.generate.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
