@@ -7,19 +7,7 @@ import yaml
 
 from _identifier_guard import safe_py_identifier, safe_py_identifiers, safe_numeric_value
 
-# Unicode property escapes (ECMAScript) -> Python re equivalents
-_UNICODE_PROPERTY_MAP: Dict[str, str] = {
-    r"\p{L}": r"\w",
-    r"\p{N}": r"0-9",
-}
-
-
-def _convert_unicode_regex(pattern: str) -> str:
-    """Convert Unicode property escapes to Python-compatible regex."""
-    result = pattern
-    for esc, replacement in _UNICODE_PROPERTY_MAP.items():
-        result = result.replace(esc, replacement)
-    return result
+from _unicode_regex import convert_unicode_regex as _convert_unicode_regex
 
 
 def _snake(name: str) -> str:
@@ -68,7 +56,12 @@ def _extract_constraints(
     ]:
         if key in schema:
             constraints[key] = schema[key]
+    if isinstance(schema.get("pattern"), str):
+        # Pre-gen 0075 rewrites patterns in place and keeps the spec's own
+        # pattern as x-original-pattern; report that one in errors.
+        constraints["specPattern"] = schema.get("x-original-pattern", schema["pattern"])
     if "pattern" in constraints and isinstance(constraints["pattern"], str):
+        constraints.setdefault("specPattern", constraints["pattern"])
         constraints["pattern"] = _convert_unicode_regex(constraints["pattern"])
     return constraints
 
@@ -116,7 +109,9 @@ def _emit_semantic_types_py(
         pattern = constraints.get("pattern")
         if pattern and isinstance(pattern, str):
             class_def.append(f'\t\tif re.fullmatch({pattern!r}, value) is None:\n')
-            class_def.append(f'\t\t\tpat = {pattern!r}\n')
+            # Report the spec's pattern: the expanded \\p{..} classes run to KBs.
+            spec_pattern = constraints.get("specPattern", pattern)
+            class_def.append(f'\t\t\tpat = {spec_pattern!r}\n')
             class_def.append(
                 f'\t\t\traise ValueError(f"{alias_name} does not match pattern {{pat!r}}, got {{value!r}}")\n'
             )
@@ -266,6 +261,7 @@ def _aliases_from_metadata(metadata_path: Path) -> Dict[str, Dict[str, Any]]:
         name = entry["name"]
         constraints = entry.get("constraints", {})
         if "pattern" in constraints and isinstance(constraints["pattern"], str):
+            constraints["specPattern"] = constraints["pattern"]
             constraints["pattern"] = _convert_unicode_regex(constraints["pattern"])
         # Infer base type from constraints or default to string
         base_type = "string"

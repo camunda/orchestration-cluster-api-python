@@ -316,6 +316,9 @@ def _valid_payload(schema_name: str) -> dict[str, Any]:
             payload[field] = next(v for v in prop["enum"] if v is not None)
         elif prop.get("format") == "date-time":
             payload[field] = "2026-01-01T00:00:00Z"
+        elif "pattern" in prop and re.fullmatch(prop["pattern"], "1") is None:
+            # Id patterns such as ProcessDefinitionId must start with a letter.
+            payload[field] = "a1"
         else:
             payload[field] = "1"
     return payload

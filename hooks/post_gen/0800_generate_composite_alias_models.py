@@ -7,19 +7,7 @@ import yaml
 
 from _identifier_guard import safe_py_identifier
 
-# Unicode property escapes (ECMAScript) -> Python re equivalents
-_UNICODE_PROPERTY_MAP: Dict[str, str] = {
-    r"\p{L}": r"\w",
-    r"\p{N}": r"0-9",
-}
-
-
-def _convert_unicode_regex(pattern: str) -> str:
-    """Convert Unicode property escapes to Python-compatible regex."""
-    result = pattern
-    for esc, replacement in _UNICODE_PROPERTY_MAP.items():
-        result = result.replace(esc, replacement)
-    return result
+from _unicode_regex import convert_unicode_regex as _convert_unicode_regex
 
 
 def _snake(name: str) -> str:
