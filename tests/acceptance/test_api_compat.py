@@ -1264,7 +1264,7 @@ def test_regen_step_stands_down_when_the_branch_moved(tmp_path: Path) -> None:
 
     output = tmp_path / "github-output"
     assert _run_generate_step(ours, "regen", output) == 0
-    assert _outputs(output) == {"superseded": "true"}
+    assert _outputs(output) == {"rejected": "true"}
     assert _remote_main(ours) == _head(theirs)
 
 
@@ -1283,16 +1283,25 @@ def test_regen_step_fails_when_the_push_fails_for_another_reason(
 
 
 @pytest.mark.parametrize(
-    ("branch_moved", "gh_stub", "superseded"),
+    ("branch_moved", "push_rejected", "gh_stub", "expected_rc", "superseded"),
     [
-        (False, "echo 1", False),  # still at this run's commit: no lookup
-        (True, "echo 1", True),  # a run is queued for the new tip
-        (True, "echo 0", False),  # nobody will release the new tip: release blocks
-        (True, "exit 1", False),  # lookup failed: release blocks
+        (False, "", "echo 1", 0, False),  # still at this run's commit: no lookup
+        (True, "", "echo 1", 0, True),  # a run is queued for the new tip
+        (True, "", "echo 0", 0, False),  # nobody will release the new tip: release blocks
+        (True, "", "exit 1", 0, False),  # lookup failed: release blocks
+        # The regeneration push was rejected: stand down only for a queued successor.
+        (True, "true", "echo 1", 0, True),
+        (True, "true", "echo 0", 1, False),
+        (True, "true", "exit 1", 1, False),
     ],
 )
 def test_newer_run_step_stands_down_only_for_a_queued_run(
-    tmp_path: Path, branch_moved: bool, gh_stub: str, superseded: bool
+    tmp_path: Path,
+    branch_moved: bool,
+    push_rejected: str,
+    gh_stub: str,
+    expected_rc: int,
+    superseded: bool,
 ) -> None:
     ours, theirs = _clone_pair(tmp_path)
     gated = _head(ours)
@@ -1314,11 +1323,12 @@ def test_newer_run_step_stands_down_only_for_a_queued_run(
         PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
         GATED_SHA=gated,
         REGEN_SHA="",
+        PUSH_REJECTED=push_rejected,
         GITHUB_REPOSITORY="camunda/example",
         GITHUB_RUN_ID="1",
         GITHUB_WORKFLOW_REF="camunda/example/.github/workflows/publish.yml@refs/heads/main",
     )
-    assert rc == 0
+    assert rc == expected_rc
     assert _outputs(output) == ({"superseded": "true"} if superseded else {})
 
 
