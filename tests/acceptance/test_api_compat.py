@@ -1226,22 +1226,25 @@ def _commit_file(repo: Path, name: str, content: str, subject: str) -> None:
     _commit(repo, "Someone", subject)
 
 
-def _run_regen_step(repo: Path, output: Path) -> int:
-    """Run publish.yml's "Commit generated changes" step as Actions would."""
+def _run_generate_step(repo: Path, step_id: str, output: Path, **env: str) -> int:
+    """Run a step of publish.yml's generate job as Actions would."""
     import yaml
 
     workflow = _SCRIPTS.parent / ".github" / "workflows" / "publish.yml"
     steps = yaml.safe_load(workflow.read_text())["jobs"]["generate"]["steps"]
-    script = next(step for step in steps if step.get("id") == "regen")["run"]
-    env = {
+    script = next(step for step in steps if step.get("id") == step_id)["run"]
+    full_env = {
         **os.environ,
         "APP_SLUG": "camunda-sdk-automation",
         "GITHUB_OUTPUT": str(output),
+        "GITHUB_REF_NAME": "main",
+        "GITHUB_SHA": _head(repo),
+        **env,
     }
     return subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
         cwd=repo,
-        env=env,
+        env=full_env,
         check=False,
     ).returncode
 
@@ -1256,26 +1259,98 @@ def _head(repo: Path) -> str:
     ).stdout.strip()
 
 
-def test_regen_step_records_the_pushed_commit(tmp_path: Path) -> None:
+def _remote_main(repo: Path) -> str:
+    return subprocess.run(
+        ["git", "ls-remote", "origin", "refs/heads/main"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()[0]
+
+
+def _outputs(output: Path) -> dict[str, str]:
+    if not output.exists():
+        return {}
+    return dict(line.split("=", 1) for line in output.read_text().splitlines())
+
+
+def test_regen_step_pushes_and_records_its_commit(tmp_path: Path) -> None:
     ours, _ = _clone_pair(tmp_path)
     (ours / "generated.txt").write_text("regen", encoding="utf-8")
 
     output = tmp_path / "github-output"
-    assert _run_regen_step(ours, output) == 0
-    assert output.read_text().strip() == f"sha={_head(ours)}"
+    assert _run_generate_step(ours, "regen", output) == 0
+    assert _outputs(output) == {"sha": _head(ours)}
+    assert _remote_main(ours) == _head(ours)
 
 
-def test_regen_step_records_nothing_when_the_push_is_rejected(tmp_path: Path) -> None:
-    # This branch's generate job pushes without rebasing, so a concurrent commit fails
-    # the push, and with it the job; nothing may be recorded as this run's own.
+def test_regen_step_stands_down_when_the_branch_moved(tmp_path: Path) -> None:
+    # The commit is never rebased onto the concurrent one, which this run's security
+    # gate did not check; the run queued for that commit regenerates instead.
     ours, theirs = _clone_pair(tmp_path)
     _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
     subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True)
     (ours / "generated.txt").write_text("regen", encoding="utf-8")
 
     output = tmp_path / "github-output"
-    assert _run_regen_step(ours, output) != 0
-    assert not output.exists() or "sha=" not in output.read_text()
+    assert _run_generate_step(ours, "regen", output) == 0
+    assert _outputs(output) == {"superseded": "true"}
+    assert _remote_main(ours) == _head(theirs)
+
+
+def test_regen_step_fails_when_the_push_fails_for_another_reason(
+    tmp_path: Path,
+) -> None:
+    ours, _ = _clone_pair(tmp_path)
+    hook = tmp_path / "remote.git" / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'declined by a ruleset' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    (ours / "generated.txt").write_text("regen", encoding="utf-8")
+
+    output = tmp_path / "github-output"
+    assert _run_generate_step(ours, "regen", output) != 0
+    assert _outputs(output) == {}
+
+
+@pytest.mark.parametrize(
+    ("branch_moved", "gh_stub", "superseded"),
+    [
+        (False, "echo 1", False),  # still at this run's commit: no lookup
+        (True, "echo 1", True),  # a run is queued for the new tip
+        (True, "echo 0", False),  # nobody will release the new tip: release blocks
+        (True, "exit 1", False),  # lookup failed: release blocks
+    ],
+)
+def test_newer_run_step_stands_down_only_for_a_queued_run(
+    tmp_path: Path, branch_moved: bool, gh_stub: str, superseded: bool
+) -> None:
+    ours, theirs = _clone_pair(tmp_path)
+    gated = _head(ours)
+    if branch_moved:
+        _commit_file(theirs, "other.txt", "x", "feat: concurrent change")
+        subprocess.run(
+            ["git", "push", "-q", "origin", "HEAD:main"], cwd=theirs, check=True
+        )
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text(f"#!/usr/bin/env bash\n{gh_stub}\n")
+    (bin_dir / "gh").chmod(0o755)
+
+    output = tmp_path / "github-output"
+    rc = _run_generate_step(
+        ours,
+        "newer_run",
+        output,
+        PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        GATED_SHA=gated,
+        REGEN_SHA="",
+        GITHUB_REPOSITORY="camunda/example",
+        GITHUB_RUN_ID="1",
+        GITHUB_WORKFLOW_REF="camunda/example/.github/workflows/publish.yml@refs/heads/main",
+    )
+    assert rc == 0
+    assert _outputs(output) == ({"superseded": "true"} if superseded else {})
 
 
 # ---- approval scope (real git; checker, generator and approval search stubbed) --------
