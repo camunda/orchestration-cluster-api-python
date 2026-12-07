@@ -36,6 +36,10 @@ class UserTaskResult:
     """
     Attributes:
         name (None | str): The name for this user task.
+        display_name (None | str): The display name of the user task, evaluated from the model when the user task was
+            created. This is `null` when the model defines no display name, when its evaluation
+            fails, and for user tasks created before version 8.11. An empty or failed evaluation
+            leaves the field empty.
         state (UserTaskStateEnum): The state of the user task.
             Note: FAILED state is only for legacy job-worker-based tasks.
         assignee (None | str): The assignee of the user task.
@@ -74,6 +78,7 @@ class UserTaskResult:
     """
 
     name: None | str
+    display_name: None | str
     state: UserTaskStateEnum
     assignee: None | str
     element_id: ElementId
@@ -106,6 +111,9 @@ class UserTaskResult:
     def to_dict(self) -> dict[str, Any]:
         name: None | str
         name = self.name
+
+        display_name: None | str
+        display_name = self.display_name
 
         state = self.state.value
 
@@ -180,6 +188,7 @@ class UserTaskResult:
         field_dict.update(
             {
                 "name": name,
+                "displayName": display_name,
                 "state": state,
                 "assignee": assignee,
                 "elementId": element_id,
@@ -224,6 +233,13 @@ class UserTaskResult:
             return cast(None | str, data)
 
         name = _parse_name(d.pop_required("name"))
+
+        def _parse_display_name(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        display_name = _parse_display_name(d.pop_required("displayName"))
 
         state = UserTaskStateEnum(d.pop_required("state"))
 
@@ -372,6 +388,7 @@ class UserTaskResult:
 
         user_task_result = cls(
             name=name,
+            display_name=display_name,
             state=state,
             assignee=assignee,
             element_id=element_id,

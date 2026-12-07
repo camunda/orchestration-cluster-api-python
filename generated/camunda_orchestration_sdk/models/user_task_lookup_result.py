@@ -69,6 +69,9 @@ class UserTaskLookupResult:
         business_id (None | str): The business ID of the owning process instance, inherited when the user task was
             created. This is `null` for user tasks whose owning process instance has no business ID.
              Example: order-12345.
+        display_name (None | str): The display name of the user task, evaluated from the model when the user task was
+            created. This is `null` when the model defines no display name or when its evaluation
+            fails. An empty or failed evaluation leaves the field empty.
         creation_date (datetime.datetime): The creation date of the user task.
         variables (UserTaskLookupResultVariables): The variables visible to the user task, as a JSON object of name and
             value. If a name exists in several scopes, the value of the innermost scope is returned. Values are never
@@ -96,6 +99,7 @@ class UserTaskLookupResult:
     priority: int
     tags: list[str]
     business_id: None | BusinessId
+    display_name: None | str
     creation_date: datetime.datetime
     variables: UserTaskLookupResultVariables
     additional_properties: dict[str, Any] = _attrs_field(
@@ -158,6 +162,9 @@ class UserTaskLookupResult:
         business_id: None | BusinessId
         business_id = self.business_id
 
+        display_name: None | str
+        display_name = self.display_name
+
         creation_date = self.creation_date.isoformat()
 
         variables = self.variables.to_dict()
@@ -187,6 +194,7 @@ class UserTaskLookupResult:
                 "priority": priority,
                 "tags": tags,
                 "businessId": business_id,
+                "displayName": display_name,
                 "creationDate": creation_date,
                 "variables": variables,
             }
@@ -323,6 +331,13 @@ class UserTaskLookupResult:
             else _raw_business_id
         )
 
+        def _parse_display_name(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        display_name = _parse_display_name(d.pop_required("displayName"))
+
         creation_date = isoparse(d.pop_required("creationDate"))
 
         variables = UserTaskLookupResultVariables.from_dict(d.pop_required("variables"))
@@ -349,6 +364,7 @@ class UserTaskLookupResult:
             priority=priority,
             tags=tags,
             business_id=business_id,
+            display_name=display_name,
             creation_date=creation_date,
             variables=variables,
         )

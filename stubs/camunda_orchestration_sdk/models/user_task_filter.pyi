@@ -39,6 +39,7 @@ class UserTaskFilter:
     priority: AdvancedIntegerFilter | int | Unset = UNSET
     element_id: ElementId | Unset = UNSET
     name: AdvancedStringFilter | str | Unset = UNSET
+    display_name: AdvancedStringFilter | str | Unset = UNSET
     candidate_group: AdvancedStringFilter | str | Unset = UNSET
     candidate_user: AdvancedStringFilter | str | Unset = UNSET
     tenant_id: AdvancedStringFilter | str | Unset = UNSET

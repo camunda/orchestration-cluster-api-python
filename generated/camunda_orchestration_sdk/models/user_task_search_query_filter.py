@@ -53,6 +53,9 @@ class UserTaskSearchQueryFilter:
         element_id (str | Unset): The element ID of the user task. Example: Activity_106kosb.
         name (AdvancedStringFilter | str | Unset): The task name. This only works for data created with 8.8 and onwards.
             Instances from prior versions don't contain this data and cannot be found.
+        display_name (AdvancedStringFilter | str | Unset): The display name of the user task. User tasks without a
+            display name, because the model defines none or its evaluation failed, and user tasks created before version
+            8.11 have no value to match and cannot be found.
         candidate_group (AdvancedStringFilter | str | Unset): The candidate group for this user task.
         candidate_user (AdvancedStringFilter | str | Unset): The candidate user for this user task.
         tenant_id (AdvancedStringFilter | str | Unset): Tenant ID of this user task.
@@ -113,6 +116,7 @@ class UserTaskSearchQueryFilter:
     priority: AdvancedIntegerFilter | int | Unset = UNSET
     element_id: ElementId | Unset = UNSET
     name: AdvancedStringFilter | str | Unset = UNSET
+    display_name: AdvancedStringFilter | str | Unset = UNSET
     candidate_group: AdvancedStringFilter | str | Unset = UNSET
     candidate_user: AdvancedStringFilter | str | Unset = UNSET
     tenant_id: AdvancedStringFilter | str | Unset = UNSET
@@ -194,6 +198,14 @@ class UserTaskSearchQueryFilter:
             name = self.name.to_dict()
         else:
             name = self.name
+
+        display_name: dict[str, Any] | str | Unset
+        if isinstance(self.display_name, Unset):
+            display_name = UNSET
+        elif isinstance(self.display_name, AdvancedStringFilter):
+            display_name = self.display_name.to_dict()
+        else:
+            display_name = self.display_name
 
         candidate_group: dict[str, Any] | str | Unset
         if isinstance(self.candidate_group, Unset):
@@ -335,6 +347,8 @@ class UserTaskSearchQueryFilter:
             field_dict["elementId"] = element_id
         if name is not UNSET:
             field_dict["name"] = name
+        if display_name is not UNSET:
+            field_dict["displayName"] = display_name
         if candidate_group is not UNSET:
             field_dict["candidateGroup"] = candidate_group
         if candidate_user is not UNSET:
@@ -502,6 +516,23 @@ class UserTaskSearchQueryFilter:
             return cast(AdvancedStringFilter | str | Unset, data)
 
         name = _parse_name(d.pop("name", UNSET))
+
+        def _parse_display_name(data: object) -> AdvancedStringFilter | str | Unset:
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+
+                data = cast(dict[str, Any], data)
+                display_name_type_1 = AdvancedStringFilter.from_dict(data)
+
+                return display_name_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(AdvancedStringFilter | str | Unset, data)
+
+        display_name = _parse_display_name(d.pop("displayName", UNSET))
 
         def _parse_candidate_group(data: object) -> AdvancedStringFilter | str | Unset:
             if isinstance(data, Unset):
@@ -791,6 +822,7 @@ class UserTaskSearchQueryFilter:
             priority=priority,
             element_id=element_id,
             name=name,
+            display_name=display_name,
             candidate_group=candidate_group,
             candidate_user=candidate_user,
             tenant_id=tenant_id,

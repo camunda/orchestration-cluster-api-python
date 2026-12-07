@@ -40308,6 +40308,7 @@ components:
           - priority
           - name
           - businessId
+          - displayName
         order:
           $ref: '#/components/schemas/SortOrderEnum'
       required:
@@ -40369,6 +40370,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: rootProcessInstanceKey
         addedInVersion: '8.11'
+      - propertyName: displayName
+        addedInVersion: '8.11'
       properties:
         state:
           description: The user task state.
@@ -40410,6 +40413,16 @@ components:
           description: 'The task name. This only works for data created with 8.8 and
             onwards. Instances from prior versions don''t contain this data and cannot
             be found.
+
+            '
+          oneOf:
+          - $ref: '#/components/schemas/NameExactMatch'
+          - $ref: '#/components/schemas/AdvancedStringFilter'
+        displayName:
+          description: 'The display name of the user task. User tasks without a display
+            name, because the model defines none or its evaluation failed, and user
+            tasks created before version 8.11 have no value to match and cannot be
+            found.
 
             '
           oneOf:
@@ -40574,6 +40587,16 @@ components:
           oneOf:
           - $ref: '#/components/schemas/NameExactMatch'
           - $ref: '#/components/schemas/AdvancedStringFilter'
+        displayName:
+          description: 'The display name of the user task. User tasks without a display
+            name, because the model defines none or its evaluation failed, and user
+            tasks created before version 8.11 have no value to match and cannot be
+            found.
+
+            '
+          oneOf:
+          - $ref: '#/components/schemas/NameExactMatch'
+          - $ref: '#/components/schemas/AdvancedStringFilter'
         candidateGroup:
           description: The candidate group for this user task.
           oneOf:
@@ -40695,6 +40718,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: rootProcessInstanceKey
         addedInVersion: '8.11'
+      - propertyName: displayName
+        addedInVersion: '8.11'
     UserTaskSearchQueryResult:
       description: User task search query response.
       required:
@@ -40722,6 +40747,7 @@ components:
       - completionDate
       - creationDate
       - customHeaders
+      - displayName
       - dueDate
       - elementId
       - elementInstanceKey
@@ -40746,6 +40772,22 @@ components:
           nullable: true
           type: string
           description: The name for this user task.
+        displayName:
+          description: 'The display name of the user task, evaluated from the model
+            when the user task was
+
+            created. This is `null` when the model defines no display name, when its
+            evaluation
+
+            fails, and for user tasks created before version 8.11. An empty or failed
+            evaluation
+
+            leaves the field empty.
+
+            '
+          nullable: true
+          type: string
+          maxLength: 256
         state:
           $ref: '#/components/schemas/UserTaskStateEnum'
         assignee:
@@ -40964,6 +41006,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: tags
         addedInVersion: '8.9'
+      - propertyName: displayName
+        addedInVersion: '8.11'
     UserTaskCompletionRequest:
       type: object
       additionalProperties: false
@@ -41222,6 +41266,7 @@ components:
       - candidateUsers
       - creationDate
       - customHeaders
+      - displayName
       - dueDate
       - elementId
       - elementInstanceKey
@@ -41382,6 +41427,19 @@ components:
           minLength: 1
           maxLength: 256
           example: order-12345
+        displayName:
+          description: 'The display name of the user task, evaluated from the model
+            when the user task was
+
+            created. This is `null` when the model defines no display name or when
+            its evaluation
+
+            fails. An empty or failed evaluation leaves the field empty.
+
+            '
+          nullable: true
+          type: string
+          maxLength: 256
         creationDate:
           type: string
           description: The creation date of the user task.
@@ -47844,6 +47902,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: rootProcessInstanceKey
         addedInVersion: '8.11'
+      - propertyName: displayName
+        addedInVersion: '8.11'
       properties:
         state:
           description: The user task state.
@@ -47885,6 +47945,16 @@ components:
           description: 'The task name. This only works for data created with 8.8 and
             onwards. Instances from prior versions don''t contain this data and cannot
             be found.
+
+            '
+          oneOf:
+          - $ref: '#/components/schemas/NameExactMatch'
+          - $ref: '#/components/schemas/AdvancedStringFilter'
+        displayName:
+          description: 'The display name of the user task. User tasks without a display
+            name, because the model defines none or its evaluation failed, and user
+            tasks created before version 8.11 have no value to match and cannot be
+            found.
 
             '
           oneOf:

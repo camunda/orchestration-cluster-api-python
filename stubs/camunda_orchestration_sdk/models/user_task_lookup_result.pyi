@@ -46,6 +46,7 @@ class UserTaskLookupResult:
     priority: int
     tags: list[str]
     business_id: None | BusinessId
+    display_name: None | str
     creation_date: datetime.datetime
     variables: UserTaskLookupResultVariables
     additional_properties: dict[str, Any] = _attrs_field(

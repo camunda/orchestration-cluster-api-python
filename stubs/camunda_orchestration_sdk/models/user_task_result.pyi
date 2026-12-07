@@ -25,6 +25,7 @@ T = TypeVar("T", bound="UserTaskResult")
 @_attrs_define
 class UserTaskResult:
     name: None | str
+    display_name: None | str
     state: UserTaskStateEnum
     assignee: None | str
     element_id: ElementId
