@@ -221,6 +221,23 @@ _OID_RSA = bytes.fromhex("2a864886f70d010101")  # 1.2.840.113549.1.1.1
 _OID_RSA_PSS = bytes.fromhex("2a864886f70d01010a")  # 1.2.840.113549.1.1.10
 _OID_EC = bytes.fromhex("2a8648ce3d0201")  # 1.2.840.10045.2.1
 _OID_P256 = bytes.fromhex("2a8648ce3d030107")  # 1.2.840.10045.3.1.7
+_OID_PRIME_FIELD = bytes.fromhex("2a8648ce3d0101")  # 1.2.840.10045.1.1
+# P-256 field prime, used to recognise explicitly-encoded ECParameters.
+_P256_PRIME = 2**256 - 2**224 + 2**192 + 2**96 - 1
+
+
+def _is_p256_params(der: bytes, tag: int, start: int, end: int) -> bool:
+    """True if EC parameters (named OID or explicit ECParameters) denote P-256."""
+    if tag == 0x06:  # namedCurve
+        return der[start:end] == _OID_P256
+    if tag == 0x30:  # explicit ECParameters: version, fieldID{fieldType, prime}, ...
+        _, fs, fe = _children(der, start, end)[1]
+        (_, ts, te), (_, ps, pe) = _children(der, fs, fe)[:2]
+        return (
+            der[ts:te] == _OID_PRIME_FIELD
+            and int.from_bytes(der[ps:pe], "big") == _P256_PRIME
+        )
+    return False
 
 
 def _pem_certificates(pem: str) -> list[bytes]:
@@ -275,7 +292,7 @@ def describe_weak_key(cert_der: bytes) -> str | None:
         alg = _children(cert_der, as_, ae)
         oid = cert_der[alg[0][1] : alg[0][2]]
         if oid == _OID_EC and len(alg) > 1:
-            if cert_der[alg[1][1] : alg[1][2]] == _OID_P256:
+            if _is_p256_params(cert_der, *alg[1]):
                 return "EC P-256"
             return None
         if oid in (_OID_RSA, _OID_RSA_PSS):
