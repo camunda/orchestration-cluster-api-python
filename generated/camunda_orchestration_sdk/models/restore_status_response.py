@@ -26,7 +26,7 @@ class RestoreStatusResponse:
 
     Attributes:
         status (RestoreStatusResponseStatus): The overall status of the restore. Example: IN_PROGRESS.
-        change_id (str): The ID of the cluster change that performs the restore. Example: -2.
+        change_id (str): The ID of the cluster change that performs the restore. Example: 7.
         started_at (datetime.datetime | None): The time the restore started, as an ISO 8601 timestamp. Example:
             2024-01-01T10:00:00Z.
         brokers (list[RestoreBrokerStatus]): The per-broker restore status.

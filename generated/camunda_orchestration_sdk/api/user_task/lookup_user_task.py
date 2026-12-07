@@ -98,7 +98,7 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: UserTaskLookupRequest | Unset = UNSET,
 ) -> Response[ProblemDetail | UserTaskLookupResult]:
-    """Look up an active user task (alpha)
+    """Look up an active user task
 
      Returns an active user task together with the variables visible to it, read from the
     engine's state instead of secondary storage. The task and its variables are read at the
@@ -118,9 +118,6 @@ def sync_detailed(
     instance is banned: an instance that hit an unrecoverable error and can only be canceled.
 
     Each lookup is processed by the engine. Use it when a task is opened, not for polling.
-
-    This endpoint is an alpha feature and may be subject to change
-    in future releases.
 
     Args:
         user_task_key (str): System-generated key for a user task.
@@ -145,7 +142,7 @@ def sync(
     body: UserTaskLookupRequest | Unset = UNSET,
     **kwargs: Any,
 ) -> UserTaskLookupResult:
-    """Look up an active user task (alpha)
+    """Look up an active user task
 
      Returns an active user task together with the variables visible to it, read from the
     engine's state instead of secondary storage. The task and its variables are read at the
@@ -165,9 +162,6 @@ def sync(
     instance is banned: an instance that hit an unrecoverable error and can only be canceled.
 
     Each lookup is processed by the engine. Use it when a task is opened, not for polling.
-
-    This endpoint is an alpha feature and may be subject to change
-    in future releases.
 
     Args:
         user_task_key (str): System-generated key for a user task.
@@ -249,7 +243,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: UserTaskLookupRequest | Unset = UNSET,
 ) -> Response[ProblemDetail | UserTaskLookupResult]:
-    """Look up an active user task (alpha)
+    """Look up an active user task
 
      Returns an active user task together with the variables visible to it, read from the
     engine's state instead of secondary storage. The task and its variables are read at the
@@ -269,9 +263,6 @@ async def asyncio_detailed(
     instance is banned: an instance that hit an unrecoverable error and can only be canceled.
 
     Each lookup is processed by the engine. Use it when a task is opened, not for polling.
-
-    This endpoint is an alpha feature and may be subject to change
-    in future releases.
 
     Args:
         user_task_key (str): System-generated key for a user task.
@@ -296,7 +287,7 @@ async def asyncio(
     body: UserTaskLookupRequest | Unset = UNSET,
     **kwargs: Any,
 ) -> UserTaskLookupResult:
-    """Look up an active user task (alpha)
+    """Look up an active user task
 
      Returns an active user task together with the variables visible to it, read from the
     engine's state instead of secondary storage. The task and its variables are read at the
@@ -316,9 +307,6 @@ async def asyncio(
     instance is banned: an instance that hit an unrecoverable error and can only be canceled.
 
     Each lookup is processed by the engine. Use it when a task is opened, not for polling.
-
-    This endpoint is an alpha feature and may be subject to change
-    in future releases.
 
     Args:
         user_task_key (str): System-generated key for a user task.
