@@ -2,6 +2,216 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.34 (2026-12-07)
+
+### Bug Fixes
+
+- Check unicode pin at generation time and keep spec patterns in fallback
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Keep literal leading caret literal in unicode class remainder
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Pin unicode version and report spec pattern in semantic type errors
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Precise unicode regex translation and least-privilege workflow permissions
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Preserve negated character class semantics in unicode regex translation
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Translate unicode property escapes precisely in semantic type patterns
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Translate unicode property escapes to exact category ranges
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Treat escaped brackets and backslashes as literals in unicode regex translation
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- **generation**: Rewrite openapi-python-client 0.30 httpx2 imports to httpx
+  ([#390](https://github.com/camunda/orchestration-cluster-api-python/pull/390),
+  [`367ff58`](https://github.com/camunda/orchestration-cluster-api-python/commit/367ff58f6e733c340ac714e4f4d6d3eeaca0e06c))
+
+- **tls**: Classify RSA-PSS keys and test CA injection via SDK clients
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **tls**: Detect P-256 keys encoded with explicit EC parameters
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **tls**: Recognize X509 and TRUSTED CERTIFICATE PEM labels in key classification
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+### Chores
+
+- Address review comments — assert no token leak via SDK 401 exception
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- Address review comments — clear bearer env in tests, fix Nano remote setup docs
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- Address review comments — end-to-end bearer token leak test
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- Address review comments — NANOBPM_LISTEN takes an IP only
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- Flag annotated tls version assignments in pinning guard
+  ([#554](https://github.com/camunda/orchestration-cluster-api-python/pull/554),
+  [`741d072`](https://github.com/camunda/orchestration-cluster-api-python/commit/741d072970308ea599a781b45ec583f262a99d03))
+
+- Harden tls pinning guard against vacuous pass and comparisons
+  ([#554](https://github.com/camunda/orchestration-cluster-api-python/pull/554),
+  [`741d072`](https://github.com/camunda/orchestration-cluster-api-python/commit/741d072970308ea599a781b45ec583f262a99d03))
+
+- Restrict accepted-risk exemption to npm-bundled release-tooling deps
+  ([#562](https://github.com/camunda/orchestration-cluster-api-python/pull/562),
+  [`2c87eb2`](https://github.com/camunda/orchestration-cluster-api-python/commit/2c87eb25df0caf40f08bcab9737a9764fd167ec6))
+
+- Scan the generated package under test in tls pinning guard
+  ([#554](https://github.com/camunda/orchestration-cluster-api-python/pull/554),
+  [`741d072`](https://github.com/camunda/orchestration-cluster-api-python/commit/741d072970308ea599a781b45ec583f262a99d03))
+
+- Scope accepted-risk alert policy to this repo's npm dev tooling
+  ([#562](https://github.com/camunda/orchestration-cluster-api-python/pull/562),
+  [`2c87eb2`](https://github.com/camunda/orchestration-cluster-api-python/commit/2c87eb25df0caf40f08bcab9737a9764fd167ec6))
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.18.0
+  ([#545](https://github.com/camunda/orchestration-cluster-api-python/pull/545),
+  [`0efbd15`](https://github.com/camunda/orchestration-cluster-api-python/commit/0efbd1570eea832fa4026f206cc046add64233c1))
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.18.2
+  ([#547](https://github.com/camunda/orchestration-cluster-api-python/pull/547),
+  [`98d2c42`](https://github.com/camunda/orchestration-cluster-api-python/commit/98d2c4277a0d526971597b966c748612c29f53da))
+
+- **deps**: Update dependency @camunda8/sdk-infra to v1.19.0
+  ([#552](https://github.com/camunda/orchestration-cluster-api-python/pull/552),
+  [`402fe74`](https://github.com/camunda/orchestration-cluster-api-python/commit/402fe74436138537c0b6c5e308ecda5fbfb3bebe))
+
+- **deps**: Update dependency openapi-python-client to >=0.30,<0.31
+  ([#390](https://github.com/camunda/orchestration-cluster-api-python/pull/390),
+  [`367ff58`](https://github.com/camunda/orchestration-cluster-api-python/commit/367ff58f6e733c340ac714e4f4d6d3eeaca0e06c))
+
+- **deps**: Update dependency openapi-python-client to >=0.30,<0.31 (main)
+  ([#390](https://github.com/camunda/orchestration-cluster-api-python/pull/390),
+  [`367ff58`](https://github.com/camunda/orchestration-cluster-api-python/commit/367ff58f6e733c340ac714e4f4d6d3eeaca0e06c))
+
+- **generation**: Regenerate SDK for bearer token auth strategy
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- **generation**: Regenerate SDK for exact unicode category ranges
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- **generation**: Regenerate SDK for explicit EC parameter detection
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **generation**: Regenerate SDK for original pattern preservation
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- **generation**: Regenerate SDK for PEM certificate label handling
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **generation**: Regenerate SDK for precise unicode property escape translation
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- **generation**: Regenerate SDK for readable semantic type pattern errors
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- **generation**: Regenerate SDK for RSA-PSS key classification
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **generation**: Regenerate SDK for TLS hardening diagnostics
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`72f538a`](https://github.com/camunda/orchestration-cluster-api-python/commit/72f538abea7559653a17faffceaaddf4e06cd0f5))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`55b10b2`](https://github.com/camunda/orchestration-cluster-api-python/commit/55b10b27aaec6ec96a85eea16f01e0e200be7985))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`b420a34`](https://github.com/camunda/orchestration-cluster-api-python/commit/b420a34ac868bdaa3f0f5aa1e4b5a4308a1ff58a))
+
+### Continuous Integration
+
+- Announce community PRs from a scheduled sweep
+  ([#551](https://github.com/camunda/orchestration-cluster-api-python/pull/551),
+  [`47d6c7d`](https://github.com/camunda/orchestration-cluster-api-python/commit/47d6c7d8033e4d96a13fa071038c44fcdee697d2))
+
+- Run dependency review on pull_request
+  ([#548](https://github.com/camunda/orchestration-cluster-api-python/pull/548),
+  [`719e79d`](https://github.com/camunda/orchestration-cluster-api-python/commit/719e79dffcfe4d1745250622cc3e77072798680d))
+
+### Documentation
+
+- Document post-quantum TLS requirements and guard against TLS pinning
+  ([#554](https://github.com/camunda/orchestration-cluster-api-python/pull/554),
+  [`741d072`](https://github.com/camunda/orchestration-cluster-api-python/commit/741d072970308ea599a781b45ec583f262a99d03))
+
+- Document post-quantum TLS runtime requirements and guard against TLS pinning
+  ([#554](https://github.com/camunda/orchestration-cluster-api-python/pull/554),
+  [`741d072`](https://github.com/camunda/orchestration-cluster-api-python/commit/741d072970308ea599a781b45ec583f262a99d03))
+
+- Record npm-bundled release-tooling alerts as accepted risk
+  ([#562](https://github.com/camunda/orchestration-cluster-api-python/pull/562),
+  [`2c87eb2`](https://github.com/camunda/orchestration-cluster-api-python/commit/2c87eb25df0caf40f08bcab9737a9764fd167ec6))
+
+### Features
+
+- Add static bearer token auth strategy (CAMUNDA_AUTH_STRATEGY=BEARER)
+  ([#556](https://github.com/camunda/orchestration-cluster-api-python/pull/556),
+  [`bc33e66`](https://github.com/camunda/orchestration-cluster-api-python/commit/bc33e662a734a774dccbe5382f34e5791c4e2360))
+
+- **tls**: CNSA 1.0 guidance and P-256 readiness diagnostics
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+- **tls**: Warn on verify_ssl=False and weak mTLS keys, document CNSA 1.0
+  ([#560](https://github.com/camunda/orchestration-cluster-api-python/pull/560),
+  [`cbb7090`](https://github.com/camunda/orchestration-cluster-api-python/commit/cbb709060e19273a771e4fd62e68c33bfc9214a6))
+
+### Refactoring
+
+- Share unicode regex translation across pre- and post-gen hooks
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+### Testing
+
+- Make bracket-class regex unambiguous to avoid backtracking
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+- Skip escaped-bracket translation cases without pinned unicode database
+  ([#558](https://github.com/camunda/orchestration-cluster-api-python/pull/558),
+  [`c42e8ea`](https://github.com/camunda/orchestration-cluster-api-python/commit/c42e8ea67401231b60398b9d0b5bc97a41f4b371))
+
+
 ## v11.0.0-dev.33 (2026-12-01)
 
 ### Bug Fixes
