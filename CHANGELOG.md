@@ -2,6 +2,34 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.36 (2026-12-08)
+
+### Chores
+
+- **generation**: Inject case search example into client docs
+  ([#575](https://github.com/camunda/orchestration-cluster-api-python/pull/575),
+  [`be02d98`](https://github.com/camunda/orchestration-cluster-api-python/commit/be02d9828c947affcec11c7e0e0ceffe76c6bac3))
+
+- **generation**: Regenerate SDK for case search
+  ([#575](https://github.com/camunda/orchestration-cluster-api-python/pull/575),
+  [`be02d98`](https://github.com/camunda/orchestration-cluster-api-python/commit/be02d9828c947affcec11c7e0e0ceffe76c6bac3))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`1cb620b`](https://github.com/camunda/orchestration-cluster-api-python/commit/1cb620b460009c1bc51f91608be26b54fba03bb6))
+
+### Documentation
+
+- **examples**: Add case search example
+  ([#575](https://github.com/camunda/orchestration-cluster-api-python/pull/575),
+  [`be02d98`](https://github.com/camunda/orchestration-cluster-api-python/commit/be02d9828c947affcec11c7e0e0ceffe76c6bac3))
+
+### Features
+
+- Add example coverage for searchCases
+  ([#575](https://github.com/camunda/orchestration-cluster-api-python/pull/575),
+  [`be02d98`](https://github.com/camunda/orchestration-cluster-api-python/commit/be02d9828c947affcec11c7e0e0ceffe76c6bac3))
+
+
 ## v11.0.0-dev.35 (2026-12-08)
 
 ### Bug Fixes
