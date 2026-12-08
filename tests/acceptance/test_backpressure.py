@@ -627,10 +627,13 @@ def _all_schedules(n: int) -> list[tuple[tuple[str, int, str], ...]]:
     return list(rec(0, (), 0, ()))
 
 
+@pytest.mark.parametrize("discard", [False, True])
 @pytest.mark.parametrize("n", [3, 4, 5])
-def test_tokenless_chains_never_strand_a_permit_in_any_schedule(n: int) -> None:
+def test_tokenless_chains_never_strand_a_permit_in_any_schedule(n: int, discard: bool) -> None:
     # Class guard for transitive substitution chains (e.g. A, B; B tokenless; C; C
-    # tokenless; A with token): whatever the order and mix, all permits come back.
+    # tokenless; A with token): whatever the order and mix, all permits come back --
+    # also when tokenless releasers discard their tokens, so the chain must not depend
+    # on public-token lifetime.
     for seq in _all_schedules(n):
         for mgr in (BackpressureManager(), AsyncBackpressureManager()):
             tokens: dict[int, PermitToken | None] = {}
@@ -639,4 +642,6 @@ def test_tokenless_chains_never_strand_a_permit_in_any_schedule(n: int) -> None:
                     tokens[h] = mgr._adapter.try_acquire()
                 else:
                     mgr._adapter.release(tokens[h] if mode == "tok" else None)
+                    if discard and mode == "none":
+                        tokens[h] = None  # drop the last reference: the token is collected
             assert mgr._adapter.state()["permits_current"] == 0, seq
