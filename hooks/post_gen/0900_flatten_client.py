@@ -820,7 +820,7 @@ def generate_flat_client(
             if status == 429:
                 self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
                 self._bp.record_healthy_hint()
@@ -830,8 +830,8 @@ def generate_flat_client(
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -841,7 +841,7 @@ def generate_flat_client(
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 """)
                 else:
                     sync_methods.append(f"""
@@ -852,7 +852,7 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = {method_name}_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -862,7 +862,7 @@ def generate_flat_client(
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 """)
 
             if async_func:
@@ -981,7 +981,7 @@ def generate_flat_client(
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
                 await self._bp.record_healthy_hint()
@@ -991,8 +991,8 @@ def generate_flat_client(
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -1002,7 +1002,7 @@ def generate_flat_client(
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 """)
                 else:
                     async_methods.append(f"""
@@ -1013,7 +1013,7 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await {method_name}_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -1023,7 +1023,7 @@ def generate_flat_client(
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 """)
 
     # Add semantic type import for TYPE_CHECKING block

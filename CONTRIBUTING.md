@@ -114,6 +114,22 @@ make test
 
 `tests/acceptance/test_secret_redaction_properties.py` uses [Hypothesis](https://hypothesis.readthedocs.io/) to state the credential-redaction invariants over arbitrary secret strings instead of hand-picked ones. Property tests here must be deterministic: set `derandomize=True` and `database=None` in `@settings` so a given revision always runs the same examples (no `.hypothesis/` state, no flaky failures). When one fails, Hypothesis prints a minimal falsifying example; turn it into an example-based regression test as well.
 
+### Contract kernel and golden traces
+
+`runtime/contract_kernel.py` is a pure port of the Ada contract
+(`src/camunda_contract.ads` in https://github.com/camunda/orchestration-cluster-api-ada):
+activation slots, job lease, retry decisions, the HTTP permit gate, backpressure,
+handler and settle machines. Each function takes the state and the event and returns
+the output and the next state; it does no I/O and reads no clock. `runtime/job_worker.py`
+sizes activation batches, holds slots and decides job-command retries through it, and
+`runtime/backpressure.py` acquires and releases HTTP permits (with generation-tagged
+tokens) through it. Do not add a second copy of that arithmetic in the adapters.
+
+`tests/acceptance/test_contract_traces.py` replays every golden trace in
+`tests/acceptance/contract_traces/`, vendored from a pinned Ada commit (see
+`PINNED_COMMIT`). To move the pin, run `scripts/vendor-contract-traces.sh <sha>` and
+fix the kernel until the replay is green again. Never edit the vendored JSON by hand.
+
 ### Integration tests (opt-in)
 
 Integration tests live in `tests/integration` and require a running server. They are skipped unless `CAMUNDA_INTEGRATION=1` is set. By default, the client points to `http://localhost:8080/v2`; override with `CAMUNDA_REST_ADDRESS`.

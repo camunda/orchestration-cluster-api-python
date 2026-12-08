@@ -1193,7 +1193,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = activate_ad_hoc_sub_process_activities_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -1203,7 +1203,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_agent_definition(
         self,
@@ -1264,7 +1264,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_agent_definition",
@@ -1281,8 +1281,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1292,7 +1292,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_agent_definitions(
         self,
@@ -1350,7 +1350,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_agent_definitions",
@@ -1367,8 +1367,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1378,7 +1378,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_agent_instance(
         self, *, data: AgentInstanceCreationRequest, **kwargs: Any
@@ -1457,7 +1457,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_agent_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -1467,7 +1467,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_agent_instance(
         self,
@@ -1527,7 +1527,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_agent_instance",
@@ -1544,8 +1544,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1555,7 +1555,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_agent_instance_history(
         self,
@@ -1620,7 +1620,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_agent_instance_history",
@@ -1637,8 +1637,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1648,7 +1648,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_agent_instances(
         self,
@@ -1707,7 +1707,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_agent_instances",
@@ -1724,8 +1724,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1735,7 +1735,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_agent_instance(
         self,
@@ -1816,7 +1816,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_agent_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -1826,7 +1826,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_audit_log(
         self,
@@ -1882,7 +1882,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_audit_log", True, _invoke, consistency, _on_retry, self._clock
@@ -1894,8 +1894,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1905,7 +1905,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_audit_logs(
         self,
@@ -1964,7 +1964,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_audit_logs",
@@ -1981,8 +1981,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -1992,7 +1992,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_authentication(self, **kwargs: Any) -> CamundaUserResult:
         """Get current user
@@ -2032,7 +2032,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_authentication_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2042,7 +2042,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_own_authorizations(
         self,
@@ -2109,7 +2109,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_own_authorizations",
@@ -2126,8 +2126,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -2137,7 +2137,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_authorization(
         self,
@@ -2196,7 +2196,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_authorization_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2206,7 +2206,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_authorization(
         self, authorization_key: AuthorizationKey, **kwargs: Any
@@ -2250,7 +2250,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_authorization_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2260,7 +2260,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_authorization(
         self,
@@ -2318,7 +2318,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_authorization",
@@ -2335,8 +2335,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -2346,7 +2346,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_authorizations(
         self,
@@ -2407,7 +2407,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_authorizations",
@@ -2424,8 +2424,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -2435,7 +2435,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_authorization(
         self,
@@ -2495,7 +2495,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_authorization_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2505,7 +2505,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_history_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete history backup
@@ -2550,7 +2550,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_history_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2560,7 +2560,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -2623,7 +2623,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_history_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2633,7 +2633,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_runtime_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete runtime backup
@@ -2674,7 +2674,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_runtime_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2684,7 +2684,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -2746,7 +2746,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_runtime_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2756,7 +2756,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_state(self, **kwargs: Any) -> None:
         """Delete runtime backup state
@@ -2796,7 +2796,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_runtime_backup_state_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2806,7 +2806,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -2861,7 +2861,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2871,7 +2871,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_history_backup(self, backup_id: int, **kwargs: Any) -> HistoryBackupInfo:
         """Get history backup
@@ -2918,7 +2918,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_history_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -2928,7 +2928,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -2994,7 +2994,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_history_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3004,7 +3004,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_runtime_backup(self, backup_id: int, **kwargs: Any) -> BackupInfo:
         """Get runtime backup
@@ -3051,7 +3051,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_runtime_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3061,7 +3061,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3127,7 +3127,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_runtime_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3137,7 +3137,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Get runtime backup state
@@ -3188,7 +3188,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_runtime_backup_state_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3198,7 +3198,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3262,7 +3262,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3272,7 +3272,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def list_history_backups(
         self,
@@ -3327,7 +3327,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = list_history_backups_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3337,7 +3337,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def list_history_backups_as_cluster_admin(
         self,
@@ -3408,7 +3408,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = list_history_backups_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3418,7 +3418,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def list_runtime_backups(
         self, *, prefix: str | Unset = UNSET, **kwargs: Any
@@ -3466,7 +3466,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = list_runtime_backups_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3476,7 +3476,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def list_runtime_backups_as_cluster_admin(
         self,
@@ -3548,7 +3548,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = list_runtime_backups_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3558,7 +3558,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def sync_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Force-write runtime backup state
@@ -3601,7 +3601,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = sync_runtime_backup_state_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3611,7 +3611,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def sync_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3670,7 +3670,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3680,7 +3680,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def take_history_backup(
         self, *, data: TakeHistoryBackupRequest, **kwargs: Any
@@ -3738,7 +3738,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = take_history_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3748,7 +3748,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def take_history_backup_as_cluster_admin(
         self,
@@ -3822,7 +3822,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = take_history_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3832,7 +3832,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def take_runtime_backup(
         self, *, data: TakeRuntimeBackupRequest | Unset = UNSET, **kwargs: Any
@@ -3887,7 +3887,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = take_runtime_backup_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3897,7 +3897,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def take_runtime_backup_as_cluster_admin(
         self,
@@ -3979,7 +3979,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = take_runtime_backup_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -3989,7 +3989,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def cancel_batch_operation(
         self,
@@ -4040,7 +4040,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = cancel_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4050,7 +4050,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_batch_operation(
         self,
@@ -4109,7 +4109,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_batch_operation",
@@ -4126,8 +4126,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -4137,7 +4137,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_batch_operation(
         self,
@@ -4189,7 +4189,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4199,7 +4199,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_batch_operation_items(
         self,
@@ -4259,7 +4259,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_batch_operation_items",
@@ -4276,8 +4276,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -4287,7 +4287,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_batch_operations(
         self,
@@ -4346,7 +4346,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_batch_operations",
@@ -4363,8 +4363,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -4374,7 +4374,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def suspend_batch_operation(
         self,
@@ -4426,7 +4426,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = suspend_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4436,7 +4436,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def add_clock(self, *, data: ClockAddRequest, **kwargs: Any) -> ClockResult:
         """Add time to internal clock
@@ -4490,7 +4490,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = add_clock_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4500,7 +4500,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_clock(self, **kwargs: Any) -> ClockResult:
         """Get internal clock
@@ -4543,7 +4543,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_clock_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4553,7 +4553,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def pin_clock(self, *, data: ClockPinRequest, **kwargs: Any) -> None:
         """Pin internal clock (alpha)
@@ -4600,7 +4600,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = pin_clock_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4610,7 +4610,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def reset_clock(self, **kwargs: Any) -> None:
         """Reset internal clock (alpha)
@@ -4650,7 +4650,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = reset_clock_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4660,7 +4660,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def cancel_cluster_rebalance(self, **kwargs: Any) -> RebalanceCancellationResponse:
         """Stop the running rebalance
@@ -4713,7 +4713,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = cancel_cluster_rebalance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4723,7 +4723,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_cluster_rebalance(self, **kwargs: Any) -> ClusterBalanceResponse:
         """Report the cluster's current leadership balance
@@ -4776,7 +4776,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_cluster_rebalance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4786,7 +4786,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_cluster_status(self, **kwargs: Any) -> ClusterStatusResponse:
         """Get the status of the whole cluster
@@ -4825,7 +4825,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_cluster_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4835,7 +4835,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_cluster_topology(self, **kwargs: Any) -> ClusterTopologyResponse:
         """Get the topology of the whole cluster
@@ -4883,7 +4883,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_cluster_topology_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4893,7 +4893,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_cluster_upgrade_status(self, **kwargs: Any) -> ClusterUpgradeStatusResponse:
         """Get the upgrade-readiness status of the whole cluster
@@ -4931,7 +4931,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_cluster_upgrade_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4941,7 +4941,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_status(self, **kwargs: Any) -> None:
         """Get physical tenant status
@@ -4972,7 +4972,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -4982,7 +4982,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_topology(self, **kwargs: Any) -> TopologyResponse:
         """Get cluster topology
@@ -5016,7 +5016,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_topology_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5026,7 +5026,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def trigger_cluster_rebalance(
         self,
@@ -5100,7 +5100,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = trigger_cluster_rebalance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5110,7 +5110,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_global_cluster_variable(
         self, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -5159,7 +5159,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_global_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5169,7 +5169,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_tenant_cluster_variable(
         self, tenant_id: TenantId, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -5221,7 +5221,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_tenant_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5231,7 +5231,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_global_cluster_variable(self, name: str, **kwargs: Any) -> None:
         """Delete a global-scoped cluster variable
@@ -5272,7 +5272,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_global_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5282,7 +5282,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_tenant_cluster_variable(
         self, tenant_id: TenantId, name: str, **kwargs: Any
@@ -5329,7 +5329,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_tenant_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5339,7 +5339,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_global_cluster_variable(
         self, name: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -5394,7 +5394,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_global_cluster_variable",
@@ -5411,8 +5411,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -5422,7 +5422,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_tenant_cluster_variable(
         self,
@@ -5486,7 +5486,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_tenant_cluster_variable",
@@ -5503,8 +5503,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -5514,7 +5514,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_cluster_variables(
         self,
@@ -5576,7 +5576,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_cluster_variables",
@@ -5593,8 +5593,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -5604,7 +5604,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_global_cluster_variable(
         self, name: str, *, data: UpdateClusterVariableRequest, **kwargs: Any
@@ -5656,7 +5656,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_global_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5666,7 +5666,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_tenant_cluster_variable(
         self,
@@ -5725,7 +5725,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_tenant_cluster_variable_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5735,7 +5735,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def evaluate_conditionals(
         self, *, data: ConditionalEvaluationInstruction, **kwargs: Any
@@ -5797,7 +5797,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = evaluate_conditionals_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5807,7 +5807,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def evaluate_decision(
         self, *, data: DecisionEvaluationByID | DecisionEvaluationByKey, **kwargs: Any
@@ -5882,7 +5882,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = evaluate_decision_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -5892,7 +5892,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_decision_definition(
         self,
@@ -5953,7 +5953,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_decision_definition",
@@ -5970,8 +5970,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -5981,7 +5981,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_decision_definition_xml(
         self,
@@ -6042,7 +6042,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_decision_definition_xml",
@@ -6059,8 +6059,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6070,7 +6070,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_decision_definitions(
         self,
@@ -6131,7 +6131,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_decision_definitions",
@@ -6148,8 +6148,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6159,7 +6159,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_decision_instance(
         self,
@@ -6209,7 +6209,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_decision_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6219,7 +6219,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_decision_instances_batch_operation(
         self, *, data: DecisionInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -6269,7 +6269,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_decision_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6279,7 +6279,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_decision_instance(
         self,
@@ -6343,7 +6343,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_decision_instance",
@@ -6360,8 +6360,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6371,7 +6371,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_decision_instances(
         self,
@@ -6432,7 +6432,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_decision_instances",
@@ -6449,8 +6449,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6460,7 +6460,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_decision_requirements(
         self,
@@ -6521,7 +6521,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_decision_requirements",
@@ -6538,8 +6538,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6549,7 +6549,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_decision_requirements_xml(
         self,
@@ -6610,7 +6610,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_decision_requirements_xml",
@@ -6627,8 +6627,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6638,7 +6638,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_decision_requirements(
         self,
@@ -6699,7 +6699,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_decision_requirements",
@@ -6716,8 +6716,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -6727,7 +6727,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_document(
         self,
@@ -6782,7 +6782,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_document_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6792,7 +6792,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_document_link(
         self,
@@ -6844,7 +6844,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_document_link_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6854,7 +6854,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_documents(
         self, *, data: CreateDocumentsData, store_id: str | Unset = UNSET, **kwargs: Any
@@ -6926,7 +6926,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_documents_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6936,7 +6936,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_document(
         self, document_id: DocumentId, *, store_id: str | Unset = UNSET, **kwargs: Any
@@ -6977,7 +6977,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_document_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -6987,7 +6987,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_document(
         self,
@@ -7036,7 +7036,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_document_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7046,7 +7046,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_element_instance_variables(
         self,
@@ -7107,7 +7107,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_element_instance_variables_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7117,7 +7117,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_element_instance(
         self,
@@ -7178,7 +7178,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_element_instance",
@@ -7195,8 +7195,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -7206,7 +7206,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_element_instance_incidents(
         self,
@@ -7284,7 +7284,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_element_instance_incidents",
@@ -7301,8 +7301,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -7312,7 +7312,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_element_instance_wait_states(
         self,
@@ -7382,7 +7382,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_element_instance_wait_states",
@@ -7399,8 +7399,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -7410,7 +7410,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_element_instances(
         self,
@@ -7471,7 +7471,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_element_instances",
@@ -7488,8 +7488,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -7499,7 +7499,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_cluster_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status of the whole cluster
@@ -7547,7 +7547,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_cluster_exporting_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7557,7 +7557,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status
@@ -7604,7 +7604,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_exporting_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7614,7 +7614,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def pause_cluster_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -7664,7 +7664,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = pause_cluster_exporting_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7674,7 +7674,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def pause_exporting(self, *, soft: bool | Unset = UNSET, **kwargs: Any) -> None:
         """Pause exporting
@@ -7720,7 +7720,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = pause_exporting_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7730,7 +7730,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_cluster_exporting(self, **kwargs: Any) -> None:
         """Resume exporting across the whole cluster
@@ -7771,7 +7771,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_cluster_exporting_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7781,7 +7781,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_exporting(self, **kwargs: Any) -> None:
         """Resume exporting
@@ -7815,7 +7815,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_exporting_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7825,7 +7825,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def evaluate_expression(
         self, *, data: ExpressionEvaluationRequest, **kwargs: Any
@@ -7883,7 +7883,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = evaluate_expression_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -7893,7 +7893,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_form_by_key(
         self,
@@ -7949,7 +7949,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_form_by_key",
@@ -7966,8 +7966,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -7977,7 +7977,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_global_task_listener(
         self, *, data: CreateGlobalTaskListenerRequest, **kwargs: Any
@@ -8028,7 +8028,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_global_task_listener_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8038,7 +8038,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_global_task_listener(self, id: str, **kwargs: Any) -> None:
         """Delete global user task listener
@@ -8079,7 +8079,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_global_task_listener_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8089,7 +8089,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_global_task_listener(
         self, id: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -8142,7 +8142,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_global_task_listener",
@@ -8159,8 +8159,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8170,7 +8170,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_global_task_listeners(
         self,
@@ -8231,7 +8231,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_global_task_listeners",
@@ -8248,8 +8248,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8259,7 +8259,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_global_task_listener(
         self, id: str, *, data: UpdateGlobalTaskListenerRequest, **kwargs: Any
@@ -8311,7 +8311,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_global_task_listener_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8321,7 +8321,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_client_to_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -8374,7 +8374,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_client_to_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8384,7 +8384,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_mapping_rule_to_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -8431,7 +8431,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_mapping_rule_to_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8441,7 +8441,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_user_to_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -8487,7 +8487,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_user_to_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8497,7 +8497,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_group(
         self, *, data: GroupCreateRequest | Unset = UNSET, **kwargs: Any
@@ -8557,7 +8557,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8567,7 +8567,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_group(self, group_id: GroupId, **kwargs: Any) -> None:
         """Delete group
@@ -8604,7 +8604,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -8614,7 +8614,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_group(
         self,
@@ -8669,7 +8669,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_group", True, _invoke, consistency, _on_retry, self._clock
@@ -8681,8 +8681,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8692,7 +8692,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_clients_for_group(
         self,
@@ -8756,7 +8756,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_clients_for_group",
@@ -8773,8 +8773,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8784,7 +8784,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_groups(
         self,
@@ -8843,7 +8843,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_groups", False, _invoke, consistency, _on_retry, self._clock
@@ -8855,8 +8855,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8866,7 +8866,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_group(
         self,
@@ -8931,7 +8931,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_mapping_rules_for_group",
@@ -8948,8 +8948,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -8959,7 +8959,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_roles_for_group(
         self,
@@ -9024,7 +9024,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_roles_for_group",
@@ -9041,8 +9041,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9052,7 +9052,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_users_for_group(
         self,
@@ -9116,7 +9116,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_users_for_group",
@@ -9133,8 +9133,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9144,7 +9144,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_client_from_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -9197,7 +9197,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_client_from_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9207,7 +9207,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_mapping_rule_from_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -9253,7 +9253,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_mapping_rule_from_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9263,7 +9263,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_user_from_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -9311,7 +9311,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_user_from_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9321,7 +9321,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_group(
         self, group_id: GroupId, *, data: GroupUpdateRequest, **kwargs: Any
@@ -9365,7 +9365,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9375,7 +9375,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_incident(
         self,
@@ -9431,7 +9431,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_incident", True, _invoke, consistency, _on_retry, self._clock
@@ -9443,8 +9443,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9454,7 +9454,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics_by_definition(
         self,
@@ -9521,7 +9521,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_definition",
@@ -9538,8 +9538,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9549,7 +9549,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics_by_error(
         self,
@@ -9611,7 +9611,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_error",
@@ -9628,8 +9628,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9639,7 +9639,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resolve_incident(
         self,
@@ -9685,7 +9685,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resolve_incident_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9695,7 +9695,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_incidents(
         self,
@@ -9754,7 +9754,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_incidents",
@@ -9771,8 +9771,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -9782,7 +9782,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def activate_jobs(
         self, *, data: JobActivationRequest, **kwargs: Any
@@ -9847,7 +9847,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = activate_jobs_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -9857,7 +9857,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def complete_job(
         self,
@@ -10022,7 +10022,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_global_job_statistics",
@@ -10039,8 +10039,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10050,7 +10050,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_job_error_statistics(
         self,
@@ -10117,7 +10117,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_job_error_statistics",
@@ -10134,8 +10134,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10145,7 +10145,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_job_time_series_statistics(
         self,
@@ -10214,7 +10214,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_job_time_series_statistics",
@@ -10231,8 +10231,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10242,7 +10242,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_job_type_statistics(
         self,
@@ -10303,7 +10303,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_job_type_statistics",
@@ -10320,8 +10320,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10331,7 +10331,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_job_worker_statistics(
         self,
@@ -10398,7 +10398,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_job_worker_statistics",
@@ -10415,8 +10415,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10426,7 +10426,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_jobs(
         self,
@@ -10485,7 +10485,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_jobs", False, _invoke, consistency, _on_retry, self._clock
@@ -10497,8 +10497,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10508,7 +10508,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def throw_job_error(
         self, job_key: JobKey, *, data: JobErrorRequest, **kwargs: Any
@@ -10603,7 +10603,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_job_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -10613,7 +10613,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_jobs_batch_operation(
         self, *, data: JobBatchUpdateRequest, **kwargs: Any
@@ -10670,7 +10670,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_jobs_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -10680,7 +10680,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_license(self, **kwargs: Any) -> LicenseResponse:
         """Get license status
@@ -10713,7 +10713,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_license_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -10723,7 +10723,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_mapping_rule(
         self, *, data: MappingRuleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -10774,7 +10774,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_mapping_rule_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -10784,7 +10784,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_mapping_rule(
         self, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -10825,7 +10825,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_mapping_rule_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -10835,7 +10835,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_mapping_rule(
         self,
@@ -10889,7 +10889,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_mapping_rule",
@@ -10906,8 +10906,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -10917,7 +10917,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_mapping_rule(
         self,
@@ -10978,7 +10978,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_mapping_rule",
@@ -10995,8 +10995,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11006,7 +11006,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_mapping_rule(
         self,
@@ -11060,7 +11060,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_mapping_rule_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11070,7 +11070,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def correlate_message(
         self, *, data: MessageCorrelationRequest, **kwargs: Any
@@ -11131,7 +11131,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = correlate_message_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11141,7 +11141,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def publish_message(
         self, *, data: MessagePublicationRequest, **kwargs: Any
@@ -11201,7 +11201,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = publish_message_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11211,7 +11211,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_correlated_message_subscriptions(
         self,
@@ -11272,7 +11272,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_correlated_message_subscriptions",
@@ -11289,8 +11289,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11300,7 +11300,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_message_subscriptions(
         self,
@@ -11373,7 +11373,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_message_subscriptions",
@@ -11390,8 +11390,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11401,7 +11401,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def activate_probes(
         self, *, data: ProbeActivationRequest, **kwargs: Any
@@ -11479,7 +11479,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = activate_probes_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11489,7 +11489,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def answer_probe(
         self,
@@ -11551,7 +11551,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = answer_probe_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11561,7 +11561,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_probe(
         self, *, data: ProbeCreationRequest, **kwargs: Any
@@ -11642,7 +11642,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_probe_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -11652,7 +11652,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition(
         self,
@@ -11715,7 +11715,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition",
@@ -11732,8 +11732,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11743,7 +11743,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition_instance_statistics(
         self,
@@ -11804,7 +11804,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition_instance_statistics",
@@ -11821,8 +11821,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11832,7 +11832,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition_instance_version_statistics(
         self,
@@ -11900,7 +11900,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition_instance_version_statistics",
@@ -11917,8 +11917,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -11928,7 +11928,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition_message_subscription_statistics(
         self,
@@ -11993,7 +11993,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition_message_subscription_statistics",
@@ -12010,8 +12010,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12021,7 +12021,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition_statistics(
         self,
@@ -12089,7 +12089,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition_statistics",
@@ -12106,8 +12106,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12117,7 +12117,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_definition_xml(
         self,
@@ -12180,7 +12180,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_definition_xml",
@@ -12197,8 +12197,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12208,7 +12208,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_start_process_form(
         self,
@@ -12273,7 +12273,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_start_process_form",
@@ -12290,8 +12290,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12301,7 +12301,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_process_definitions(
         self,
@@ -12373,7 +12373,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_process_definitions_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12383,7 +12383,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_process_definition_variable_names(
         self,
@@ -12452,7 +12452,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_process_definition_variable_names",
@@ -12469,8 +12469,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12480,7 +12480,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_process_definitions(
         self,
@@ -12541,7 +12541,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_process_definitions",
@@ -12558,8 +12558,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -12569,7 +12569,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def suspend_process_definitions(
         self,
@@ -12644,7 +12644,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = suspend_process_definitions_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12654,7 +12654,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_process_instance_business_id(
         self,
@@ -12715,7 +12715,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_process_instance_business_id_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12725,7 +12725,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def cancel_process_instance(
         self,
@@ -12786,7 +12786,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = cancel_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12796,7 +12796,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def cancel_process_instances_batch_operation(
         self, *, data: ProcessInstanceCancellationBatchOperationRequest, **kwargs: Any
@@ -12850,7 +12850,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = cancel_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12860,7 +12860,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_process_instance(
         self,
@@ -12969,7 +12969,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -12979,7 +12979,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_process_instance(
         self,
@@ -13030,7 +13030,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13040,7 +13040,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_process_instances_batch_operation(
         self, *, data: ProcessInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -13091,7 +13091,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13101,7 +13101,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance(
         self,
@@ -13162,7 +13162,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance",
@@ -13179,8 +13179,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -13190,7 +13190,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_call_hierarchy(
         self,
@@ -13255,7 +13255,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_call_hierarchy",
@@ -13272,8 +13272,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -13283,7 +13283,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_sequence_flows(
         self,
@@ -13347,7 +13347,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_sequence_flows",
@@ -13364,8 +13364,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -13375,7 +13375,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics(
         self,
@@ -13439,7 +13439,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_statistics",
@@ -13456,8 +13456,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -13467,7 +13467,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_process_instance_wait_state_statistics(
         self,
@@ -13530,7 +13530,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_process_instance_wait_state_statistics",
@@ -13547,8 +13547,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -13558,7 +13558,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def migrate_process_instance(
         self,
@@ -13629,7 +13629,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = migrate_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13639,7 +13639,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def migrate_process_instances_batch_operation(
         self, *, data: ProcessInstanceMigrationBatchOperationRequest, **kwargs: Any
@@ -13698,7 +13698,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = migrate_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13708,7 +13708,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def modify_process_instance(
         self,
@@ -13763,7 +13763,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = modify_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13773,7 +13773,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def modify_process_instances_batch_operation(
         self, *, data: ProcessInstanceModificationBatchOperationRequest, **kwargs: Any
@@ -13834,7 +13834,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = modify_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13844,7 +13844,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resolve_incidents_batch_operation(
         self,
@@ -13898,7 +13898,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resolve_incidents_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13908,7 +13908,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resolve_process_instance_incidents(
         self, process_instance_key: ProcessInstanceKey, **kwargs: Any
@@ -13957,7 +13957,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resolve_process_instance_incidents_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -13967,7 +13967,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_process_instance(
         self,
@@ -14020,7 +14020,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14030,7 +14030,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resume_process_instances_batch_operation(
         self, *, data: ProcessInstanceResumptionBatchOperationRequest, **kwargs: Any
@@ -14085,7 +14085,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resume_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14095,7 +14095,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_process_instance_incidents(
         self,
@@ -14172,7 +14172,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_process_instance_incidents",
@@ -14189,8 +14189,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -14200,7 +14200,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_process_instances(
         self,
@@ -14272,7 +14272,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_process_instances",
@@ -14289,8 +14289,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -14300,7 +14300,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def suspend_process_instance(
         self,
@@ -14353,7 +14353,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = suspend_process_instance_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14363,7 +14363,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def suspend_process_instances_batch_operation(
         self, *, data: ProcessInstanceSuspensionBatchOperationRequest, **kwargs: Any
@@ -14418,7 +14418,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = suspend_process_instances_batch_operation_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14428,7 +14428,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def change_cluster_mode(
         self, *, mode: Mode, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -14487,7 +14487,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = change_cluster_mode_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14497,7 +14497,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def change_cluster_mode_as_cluster_admin(
         self,
@@ -14567,7 +14567,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = change_cluster_mode_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14577,7 +14577,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_restore_status(self, **kwargs: Any) -> RestoreStatusResponse:
         """Get the status of the restore that is currently in progress
@@ -14615,7 +14615,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_restore_status_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14625,7 +14625,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def restore(
         self, *, data: RestoreRequest, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -14685,7 +14685,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = restore_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14695,7 +14695,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def restore_as_cluster_admin(
         self,
@@ -14778,7 +14778,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = restore_as_cluster_admin_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14788,7 +14788,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_deployment(
         self, *, data: CreateDeploymentData, **kwargs: Any
@@ -14864,7 +14864,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_deployment_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14874,7 +14874,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_resource(
         self,
@@ -14945,7 +14945,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_resource_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -14955,7 +14955,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_resource(
         self,
@@ -15013,7 +15013,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_resource", True, _invoke, consistency, _on_retry, self._clock
@@ -15025,8 +15025,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15036,7 +15036,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_resource_content(
         self,
@@ -15097,7 +15097,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_resource_content",
@@ -15114,8 +15114,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15125,7 +15125,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_resource_content_binary(
         self,
@@ -15185,7 +15185,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_resource_content_binary",
@@ -15202,8 +15202,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15213,7 +15213,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_resources(
         self,
@@ -15277,7 +15277,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_resources",
@@ -15294,8 +15294,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15305,7 +15305,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_role_to_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -15356,7 +15356,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_role_to_client_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15366,7 +15366,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_role_to_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -15412,7 +15412,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_role_to_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15422,7 +15422,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_role_to_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -15469,7 +15469,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_role_to_mapping_rule_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15479,7 +15479,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_role_to_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -15525,7 +15525,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_role_to_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15535,7 +15535,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_role(
         self, *, data: RoleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -15580,7 +15580,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_role_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15590,7 +15590,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_role(self, role_id: RoleId, **kwargs: Any) -> None:
         """Delete role
@@ -15627,7 +15627,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_role_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -15637,7 +15637,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_role(
         self,
@@ -15692,7 +15692,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_role", True, _invoke, consistency, _on_retry, self._clock
@@ -15704,8 +15704,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15715,7 +15715,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_clients_for_role(
         self,
@@ -15779,7 +15779,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_clients_for_role",
@@ -15796,8 +15796,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15807,7 +15807,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_groups_for_role(
         self,
@@ -15870,7 +15870,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_groups_for_role",
@@ -15887,8 +15887,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15898,7 +15898,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_role(
         self,
@@ -15963,7 +15963,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_mapping_rules_for_role",
@@ -15980,8 +15980,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -15991,7 +15991,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_roles(
         self,
@@ -16050,7 +16050,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_roles", False, _invoke, consistency, _on_retry, self._clock
@@ -16062,8 +16062,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -16073,7 +16073,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_users_for_role(
         self,
@@ -16135,7 +16135,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_users_for_role",
@@ -16152,8 +16152,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -16163,7 +16163,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_role_from_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -16215,7 +16215,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_role_from_client_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16225,7 +16225,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_role_from_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -16272,7 +16272,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_role_from_group_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16282,7 +16282,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_role_from_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -16328,7 +16328,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_role_from_mapping_rule_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16338,7 +16338,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_role_from_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -16385,7 +16385,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_role_from_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16395,7 +16395,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_role(
         self, role_id: RoleId, *, data: RoleUpdateRequest, **kwargs: Any
@@ -16439,7 +16439,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_role_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16449,7 +16449,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def list_secrets(
         self, *, data: SecretListRequest | Unset = UNSET, **kwargs: Any
@@ -16517,7 +16517,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = list_secrets_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16527,7 +16527,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def resolve_secrets(
         self, *, data: SecretResolveRequest, **kwargs: Any
@@ -16600,7 +16600,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = resolve_secrets_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16610,7 +16610,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_admin_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -16660,7 +16660,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_admin_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16670,7 +16670,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def broadcast_signal(
         self, *, data: SignalBroadcastRequest, **kwargs: Any
@@ -16725,7 +16725,7 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = broadcast_signal_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16735,7 +16735,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_system_configuration(self, **kwargs: Any) -> SystemConfigurationResponse:
         """System configuration (alpha)
@@ -16775,7 +16775,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = get_system_configuration_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16785,7 +16785,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_usage_metrics(
         self,
@@ -16849,7 +16849,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_usage_metrics",
@@ -16866,8 +16866,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -16877,7 +16877,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_client_to_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -16929,7 +16929,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_client_to_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16939,7 +16939,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_group_to_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -16986,7 +16986,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_group_to_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -16996,7 +16996,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_mapping_rule_to_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -17042,7 +17042,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_mapping_rule_to_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17052,7 +17052,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_role_to_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -17098,7 +17098,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_role_to_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17108,7 +17108,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_user_to_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -17153,7 +17153,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_user_to_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17163,7 +17163,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_tenant(
         self, *, data: TenantCreateRequest, **kwargs: Any
@@ -17211,7 +17211,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17221,7 +17221,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_tenant(self, tenant_id: TenantId, **kwargs: Any) -> None:
         """Delete tenant
@@ -17259,7 +17259,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17269,7 +17269,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_tenant(
         self,
@@ -17325,7 +17325,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_tenant", True, _invoke, consistency, _on_retry, self._clock
@@ -17337,8 +17337,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17348,7 +17348,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_clients_for_tenant(
         self,
@@ -17407,7 +17407,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_clients_for_tenant",
@@ -17424,8 +17424,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17435,7 +17435,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_group_ids_for_tenant(
         self,
@@ -17495,7 +17495,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_group_ids_for_tenant",
@@ -17512,8 +17512,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17523,7 +17523,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_tenant(
         self,
@@ -17583,7 +17583,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_mapping_rules_for_tenant",
@@ -17600,8 +17600,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17611,7 +17611,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_roles_for_tenant(
         self,
@@ -17671,7 +17671,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_roles_for_tenant",
@@ -17688,8 +17688,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17699,7 +17699,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_tenants(
         self,
@@ -17759,7 +17759,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_tenants",
@@ -17776,8 +17776,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17787,7 +17787,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_users_for_tenant(
         self,
@@ -17846,7 +17846,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_users_for_tenant",
@@ -17863,8 +17863,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -17874,7 +17874,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_client_from_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -17926,7 +17926,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_client_from_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17936,7 +17936,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_group_from_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -17984,7 +17984,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_group_from_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -17994,7 +17994,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_mapping_rule_from_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -18040,7 +18040,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_mapping_rule_from_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18050,7 +18050,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_role_from_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -18098,7 +18098,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_role_from_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18108,7 +18108,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_user_from_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -18155,7 +18155,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_user_from_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18165,7 +18165,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_tenant(
         self, tenant_id: TenantId, *, data: TenantUpdateRequest, **kwargs: Any
@@ -18209,7 +18209,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_tenant_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18219,7 +18219,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def create_user(self, *, data: UserRequest, **kwargs: Any) -> UserCreateResult:
         """Create user
@@ -18267,7 +18267,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = create_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18277,7 +18277,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def delete_user(self, username: Username, **kwargs: Any) -> None:
         """Delete user
@@ -18314,7 +18314,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = delete_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18324,7 +18324,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_user(
         self,
@@ -18379,7 +18379,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_user", True, _invoke, consistency, _on_retry, self._clock
@@ -18391,8 +18391,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -18402,7 +18402,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_users(
         self,
@@ -18461,7 +18461,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_users", False, _invoke, consistency, _on_retry, self._clock
@@ -18473,8 +18473,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -18484,7 +18484,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_user(
         self, username: Username, *, data: UserUpdateRequest, **kwargs: Any
@@ -18531,7 +18531,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_user_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18541,7 +18541,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def assign_user_task(
         self,
@@ -18595,7 +18595,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = assign_user_task_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18605,7 +18605,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def complete_user_task(
         self,
@@ -18718,7 +18718,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_user_task", True, _invoke, consistency, _on_retry, self._clock
@@ -18730,8 +18730,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -18741,7 +18741,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_user_task_form(
         self,
@@ -18801,7 +18801,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_user_task_form",
@@ -18818,8 +18818,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -18829,7 +18829,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def lookup_user_task(
         self,
@@ -18898,7 +18898,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = lookup_user_task_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -18908,7 +18908,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_user_task_audit_logs(
         self,
@@ -18970,7 +18970,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_user_task_audit_logs",
@@ -18987,8 +18987,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -18998,7 +18998,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_user_task_effective_variables(
         self,
@@ -19067,7 +19067,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_user_task_effective_variables",
@@ -19084,8 +19084,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19095,7 +19095,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_user_task_variables(
         self,
@@ -19164,7 +19164,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_user_task_variables",
@@ -19181,8 +19181,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19192,7 +19192,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_user_tasks(
         self,
@@ -19251,7 +19251,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_user_tasks",
@@ -19268,8 +19268,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19279,7 +19279,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def unassign_user_task(self, user_task_key: UserTaskKey, **kwargs: Any) -> None:
         """Unassign user task
@@ -19321,7 +19321,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = unassign_user_task_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -19331,7 +19331,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def update_user_task(
         self,
@@ -19387,7 +19387,7 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        self._bp.acquire()
+        _bp_permit = self._bp.acquire()
         try:
             _result = update_user_task_sync(**_kwargs)
             self._bp.record_healthy_hint()
@@ -19397,7 +19397,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_variable(
         self,
@@ -19459,7 +19459,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_variable", True, _invoke, consistency, _on_retry, self._clock
@@ -19471,8 +19471,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19482,7 +19482,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def get_variable_history_item(
         self,
@@ -19549,7 +19549,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "get_variable_history_item",
@@ -19566,8 +19566,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19577,7 +19577,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_variable_history(
         self,
@@ -19658,7 +19658,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_variable_history",
@@ -19675,8 +19675,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19686,7 +19686,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
     def search_variables(
         self,
@@ -19753,7 +19753,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            self._bp.acquire()
+            _bp_permit = self._bp.acquire()
             try:
                 _result = eventual_poll(
                     "search_variables",
@@ -19770,8 +19770,8 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
             finally:
-                self._bp.release()
-        self._bp.acquire()
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
         try:
             _result = _invoke()
             self._bp.record_healthy_hint()
@@ -19781,7 +19781,7 @@ class CamundaClient:
                 self._bp.record_backpressure()
             raise
         finally:
-            self._bp.release()
+            self._bp.release(_bp_permit)
 
 
 class CamundaAsyncClient:
@@ -20207,7 +20207,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -20217,7 +20217,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_agent_definition(
         self,
@@ -20278,7 +20278,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_agent_definition",
@@ -20295,8 +20295,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20306,7 +20306,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_agent_definitions(
         self,
@@ -20364,7 +20364,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_agent_definitions",
@@ -20381,8 +20381,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20392,7 +20392,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_agent_instance(
         self, *, data: AgentInstanceCreationRequest, **kwargs: Any
@@ -20471,7 +20471,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_agent_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -20481,7 +20481,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_agent_instance(
         self,
@@ -20541,7 +20541,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_agent_instance",
@@ -20558,8 +20558,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20569,7 +20569,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_agent_instance_history(
         self,
@@ -20634,7 +20634,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_agent_instance_history",
@@ -20651,8 +20651,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20662,7 +20662,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_agent_instances(
         self,
@@ -20721,7 +20721,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_agent_instances",
@@ -20738,8 +20738,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20749,7 +20749,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_agent_instance(
         self,
@@ -20830,7 +20830,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_agent_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -20840,7 +20840,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_audit_log(
         self,
@@ -20896,7 +20896,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_audit_log", True, _invoke, consistency, _on_retry, self._clock
@@ -20908,8 +20908,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -20919,7 +20919,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_audit_logs(
         self,
@@ -20980,7 +20980,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_audit_logs",
@@ -20997,8 +20997,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -21008,7 +21008,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_authentication(self, **kwargs: Any) -> CamundaUserResult:
         """Get current user
@@ -21048,7 +21048,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_authentication_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21058,7 +21058,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_own_authorizations(
         self,
@@ -21125,7 +21125,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_own_authorizations",
@@ -21142,8 +21142,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -21153,7 +21153,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_authorization(
         self,
@@ -21212,7 +21212,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_authorization_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21222,7 +21222,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_authorization(
         self, authorization_key: AuthorizationKey, **kwargs: Any
@@ -21266,7 +21266,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_authorization_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21276,7 +21276,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_authorization(
         self,
@@ -21336,7 +21336,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_authorization",
@@ -21353,8 +21353,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -21364,7 +21364,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_authorizations(
         self,
@@ -21425,7 +21425,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_authorizations",
@@ -21442,8 +21442,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -21453,7 +21453,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_authorization(
         self,
@@ -21513,7 +21513,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_authorization_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21523,7 +21523,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_history_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete history backup
@@ -21570,7 +21570,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_history_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21580,7 +21580,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -21643,7 +21643,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21653,7 +21653,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete runtime backup
@@ -21696,7 +21696,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_runtime_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21706,7 +21706,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -21768,7 +21768,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21778,7 +21778,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_state(self, **kwargs: Any) -> None:
         """Delete runtime backup state
@@ -21818,7 +21818,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_runtime_backup_state_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21828,7 +21828,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -21883,7 +21883,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_runtime_backup_state_as_cluster_admin_asyncio(
                 **_kwargs
@@ -21895,7 +21895,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_history_backup(
         self, backup_id: int, **kwargs: Any
@@ -21944,7 +21944,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_history_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -21954,7 +21954,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -22020,7 +22020,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22030,7 +22030,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup(self, backup_id: int, **kwargs: Any) -> BackupInfo:
         """Get runtime backup
@@ -22077,7 +22077,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_runtime_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22087,7 +22087,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -22153,7 +22153,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22163,7 +22163,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Get runtime backup state
@@ -22214,7 +22214,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_runtime_backup_state_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22224,7 +22224,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -22288,7 +22288,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22298,7 +22298,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def list_history_backups(
         self,
@@ -22355,7 +22355,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await list_history_backups_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22365,7 +22365,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def list_history_backups_as_cluster_admin(
         self,
@@ -22436,7 +22436,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22446,7 +22446,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def list_runtime_backups(
         self, *, prefix: str | Unset = UNSET, **kwargs: Any
@@ -22496,7 +22496,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await list_runtime_backups_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22506,7 +22506,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def list_runtime_backups_as_cluster_admin(
         self,
@@ -22578,7 +22578,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22588,7 +22588,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def sync_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Force-write runtime backup state
@@ -22631,7 +22631,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await sync_runtime_backup_state_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22641,7 +22641,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def sync_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -22700,7 +22700,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await sync_runtime_backup_state_as_cluster_admin_asyncio(
                 **_kwargs
@@ -22712,7 +22712,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def take_history_backup(
         self, *, data: TakeHistoryBackupRequest, **kwargs: Any
@@ -22772,7 +22772,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await take_history_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22782,7 +22782,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def take_history_backup_as_cluster_admin(
         self,
@@ -22856,7 +22856,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22866,7 +22866,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def take_runtime_backup(
         self, *, data: TakeRuntimeBackupRequest | Unset = UNSET, **kwargs: Any
@@ -22923,7 +22923,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await take_runtime_backup_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -22933,7 +22933,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def take_runtime_backup_as_cluster_admin(
         self,
@@ -23015,7 +23015,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23025,7 +23025,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def cancel_batch_operation(
         self,
@@ -23076,7 +23076,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await cancel_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23086,7 +23086,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_batch_operation(
         self,
@@ -23145,7 +23145,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_batch_operation",
@@ -23162,8 +23162,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -23173,7 +23173,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_batch_operation(
         self,
@@ -23225,7 +23225,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23235,7 +23235,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_batch_operation_items(
         self,
@@ -23295,7 +23295,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_batch_operation_items",
@@ -23312,8 +23312,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -23323,7 +23323,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_batch_operations(
         self,
@@ -23382,7 +23382,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_batch_operations",
@@ -23399,8 +23399,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -23410,7 +23410,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def suspend_batch_operation(
         self,
@@ -23462,7 +23462,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await suspend_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23472,7 +23472,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def add_clock(self, *, data: ClockAddRequest, **kwargs: Any) -> ClockResult:
         """Add time to internal clock
@@ -23526,7 +23526,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await add_clock_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23536,7 +23536,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_clock(self, **kwargs: Any) -> ClockResult:
         """Get internal clock
@@ -23579,7 +23579,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_clock_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23589,7 +23589,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def pin_clock(self, *, data: ClockPinRequest, **kwargs: Any) -> None:
         """Pin internal clock (alpha)
@@ -23636,7 +23636,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await pin_clock_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23646,7 +23646,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def reset_clock(self, **kwargs: Any) -> None:
         """Reset internal clock (alpha)
@@ -23686,7 +23686,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await reset_clock_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23696,7 +23696,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def cancel_cluster_rebalance(
         self, **kwargs: Any
@@ -23751,7 +23751,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await cancel_cluster_rebalance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23761,7 +23761,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_cluster_rebalance(self, **kwargs: Any) -> ClusterBalanceResponse:
         """Report the cluster's current leadership balance
@@ -23814,7 +23814,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_cluster_rebalance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23824,7 +23824,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_cluster_status(self, **kwargs: Any) -> ClusterStatusResponse:
         """Get the status of the whole cluster
@@ -23865,7 +23865,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_cluster_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23875,7 +23875,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_cluster_topology(self, **kwargs: Any) -> ClusterTopologyResponse:
         """Get the topology of the whole cluster
@@ -23925,7 +23925,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_cluster_topology_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23935,7 +23935,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_cluster_upgrade_status(
         self, **kwargs: Any
@@ -23975,7 +23975,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_cluster_upgrade_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -23985,7 +23985,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_status(self, **kwargs: Any) -> None:
         """Get physical tenant status
@@ -24016,7 +24016,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24026,7 +24026,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_topology(self, **kwargs: Any) -> TopologyResponse:
         """Get cluster topology
@@ -24060,7 +24060,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_topology_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24070,7 +24070,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def trigger_cluster_rebalance(
         self,
@@ -24144,7 +24144,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await trigger_cluster_rebalance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24154,7 +24154,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_global_cluster_variable(
         self, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -24203,7 +24203,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_global_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24213,7 +24213,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_tenant_cluster_variable(
         self, tenant_id: TenantId, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -24265,7 +24265,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_tenant_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24275,7 +24275,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_global_cluster_variable(self, name: str, **kwargs: Any) -> None:
         """Delete a global-scoped cluster variable
@@ -24316,7 +24316,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_global_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24326,7 +24326,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_tenant_cluster_variable(
         self, tenant_id: TenantId, name: str, **kwargs: Any
@@ -24373,7 +24373,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_tenant_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24383,7 +24383,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_global_cluster_variable(
         self, name: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -24438,7 +24438,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_global_cluster_variable",
@@ -24455,8 +24455,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -24466,7 +24466,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_tenant_cluster_variable(
         self,
@@ -24530,7 +24530,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_tenant_cluster_variable",
@@ -24547,8 +24547,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -24558,7 +24558,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_cluster_variables(
         self,
@@ -24620,7 +24620,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_cluster_variables",
@@ -24637,8 +24637,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -24648,7 +24648,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_global_cluster_variable(
         self, name: str, *, data: UpdateClusterVariableRequest, **kwargs: Any
@@ -24700,7 +24700,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_global_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24710,7 +24710,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_tenant_cluster_variable(
         self,
@@ -24769,7 +24769,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_tenant_cluster_variable_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24779,7 +24779,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def evaluate_conditionals(
         self, *, data: ConditionalEvaluationInstruction, **kwargs: Any
@@ -24841,7 +24841,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await evaluate_conditionals_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24851,7 +24851,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def evaluate_decision(
         self, *, data: DecisionEvaluationByID | DecisionEvaluationByKey, **kwargs: Any
@@ -24926,7 +24926,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await evaluate_decision_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -24936,7 +24936,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_decision_definition(
         self,
@@ -24997,7 +24997,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_decision_definition",
@@ -25014,8 +25014,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25025,7 +25025,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_decision_definition_xml(
         self,
@@ -25086,7 +25086,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_decision_definition_xml",
@@ -25103,8 +25103,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25114,7 +25114,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_decision_definitions(
         self,
@@ -25175,7 +25175,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_decision_definitions",
@@ -25192,8 +25192,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25203,7 +25203,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_decision_instance(
         self,
@@ -25253,7 +25253,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_decision_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -25263,7 +25263,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_decision_instances_batch_operation(
         self, *, data: DecisionInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -25313,7 +25313,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_decision_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -25323,7 +25323,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_decision_instance(
         self,
@@ -25387,7 +25387,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_decision_instance",
@@ -25404,8 +25404,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25415,7 +25415,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_decision_instances(
         self,
@@ -25476,7 +25476,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_decision_instances",
@@ -25493,8 +25493,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25504,7 +25504,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_decision_requirements(
         self,
@@ -25565,7 +25565,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_decision_requirements",
@@ -25582,8 +25582,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25593,7 +25593,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_decision_requirements_xml(
         self,
@@ -25654,7 +25654,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_decision_requirements_xml",
@@ -25671,8 +25671,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25682,7 +25682,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_decision_requirements(
         self,
@@ -25743,7 +25743,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_decision_requirements",
@@ -25760,8 +25760,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -25771,7 +25771,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_document(
         self,
@@ -25826,7 +25826,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_document_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -25836,7 +25836,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_document_link(
         self,
@@ -25890,7 +25890,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_document_link_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -25900,7 +25900,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_documents(
         self, *, data: CreateDocumentsData, store_id: str | Unset = UNSET, **kwargs: Any
@@ -25972,7 +25972,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_documents_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -25982,7 +25982,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_document(
         self, document_id: DocumentId, *, store_id: str | Unset = UNSET, **kwargs: Any
@@ -26023,7 +26023,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_document_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26033,7 +26033,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_document(
         self,
@@ -26082,7 +26082,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_document_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26092,7 +26092,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_element_instance_variables(
         self,
@@ -26153,7 +26153,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_element_instance_variables_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26163,7 +26163,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_element_instance(
         self,
@@ -26224,7 +26224,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_element_instance",
@@ -26241,8 +26241,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -26252,7 +26252,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_element_instance_incidents(
         self,
@@ -26330,7 +26330,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_element_instance_incidents",
@@ -26347,8 +26347,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -26358,7 +26358,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_element_instance_wait_states(
         self,
@@ -26428,7 +26428,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_element_instance_wait_states",
@@ -26445,8 +26445,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -26456,7 +26456,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_element_instances(
         self,
@@ -26517,7 +26517,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_element_instances",
@@ -26534,8 +26534,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -26545,7 +26545,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_cluster_exporting_status(
         self, **kwargs: Any
@@ -26595,7 +26595,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_cluster_exporting_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26605,7 +26605,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status
@@ -26652,7 +26652,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_exporting_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26662,7 +26662,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def pause_cluster_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -26712,7 +26712,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await pause_cluster_exporting_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26722,7 +26722,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def pause_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -26770,7 +26770,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await pause_exporting_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26780,7 +26780,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_cluster_exporting(self, **kwargs: Any) -> None:
         """Resume exporting across the whole cluster
@@ -26821,7 +26821,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_cluster_exporting_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26831,7 +26831,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_exporting(self, **kwargs: Any) -> None:
         """Resume exporting
@@ -26865,7 +26865,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_exporting_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26875,7 +26875,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def evaluate_expression(
         self, *, data: ExpressionEvaluationRequest, **kwargs: Any
@@ -26935,7 +26935,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await evaluate_expression_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -26945,7 +26945,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_form_by_key(
         self,
@@ -27001,7 +27001,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_form_by_key",
@@ -27018,8 +27018,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27029,7 +27029,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_global_task_listener(
         self, *, data: CreateGlobalTaskListenerRequest, **kwargs: Any
@@ -27080,7 +27080,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_global_task_listener_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27090,7 +27090,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_global_task_listener(self, id: str, **kwargs: Any) -> None:
         """Delete global user task listener
@@ -27131,7 +27131,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_global_task_listener_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27141,7 +27141,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_global_task_listener(
         self, id: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -27194,7 +27194,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_global_task_listener",
@@ -27211,8 +27211,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27222,7 +27222,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_global_task_listeners(
         self,
@@ -27283,7 +27283,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_global_task_listeners",
@@ -27300,8 +27300,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27311,7 +27311,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_global_task_listener(
         self, id: str, *, data: UpdateGlobalTaskListenerRequest, **kwargs: Any
@@ -27363,7 +27363,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_global_task_listener_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27373,7 +27373,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_client_to_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -27426,7 +27426,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_client_to_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27436,7 +27436,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_mapping_rule_to_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -27483,7 +27483,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_mapping_rule_to_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27493,7 +27493,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_user_to_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -27541,7 +27541,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_user_to_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27551,7 +27551,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_group(
         self, *, data: GroupCreateRequest | Unset = UNSET, **kwargs: Any
@@ -27611,7 +27611,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27621,7 +27621,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_group(self, group_id: GroupId, **kwargs: Any) -> None:
         """Delete group
@@ -27658,7 +27658,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -27668,7 +27668,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_group(
         self,
@@ -27723,7 +27723,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_group", True, _invoke, consistency, _on_retry, self._clock
@@ -27735,8 +27735,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27746,7 +27746,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_clients_for_group(
         self,
@@ -27810,7 +27810,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_clients_for_group",
@@ -27827,8 +27827,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27838,7 +27838,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_groups(
         self,
@@ -27897,7 +27897,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_groups", False, _invoke, consistency, _on_retry, self._clock
@@ -27909,8 +27909,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -27920,7 +27920,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_group(
         self,
@@ -27985,7 +27985,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_group",
@@ -28002,8 +28002,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28013,7 +28013,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_roles_for_group(
         self,
@@ -28078,7 +28078,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_roles_for_group",
@@ -28095,8 +28095,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28106,7 +28106,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_users_for_group(
         self,
@@ -28170,7 +28170,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_users_for_group",
@@ -28187,8 +28187,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28198,7 +28198,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_client_from_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -28251,7 +28251,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_client_from_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28261,7 +28261,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_mapping_rule_from_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -28307,7 +28307,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_mapping_rule_from_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28317,7 +28317,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_user_from_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -28365,7 +28365,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_user_from_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28375,7 +28375,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_group(
         self, group_id: GroupId, *, data: GroupUpdateRequest, **kwargs: Any
@@ -28419,7 +28419,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28429,7 +28429,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_incident(
         self,
@@ -28485,7 +28485,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_incident", True, _invoke, consistency, _on_retry, self._clock
@@ -28497,8 +28497,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28508,7 +28508,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics_by_definition(
         self,
@@ -28577,7 +28577,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_definition",
@@ -28594,8 +28594,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28605,7 +28605,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics_by_error(
         self,
@@ -28667,7 +28667,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_error",
@@ -28684,8 +28684,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28695,7 +28695,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resolve_incident(
         self,
@@ -28741,7 +28741,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resolve_incident_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28751,7 +28751,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_incidents(
         self,
@@ -28810,7 +28810,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_incidents",
@@ -28827,8 +28827,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -28838,7 +28838,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def activate_jobs(
         self, *, data: JobActivationRequest, **kwargs: Any
@@ -28903,7 +28903,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await activate_jobs_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -28913,7 +28913,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def complete_job(
         self,
@@ -29078,7 +29078,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_global_job_statistics",
@@ -29095,8 +29095,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29106,7 +29106,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_job_error_statistics(
         self,
@@ -29173,7 +29173,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_job_error_statistics",
@@ -29190,8 +29190,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29201,7 +29201,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_job_time_series_statistics(
         self,
@@ -29270,7 +29270,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_job_time_series_statistics",
@@ -29287,8 +29287,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29298,7 +29298,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_job_type_statistics(
         self,
@@ -29359,7 +29359,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_job_type_statistics",
@@ -29376,8 +29376,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29387,7 +29387,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_job_worker_statistics(
         self,
@@ -29454,7 +29454,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_job_worker_statistics",
@@ -29471,8 +29471,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29482,7 +29482,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_jobs(
         self,
@@ -29541,7 +29541,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_jobs", False, _invoke, consistency, _on_retry, self._clock
@@ -29553,8 +29553,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29564,7 +29564,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def throw_job_error(
         self, job_key: JobKey, *, data: JobErrorRequest, **kwargs: Any
@@ -29659,7 +29659,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_job_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -29669,7 +29669,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_jobs_batch_operation(
         self, *, data: JobBatchUpdateRequest, **kwargs: Any
@@ -29726,7 +29726,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_jobs_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -29736,7 +29736,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_license(self, **kwargs: Any) -> LicenseResponse:
         """Get license status
@@ -29769,7 +29769,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_license_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -29779,7 +29779,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_mapping_rule(
         self, *, data: MappingRuleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -29830,7 +29830,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_mapping_rule_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -29840,7 +29840,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_mapping_rule(
         self, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -29881,7 +29881,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_mapping_rule_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -29891,7 +29891,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_mapping_rule(
         self,
@@ -29947,7 +29947,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_mapping_rule",
@@ -29964,8 +29964,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -29975,7 +29975,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_mapping_rule(
         self,
@@ -30036,7 +30036,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_mapping_rule",
@@ -30053,8 +30053,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30064,7 +30064,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_mapping_rule(
         self,
@@ -30118,7 +30118,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_mapping_rule_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30128,7 +30128,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def correlate_message(
         self, *, data: MessageCorrelationRequest, **kwargs: Any
@@ -30189,7 +30189,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await correlate_message_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30199,7 +30199,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def publish_message(
         self, *, data: MessagePublicationRequest, **kwargs: Any
@@ -30259,7 +30259,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await publish_message_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30269,7 +30269,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_correlated_message_subscriptions(
         self,
@@ -30330,7 +30330,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_correlated_message_subscriptions",
@@ -30347,8 +30347,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30358,7 +30358,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_message_subscriptions(
         self,
@@ -30431,7 +30431,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_message_subscriptions",
@@ -30448,8 +30448,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30459,7 +30459,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def activate_probes(
         self, *, data: ProbeActivationRequest, **kwargs: Any
@@ -30537,7 +30537,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await activate_probes_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30547,7 +30547,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def answer_probe(
         self,
@@ -30609,7 +30609,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await answer_probe_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30619,7 +30619,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_probe(
         self, *, data: ProbeCreationRequest, **kwargs: Any
@@ -30700,7 +30700,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_probe_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -30710,7 +30710,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition(
         self,
@@ -30773,7 +30773,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition",
@@ -30790,8 +30790,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30801,7 +30801,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition_instance_statistics(
         self,
@@ -30862,7 +30862,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_statistics",
@@ -30879,8 +30879,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30890,7 +30890,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition_instance_version_statistics(
         self,
@@ -30960,7 +30960,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_version_statistics",
@@ -30977,8 +30977,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -30988,7 +30988,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition_message_subscription_statistics(
         self,
@@ -31053,7 +31053,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition_message_subscription_statistics",
@@ -31070,8 +31070,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31081,7 +31081,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition_statistics(
         self,
@@ -31149,7 +31149,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition_statistics",
@@ -31166,8 +31166,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31177,7 +31177,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_definition_xml(
         self,
@@ -31240,7 +31240,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_definition_xml",
@@ -31257,8 +31257,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31268,7 +31268,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_start_process_form(
         self,
@@ -31333,7 +31333,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_start_process_form",
@@ -31350,8 +31350,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31361,7 +31361,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_process_definitions(
         self,
@@ -31433,7 +31433,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_process_definitions_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -31443,7 +31443,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_process_definition_variable_names(
         self,
@@ -31512,7 +31512,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_process_definition_variable_names",
@@ -31529,8 +31529,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31540,7 +31540,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_process_definitions(
         self,
@@ -31601,7 +31601,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_process_definitions",
@@ -31618,8 +31618,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -31629,7 +31629,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def suspend_process_definitions(
         self,
@@ -31704,7 +31704,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await suspend_process_definitions_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -31714,7 +31714,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_process_instance_business_id(
         self,
@@ -31775,7 +31775,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_process_instance_business_id_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -31785,7 +31785,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def cancel_process_instance(
         self,
@@ -31846,7 +31846,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await cancel_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -31856,7 +31856,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def cancel_process_instances_batch_operation(
         self, *, data: ProcessInstanceCancellationBatchOperationRequest, **kwargs: Any
@@ -31910,7 +31910,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await cancel_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -31920,7 +31920,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_process_instance(
         self,
@@ -32029,7 +32029,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32039,7 +32039,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_process_instance(
         self,
@@ -32090,7 +32090,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32100,7 +32100,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_process_instances_batch_operation(
         self, *, data: ProcessInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -32151,7 +32151,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32161,7 +32161,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance(
         self,
@@ -32222,7 +32222,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance",
@@ -32239,8 +32239,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -32250,7 +32250,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_call_hierarchy(
         self,
@@ -32315,7 +32315,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_call_hierarchy",
@@ -32332,8 +32332,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -32343,7 +32343,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_sequence_flows(
         self,
@@ -32407,7 +32407,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_sequence_flows",
@@ -32424,8 +32424,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -32435,7 +32435,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics(
         self,
@@ -32499,7 +32499,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics",
@@ -32516,8 +32516,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -32527,7 +32527,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_process_instance_wait_state_statistics(
         self,
@@ -32590,7 +32590,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_process_instance_wait_state_statistics",
@@ -32607,8 +32607,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -32618,7 +32618,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def migrate_process_instance(
         self,
@@ -32689,7 +32689,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await migrate_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32699,7 +32699,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def migrate_process_instances_batch_operation(
         self, *, data: ProcessInstanceMigrationBatchOperationRequest, **kwargs: Any
@@ -32758,7 +32758,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await migrate_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32768,7 +32768,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def modify_process_instance(
         self,
@@ -32823,7 +32823,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await modify_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32833,7 +32833,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def modify_process_instances_batch_operation(
         self, *, data: ProcessInstanceModificationBatchOperationRequest, **kwargs: Any
@@ -32894,7 +32894,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await modify_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32904,7 +32904,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resolve_incidents_batch_operation(
         self,
@@ -32958,7 +32958,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resolve_incidents_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -32968,7 +32968,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resolve_process_instance_incidents(
         self, process_instance_key: ProcessInstanceKey, **kwargs: Any
@@ -33017,7 +33017,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resolve_process_instance_incidents_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33027,7 +33027,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_process_instance(
         self,
@@ -33080,7 +33080,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33090,7 +33090,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resume_process_instances_batch_operation(
         self, *, data: ProcessInstanceResumptionBatchOperationRequest, **kwargs: Any
@@ -33145,7 +33145,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resume_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33155,7 +33155,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_process_instance_incidents(
         self,
@@ -33232,7 +33232,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_process_instance_incidents",
@@ -33249,8 +33249,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -33260,7 +33260,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_process_instances(
         self,
@@ -33332,7 +33332,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_process_instances",
@@ -33349,8 +33349,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -33360,7 +33360,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def suspend_process_instance(
         self,
@@ -33413,7 +33413,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await suspend_process_instance_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33423,7 +33423,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def suspend_process_instances_batch_operation(
         self, *, data: ProcessInstanceSuspensionBatchOperationRequest, **kwargs: Any
@@ -33478,7 +33478,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await suspend_process_instances_batch_operation_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33488,7 +33488,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def change_cluster_mode(
         self, *, mode: Mode, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -33549,7 +33549,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await change_cluster_mode_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33559,7 +33559,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def change_cluster_mode_as_cluster_admin(
         self,
@@ -33629,7 +33629,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33639,7 +33639,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_restore_status(self, **kwargs: Any) -> RestoreStatusResponse:
         """Get the status of the restore that is currently in progress
@@ -33679,7 +33679,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_restore_status_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33689,7 +33689,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def restore(
         self, *, data: RestoreRequest, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -33749,7 +33749,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await restore_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33759,7 +33759,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def restore_as_cluster_admin(
         self,
@@ -33842,7 +33842,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await restore_as_cluster_admin_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33852,7 +33852,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_deployment(
         self, *, data: CreateDeploymentData, **kwargs: Any
@@ -33928,7 +33928,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_deployment_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -33938,7 +33938,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_resource(
         self,
@@ -34009,7 +34009,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_resource_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34019,7 +34019,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_resource(
         self,
@@ -34077,7 +34077,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_resource", True, _invoke, consistency, _on_retry, self._clock
@@ -34089,8 +34089,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34100,7 +34100,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_resource_content(
         self,
@@ -34163,7 +34163,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_resource_content",
@@ -34180,8 +34180,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34191,7 +34191,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_resource_content_binary(
         self,
@@ -34251,7 +34251,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_resource_content_binary",
@@ -34268,8 +34268,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34279,7 +34279,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_resources(
         self,
@@ -34343,7 +34343,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_resources",
@@ -34360,8 +34360,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34371,7 +34371,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_role_to_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -34424,7 +34424,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_role_to_client_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34434,7 +34434,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_role_to_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -34482,7 +34482,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_role_to_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34492,7 +34492,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_role_to_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -34539,7 +34539,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_role_to_mapping_rule_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34549,7 +34549,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_role_to_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -34595,7 +34595,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_role_to_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34605,7 +34605,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_role(
         self, *, data: RoleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -34650,7 +34650,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_role_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34660,7 +34660,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_role(self, role_id: RoleId, **kwargs: Any) -> None:
         """Delete role
@@ -34697,7 +34697,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_role_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -34707,7 +34707,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_role(
         self,
@@ -34762,7 +34762,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_role", True, _invoke, consistency, _on_retry, self._clock
@@ -34774,8 +34774,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34785,7 +34785,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_clients_for_role(
         self,
@@ -34849,7 +34849,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_clients_for_role",
@@ -34866,8 +34866,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34877,7 +34877,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_groups_for_role(
         self,
@@ -34942,7 +34942,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_groups_for_role",
@@ -34959,8 +34959,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -34970,7 +34970,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_role(
         self,
@@ -35035,7 +35035,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_role",
@@ -35052,8 +35052,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -35063,7 +35063,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_roles(
         self,
@@ -35122,7 +35122,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_roles", False, _invoke, consistency, _on_retry, self._clock
@@ -35134,8 +35134,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -35145,7 +35145,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_users_for_role(
         self,
@@ -35209,7 +35209,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_users_for_role",
@@ -35226,8 +35226,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -35237,7 +35237,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -35289,7 +35289,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_role_from_client_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35299,7 +35299,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -35346,7 +35346,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_role_from_group_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35356,7 +35356,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -35402,7 +35402,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_role_from_mapping_rule_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35412,7 +35412,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -35459,7 +35459,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_role_from_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35469,7 +35469,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_role(
         self, role_id: RoleId, *, data: RoleUpdateRequest, **kwargs: Any
@@ -35513,7 +35513,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_role_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35523,7 +35523,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def list_secrets(
         self, *, data: SecretListRequest | Unset = UNSET, **kwargs: Any
@@ -35591,7 +35591,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await list_secrets_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35601,7 +35601,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def resolve_secrets(
         self, *, data: SecretResolveRequest, **kwargs: Any
@@ -35674,7 +35674,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await resolve_secrets_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35684,7 +35684,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_admin_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -35734,7 +35734,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_admin_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35744,7 +35744,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def broadcast_signal(
         self, *, data: SignalBroadcastRequest, **kwargs: Any
@@ -35799,7 +35799,7 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await broadcast_signal_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35809,7 +35809,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_system_configuration(
         self, **kwargs: Any
@@ -35851,7 +35851,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await get_system_configuration_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -35861,7 +35861,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_usage_metrics(
         self,
@@ -35925,7 +35925,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_usage_metrics",
@@ -35942,8 +35942,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -35953,7 +35953,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_client_to_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -36005,7 +36005,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_client_to_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36015,7 +36015,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_group_to_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -36062,7 +36062,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_group_to_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36072,7 +36072,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_mapping_rule_to_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -36118,7 +36118,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36128,7 +36128,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_role_to_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -36176,7 +36176,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_role_to_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36186,7 +36186,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_user_to_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -36233,7 +36233,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_user_to_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36243,7 +36243,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_tenant(
         self, *, data: TenantCreateRequest, **kwargs: Any
@@ -36291,7 +36291,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36301,7 +36301,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_tenant(self, tenant_id: TenantId, **kwargs: Any) -> None:
         """Delete tenant
@@ -36339,7 +36339,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -36349,7 +36349,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_tenant(
         self,
@@ -36405,7 +36405,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_tenant", True, _invoke, consistency, _on_retry, self._clock
@@ -36417,8 +36417,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36428,7 +36428,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_clients_for_tenant(
         self,
@@ -36487,7 +36487,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_clients_for_tenant",
@@ -36504,8 +36504,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36515,7 +36515,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_group_ids_for_tenant(
         self,
@@ -36575,7 +36575,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_group_ids_for_tenant",
@@ -36592,8 +36592,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36603,7 +36603,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_tenant(
         self,
@@ -36663,7 +36663,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_tenant",
@@ -36680,8 +36680,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36691,7 +36691,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_roles_for_tenant(
         self,
@@ -36751,7 +36751,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_roles_for_tenant",
@@ -36768,8 +36768,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36779,7 +36779,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_tenants(
         self,
@@ -36839,7 +36839,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_tenants",
@@ -36856,8 +36856,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36867,7 +36867,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_users_for_tenant(
         self,
@@ -36926,7 +36926,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_users_for_tenant",
@@ -36943,8 +36943,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -36954,7 +36954,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_client_from_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -37006,7 +37006,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_client_from_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37016,7 +37016,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_group_from_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -37064,7 +37064,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_group_from_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37074,7 +37074,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_mapping_rule_from_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -37120,7 +37120,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37130,7 +37130,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -37178,7 +37178,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_role_from_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37188,7 +37188,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_user_from_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -37235,7 +37235,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_user_from_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37245,7 +37245,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_tenant(
         self, tenant_id: TenantId, *, data: TenantUpdateRequest, **kwargs: Any
@@ -37289,7 +37289,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_tenant_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37299,7 +37299,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def create_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -37349,7 +37349,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await create_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37359,7 +37359,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def delete_user(self, username: Username, **kwargs: Any) -> None:
         """Delete user
@@ -37396,7 +37396,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await delete_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37406,7 +37406,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_user(
         self,
@@ -37461,7 +37461,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_user", True, _invoke, consistency, _on_retry, self._clock
@@ -37473,8 +37473,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -37484,7 +37484,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_users(
         self,
@@ -37543,7 +37543,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_users", False, _invoke, consistency, _on_retry, self._clock
@@ -37555,8 +37555,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -37566,7 +37566,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_user(
         self, username: Username, *, data: UserUpdateRequest, **kwargs: Any
@@ -37613,7 +37613,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_user_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37623,7 +37623,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def assign_user_task(
         self,
@@ -37677,7 +37677,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await assign_user_task_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37687,7 +37687,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def complete_user_task(
         self,
@@ -37802,7 +37802,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_user_task", True, _invoke, consistency, _on_retry, self._clock
@@ -37814,8 +37814,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -37825,7 +37825,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_user_task_form(
         self,
@@ -37887,7 +37887,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_user_task_form",
@@ -37904,8 +37904,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -37915,7 +37915,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def lookup_user_task(
         self,
@@ -37984,7 +37984,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await lookup_user_task_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -37994,7 +37994,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_user_task_audit_logs(
         self,
@@ -38056,7 +38056,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_user_task_audit_logs",
@@ -38073,8 +38073,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38084,7 +38084,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_user_task_effective_variables(
         self,
@@ -38153,7 +38153,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_user_task_effective_variables",
@@ -38170,8 +38170,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38181,7 +38181,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_user_task_variables(
         self,
@@ -38250,7 +38250,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_user_task_variables",
@@ -38267,8 +38267,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38278,7 +38278,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_user_tasks(
         self,
@@ -38339,7 +38339,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_user_tasks",
@@ -38356,8 +38356,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38367,7 +38367,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def unassign_user_task(
         self, user_task_key: UserTaskKey, **kwargs: Any
@@ -38413,7 +38413,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await unassign_user_task_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -38423,7 +38423,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def update_user_task(
         self,
@@ -38479,7 +38479,7 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
-        await self._bp.acquire()
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await update_user_task_asyncio(**_kwargs)
             await self._bp.record_healthy_hint()
@@ -38489,7 +38489,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_variable(
         self,
@@ -38551,7 +38551,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_variable", True, _invoke, consistency, _on_retry, self._clock
@@ -38563,8 +38563,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38574,7 +38574,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def get_variable_history_item(
         self,
@@ -38641,7 +38641,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "get_variable_history_item",
@@ -38658,8 +38658,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38669,7 +38669,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_variable_history(
         self,
@@ -38750,7 +38750,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_variable_history",
@@ -38767,8 +38767,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38778,7 +38778,7 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)
 
     async def search_variables(
         self,
@@ -38845,7 +38845,7 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            await self._bp.acquire()
+            _bp_permit = await self._bp.acquire()
             try:
                 _result = await eventual_poll_async(
                     "search_variables",
@@ -38862,8 +38862,8 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
             finally:
-                await self._bp.release()
-        await self._bp.acquire()
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
         try:
             _result = await _invoke()
             await self._bp.record_healthy_hint()
@@ -38873,4 +38873,4 @@ class CamundaAsyncClient:
                 await self._bp.record_backpressure()
             raise
         finally:
-            await self._bp.release()
+            await self._bp.release(_bp_permit)

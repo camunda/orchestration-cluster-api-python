@@ -557,3 +557,28 @@ async def test_handler_command_retries_exhausted_warns_once(
     exhausted = [w for w in warnings if f"outcome unknown after {attempts} attempts" in w]
     assert len(exhausted) == 1, warnings
     assert "will time out and be re-activated" in exhausted[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("budget", [100, 150])
+@pytest.mark.parametrize("code", [503, 504])
+async def test_budget_at_kernel_cap_reports_exhaustion(
+    budget: int, code: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A retry budget at or above the kernel's attempt cap (ATTEMPT_COUNT_LAST) is spent at
+    the cap: the last giveUp is reported as exhaustion (one warning), for both a
+    not-applied status and an unknown outcome, not as "not retryable at all"."""
+    callback, suffix = _COMMANDS["complete"]
+    recorder = _Recorder(suffix, _status(code))
+    worker = _worker(recorder, callback)
+    worker._job_command_max_attempts = budget  # pyright: ignore[reportPrivateUsage]
+    warnings: list[str] = []
+    monkeypatch.setattr(
+        worker.logger, "warning", lambda msg, *a, **k: warnings.append(str(msg))
+    )
+
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+
+    assert recorder.command_requests == 100
+    exhausted = [w for w in warnings if "outcome unknown after 100 attempts" in w]
+    assert len(exhausted) == 1, warnings

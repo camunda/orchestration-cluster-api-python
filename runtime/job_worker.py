@@ -37,6 +37,7 @@ from camunda_orchestration_sdk.types import UNSET, Unset
 from camunda_orchestration_sdk.errors import MissingRequiredFieldError
 from camunda_orchestration_sdk.semantic_types import JobLeaseToken
 from .backpressure import is_backpressure_error
+from . import contract_kernel as kernel
 from .present_when import LeaseNotHonoredError, require_lease_presence
 
 if TYPE_CHECKING:
@@ -60,8 +61,10 @@ if TYPE_CHECKING:
 # worker's activation, so it is retried after an unknown outcome only when the switch is
 # "within-lease", and then only until the job deadline - margin. Other retries use the
 # normal attempt budget.
-_JOB_COMMAND_NOT_APPLIED_STATUSES = frozenset({429, 503})
-_JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES = frozenset({500, 502, 504})
+#
+# The decisions themselves live in the contract kernel (``contract_kernel.retry_step``,
+# issue #517). This module only maps an exception to the kernel's ``(status, request_sent)``
+# arguments, applies jitter and sleeps.
 # Transport errors raised before the request was sent (connection never established).
 _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.ConnectError,
@@ -135,26 +138,46 @@ def _job_command_status(exc: BaseException) -> int | None:
     return status if isinstance(status, int) else None
 
 
+# SDK operation name -> the kernel's retry command.
+_RETRY_COMMANDS: dict[str, kernel.RetryCommand] = {
+    "complete_job": "complete",
+    "fail_job": "fail",
+    "throw_job_error": "throw",
+}
+
+
+# Status passed to the kernel for an error that is neither HTTP nor transport: it is no
+# retryable, unknown-outcome or not-found status, so the kernel answers ``terminal``.
+_NON_HTTP_STATUS = -1
+
+
+def _kernel_status(exc: BaseException) -> tuple[int, bool]:
+    """Map a job command failure onto the kernel's ``(status, request_sent)``; status 0 is
+    a transport error."""
+    if isinstance(exc, Exception) and is_backpressure_error(exc):
+        # 500/503 + RESOURCE_EXHAUSTED is backpressure: the command was rejected, not applied.
+        return 429, True
+    status = _job_command_status(exc)
+    if status is not None:
+        return status, True
+    if isinstance(exc, _PRE_SEND_TRANSPORT_ERRORS):
+        return 0, False
+    if isinstance(exc, httpx.TransportError):
+        # Read/write timeouts, resets, protocol errors: the request may have been sent.
+        return 0, True
+    return _NON_HTTP_STATUS, True
+
+
 def classify_job_command_error(exc: BaseException) -> str:
     """Classify a job command failure: ``"retry"`` (not applied, safe to retry),
     ``"unknown"`` (may have been applied, never retry), ``"not_found"`` (404) or
     ``"other"`` (a definite rejection or a non-transport error)."""
-    if isinstance(exc, Exception) and is_backpressure_error(exc):
-        # 500/503 + RESOURCE_EXHAUSTED is backpressure: the command was rejected, not applied.
+    status, sent = _kernel_status(exc)
+    if kernel.is_job_command_retryable(status, sent):
         return "retry"
-    status = _job_command_status(exc)
-    if status is not None:
-        if status in _JOB_COMMAND_NOT_APPLIED_STATUSES:
-            return "retry"
-        if status == 404:
-            return "not_found"
-        if status in _JOB_COMMAND_UNKNOWN_OUTCOME_STATUSES:
-            return "unknown"
-        return "other"
-    if isinstance(exc, _PRE_SEND_TRANSPORT_ERRORS):
-        return "retry"
-    if isinstance(exc, httpx.TransportError):
-        # Read/write timeouts, resets, protocol errors: the request may have been sent.
+    if status == 404:
+        return "not_found"
+    if kernel.is_job_command_outcome_unknown(status, sent):
         return "unknown"
     return "other"
 
@@ -975,14 +998,25 @@ class JobWorker:
         self._thread_pool: ThreadPoolExecutor | None = None
         self._process_pool: ProcessPoolExecutor | None = None
 
+        if resolved.max_concurrent_jobs < 1:
+            # Zero capacity would activate jobs whose handler can never run.
+            raise ValueError(
+                f"max_concurrent_jobs must be >= 1, got {resolved.max_concurrent_jobs}"
+            )
+
         # Semaphore to limit concurrent executions
         self.semaphore = asyncio.Semaphore(resolved.max_concurrent_jobs)
 
         self.running = False
         self.polling_task = None
 
-        self.active_jobs = 0
         self.lock = threading.Lock()
+        # Activation slots (activated, not yet settled jobs) against max_concurrent_jobs.
+        # Mutated only through the contract kernel (issue #517). The handler semaphore above
+        # is an independent bound and is never subtracted from these slots again.
+        self._slots: kernel.SlotState = kernel.make_slot_state(
+            min(resolved.max_concurrent_jobs, kernel.SLOT_COUNT_LAST)
+        )
 
         # In-flight job tasks spawned by poll_loop. Tracked so stop()/
         # aclose() can cancel them deterministically before tearing down
@@ -1274,9 +1308,20 @@ class JobWorker:
                     )
         return self._sync_client
 
+    @property
+    def active_jobs(self) -> int:
+        """Activation slots held: activated jobs not yet settled."""
+        return self._slots.in_flight
+
+    @active_jobs.setter
+    def active_jobs(self, value: int) -> None:
+        # Kept for callers that reset the count; goes through the kernel all the same.
+        _, slots = kernel.release_slots(self._slots, self._slots.in_flight)
+        _, self._slots = kernel.reserve_slots(slots, max(0, value))
+
     def _decrement_active_jobs(self):
         with self.lock:
-            self.active_jobs -= 1
+            _, self._slots = kernel.release_slots(self._slots, 1)
             self.logger.trace(f"Active jobs: {self.active_jobs}")
 
     def start(self):
@@ -1415,9 +1460,8 @@ class JobWorker:
     async def _poll_for_jobs(self):
         """SDK's async HTTP polling logic"""
         with self.lock:
-            current_active = self.active_jobs
-
-        capacity = self.config.max_concurrent_jobs - current_active
+            # The batch size is the kernel's: min(capacity - inFlight, permitted).
+            capacity = kernel.requested_batch_size(self._slots, self._slots.capacity)
         if capacity <= 0:
             self.logger.trace("Max concurrent jobs reached, skipping poll")
             empty_jobs: list[ActivatedJobResult] = []
@@ -1452,7 +1496,7 @@ class JobWorker:
         self.logger.trace(f"Jobs received: {[job.job_key for job in jobsResult.jobs]}")
         if jobsResult.jobs:
             with self.lock:
-                self.active_jobs += len(jobsResult.jobs)
+                _, self._slots = kernel.reserve_slots(self._slots, len(jobsResult.jobs))
         return jobsResult.jobs  # Return list of jobs
 
     # Retry budget for job commands (see the policy table at the top of this module).
@@ -1853,36 +1897,79 @@ class _JobCommandRetryRun:
 
     def after_error(self, exc: Exception) -> float | None:
         """Decide what follows a failed attempt: ``None`` = treat as settled, a float =
-        back off that long and retry; otherwise raises a :class:`JobCommandError`."""
+        back off that long and retry; otherwise raises a :class:`JobCommandError`.
+
+        The decision is the contract kernel's ``retry_step`` (issue #517); this adapter only
+        maps the exception onto its arguments, reads the clock for ``within_cutoff``, draws
+        the jitter and names the exception."""
         w = self._worker
         command, job_key, attempt = self.command, self.job_key, self.attempt
         self.last_error = exc
-        kind = classify_job_command_error(exc)
-        status = _job_command_status(exc)
-        if attempt > 1 and kind == "not_found":
-            w.logger.debug(
-                f"job {job_key}: {command} retry got 404; the first attempt landed "
-                "or the job is gone, treating as done"
-            )
-            return None
-        if attempt > 1 and self.fenced and status == 409:
-            w.logger.info(
-                f"job {job_key}: {command} retry rejected with 409 (stale lease "
-                "token); the job was re-activated, treating as superseded"
-            )
-            return None
-        if kind == "not_found":
-            raise JobCommandJobNotFound(command, job_key, exc) from exc
-        if kind == "unknown":
+        status, request_sent = _kernel_status(exc)
+        saw_unknown = self.uncertain is not None
+        if kernel.is_job_command_outcome_unknown(status, request_sent):
             self.uncertain = exc
-            if self.unfenced_fail_or_error and not self.within_lease:
-                raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
-        elif kind != "retry":
-            if self.uncertain is not None:
-                # An earlier attempt may have landed; this rejection may be its echo.
-                raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
-            raise JobCommandRejected(command, job_key, exc) from exc
-        if attempt >= w._job_command_max_attempts:
+        # The clock that produces within_cutoff stays in the adapter. It only matters when
+        # the "within-lease" switch allows an unfenced fail / throw-error retry at all.
+        within_cutoff = (
+            self.within_lease
+            and self.cutoff_s is not None
+            and w._clock.now() < self.cutoff_s
+        )
+        max_attempts = min(w._job_command_max_attempts, kernel.ATTEMPT_COUNT_LAST)
+        base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
+        max_delay_ms = max(base_ms, round(w._job_command_backoff_max_s * 1000))
+
+        def decide(budget: int, at: int = attempt) -> kernel.RetryDecision:
+            return kernel.retry_step(
+                "jobCommand",
+                min(at, kernel.ATTEMPT_COUNT_LAST),
+                status,
+                request_sent,
+                budget,
+                base_ms,
+                max_delay_ms,
+                command=_RETRY_COMMANDS.get(command, "complete"),
+                fenced=self.fenced,
+                saw_unknown=saw_unknown,
+                within_cutoff=within_cutoff,
+            )
+
+        decision = decide(max_attempts)
+        if decision.action == "done":
+            if status == 404:
+                w.logger.debug(
+                    f"job {job_key}: {command} retry got 404; the first attempt landed "
+                    "or the job is gone, treating as done"
+                )
+            else:
+                w.logger.info(
+                    f"job {job_key}: {command} retry rejected with {status} (stale lease "
+                    "token); the job was re-activated, treating as superseded"
+                )
+            return None
+        if decision.action == "giveUp":
+            reason = decision.reason
+            if reason == "notFound":
+                raise JobCommandJobNotFound(command, job_key, exc) from exc
+            if reason == "terminal":
+                if self.uncertain is not None:
+                    # An earlier attempt may have landed; this rejection may be its echo.
+                    raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
+                raise JobCommandRejected(command, job_key, exc) from exc
+            # Would one more attempt have been sent if the budget allowed it? Probe below
+            # the kernel's hard cap, so a giveUp at attempt ATTEMPT_COUNT_LAST is still
+            # reported as exhaustion rather than as "not retryable at all".
+            probe_at = min(attempt, kernel.ATTEMPT_COUNT_LAST - 1)
+            budget_spent = (
+                reason == "exhausted"
+                or decide(probe_at + 1, probe_at).action == "retry"
+            )
+            if not budget_spent:
+                # Not retryable at all (e.g. an unfenced fail after an unknown outcome).
+                raise JobCommandOutcomeUnknown(
+                    command, job_key, self.uncertain or exc
+                ) from exc
             # The single warning for exhaustion, whoever issued the command (worker or
             # handler via job.client) and whether or not the handler catches the error.
             w.logger.warning(
@@ -1890,16 +1977,14 @@ class _JobCommandRetryRun:
                 "the job will time out and be re-activated"
             )
             raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
-        delay = min(
-            w._job_command_backoff_max_s,
-            w._job_command_backoff_base_s * (2 ** (attempt - 1)),
-        )
+        # Jitter stays in the adapter: the kernel's delay is the ceiling.
+        delay = decision.delay_ms / 1000.0
         delay = delay * (0.5 + 0.5 * w._random.next())
         if self._retry_blocked(w._clock.now() + delay):
             # Only while no other worker can hold the job (lease deadline - margin).
             raise self._stop_at_lease(exc) from exc
         w.logger.debug(
-            f"{command} for job {job_key} failed ({kind}: {exc!r}); "
-            f"retry {attempt}/{w._job_command_max_attempts - 1} in {delay:.2f}s"
+            f"{command} for job {job_key} failed ({classify_job_command_error(exc)}: "
+            f"{exc!r}); retry {attempt}/{w._job_command_max_attempts - 1} in {delay:.2f}s"
         )
         return delay
