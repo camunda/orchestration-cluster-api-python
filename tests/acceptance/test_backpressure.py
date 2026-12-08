@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from camunda_orchestration_sdk.runtime.clock import ManualClock
+from camunda_orchestration_sdk.runtime.contract_kernel import PermitToken
 from camunda_orchestration_sdk.runtime.backpressure import (
     AsyncBackpressureManager,
     BackpressureManager,
@@ -601,3 +602,41 @@ def test_stale_tokenless_substitution_two_holders() -> None:
     assert bp.get_state()["permits_current"] == 1
     bp.release(c)
     assert bp.get_state()["permits_current"] == 0
+
+
+def _all_schedules(n: int) -> list[tuple[tuple[str, int, str], ...]]:
+    """Every interleaving of n holders, each acquiring then releasing once (with its
+    token or tokenless), acquisitions in index order."""
+
+    def rec(
+        acq: int,
+        held: tuple[int, ...],
+        done: int,
+        seq: tuple[tuple[str, int, str], ...],
+    ):
+        if done == n:
+            yield seq
+            return
+        if acq < n:
+            yield from rec(acq + 1, (*held, acq), done, (*seq, ("acq", acq, "")))
+        for h in held:
+            rest = tuple(x for x in held if x != h)
+            for mode in ("tok", "none"):
+                yield from rec(acq, rest, done + 1, (*seq, ("rel", h, mode)))
+
+    return list(rec(0, (), 0, ()))
+
+
+@pytest.mark.parametrize("n", [3, 4, 5])
+def test_tokenless_chains_never_strand_a_permit_in_any_schedule(n: int) -> None:
+    # Class guard for transitive substitution chains (e.g. A, B; B tokenless; C; C
+    # tokenless; A with token): whatever the order and mix, all permits come back.
+    for seq in _all_schedules(n):
+        for mgr in (BackpressureManager(), AsyncBackpressureManager()):
+            tokens: dict[int, PermitToken | None] = {}
+            for kind, h, mode in seq:
+                if kind == "acq":
+                    tokens[h] = mgr._adapter.try_acquire()
+                else:
+                    mgr._adapter.release(tokens[h] if mode == "tok" else None)
+            assert mgr._adapter.state()["permits_current"] == 0, seq
