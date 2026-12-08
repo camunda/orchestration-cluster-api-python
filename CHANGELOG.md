@@ -2,6 +2,131 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.35 (2026-12-08)
+
+### Bug Fixes
+
+- **runtime**: Balance tokenless releases and read the clock under the lock
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Bound tokenless substitution to permits live at the time
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Follow transitive substitution chains on token release
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Keep substitution chains independent of token lifetime
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Make permit release idempotent, ungate legacy, reject zero job capacity
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Report retry exhaustion at the kernel attempt cap
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **runtime**: Track displaced tokens through the substitution chain weakly
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+### Chores
+
+- **generation**: Regenerate SDK for balanced tokenless release
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for bounded substitution candidates
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for idempotent permit release
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for retry exhaustion at the attempt cap
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for slot-based substitution chains
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for the contract kernel
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for transitive substitution chains
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Regenerate SDK for weak substitution chain
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`3736ea0`](https://github.com/camunda/orchestration-cluster-api-python/commit/3736ea000af84237f125f625e41ac65356e3229f))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`86999e8`](https://github.com/camunda/orchestration-cluster-api-python/commit/86999e8be4024a41a41518346fd3b9e7e95d1efa))
+
+- **publish**: Match only branch-movement push rejections
+  ([#570](https://github.com/camunda/orchestration-cluster-api-python/pull/570),
+  [`07e7d66`](https://github.com/camunda/orchestration-cluster-api-python/commit/07e7d6647a7e108201c487aa66fc24258a0b75b1))
+
+- **publish**: Treat a lost ref-update race as a rejected regen push
+  ([#570](https://github.com/camunda/orchestration-cluster-api-python/pull/570),
+  [`07e7d66`](https://github.com/camunda/orchestration-cluster-api-python/commit/07e7d6647a7e108201c487aa66fc24258a0b75b1))
+
+- **publish**: Verify a successor run before standing down on a rejected push
+  ([#570](https://github.com/camunda/orchestration-cluster-api-python/pull/570),
+  [`07e7d66`](https://github.com/camunda/orchestration-cluster-api-python/commit/07e7d6647a7e108201c487aa66fc24258a0b75b1))
+
+### Continuous Integration
+
+- Enforce the release security gate
+  ([#567](https://github.com/camunda/orchestration-cluster-api-python/pull/567),
+  [`e2371dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/e2371dcb6637ed243742d9b737fad3ba4d2f32e6))
+
+- **publish**: Push the regeneration commit fast-forward only
+  ([#570](https://github.com/camunda/orchestration-cluster-api-python/pull/570),
+  [`07e7d66`](https://github.com/camunda/orchestration-cluster-api-python/commit/07e7d6647a7e108201c487aa66fc24258a0b75b1))
+
+### Documentation
+
+- Document business id completion rejection rules
+  ([#564](https://github.com/camunda/orchestration-cluster-api-python/pull/564),
+  [`0ab3fbc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ab3fbcc07d90792b0e53cbebe15f469ef6ec241))
+
+### Features
+
+- **runtime**: Extract the contract kernel and replay the golden traces
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+### Testing
+
+- Silence ty on the clock spy assignment
+  ([#573](https://github.com/camunda/orchestration-cluster-api-python/pull/573),
+  [`9d9223e`](https://github.com/camunda/orchestration-cluster-api-python/commit/9d9223ea94180007b6d6dca4712cfb75afe63188))
+
+- **worker**: Add spec-driven field coverage test for job surfaces
+  ([#564](https://github.com/camunda/orchestration-cluster-api-python/pull/564),
+  [`0ab3fbc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ab3fbcc07d90792b0e53cbebe15f469ef6ec241))
+
+- **worker**: Assert full request bodies and cover sync job client helpers
+  ([#564](https://github.com/camunda/orchestration-cluster-api-python/pull/564),
+  [`0ab3fbc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ab3fbcc07d90792b0e53cbebe15f469ef6ec241))
+
+- **worker**: Spec-driven field coverage test for job surfaces
+  ([#564](https://github.com/camunda/orchestration-cluster-api-python/pull/564),
+  [`0ab3fbc`](https://github.com/camunda/orchestration-cluster-api-python/commit/0ab3fbcc07d90792b0e53cbebe15f469ef6ec241))
+
+
 ## v11.0.0-dev.34 (2026-12-07)
 
 ### Bug Fixes
