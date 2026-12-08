@@ -461,7 +461,7 @@ def test_sync_record_reads_clock_under_lock() -> None:
         held.append(bp._lock.locked())  # pyright: ignore[reportPrivateUsage]
         return real_now()
 
-    clk.now = spy_now
+    clk.now = spy_now  # ty: ignore[invalid-assignment]
     bp.record_backpressure()
     bp.record_healthy_hint()
     assert held and all(held)
@@ -478,7 +478,7 @@ async def test_async_record_reads_clock_under_lock() -> None:
         held.append(bp._lock.locked())  # pyright: ignore[reportPrivateUsage]
         return real_now()
 
-    clk.now = spy_now
+    clk.now = spy_now  # ty: ignore[invalid-assignment]
     await bp.record_backpressure()
     await bp.record_healthy_hint()
     assert held and all(held)
