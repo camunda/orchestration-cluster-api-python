@@ -68,9 +68,13 @@ class VariableHistoryItemSearchQueryFilter:
             be a process instance key (for process-level variables) or an element instance key
             (for local variables scoped to tasks, sub-processes, gateways, events, etc.).
         element_id (AdvancedElementIdFilter | str | Unset): The model-defined id of the element that caused this change,
-            if any.
+            if any. This can
+            belong to a different process instance than the variable, for example the parent's
+            call activity for `CALL_ACTIVITY_INPUT`.
         element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The key of the element instance that
-            caused this change, if any.
+            caused this change, if any. This can belong to
+            a different process instance than the variable, for example the parent's call
+            activity for `CALL_ACTIVITY_INPUT`.
         variable_history_item_key (AdvancedVariableHistoryItemKeyFilter | str | Unset): The unique key of this variable
             history item.
         process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The key of the process definition.

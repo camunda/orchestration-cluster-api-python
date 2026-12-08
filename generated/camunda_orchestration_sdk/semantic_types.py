@@ -140,6 +140,22 @@ class BusinessId(str):
         return super().__new__(cls, value)
 
 
+class CaseKey(str):
+    def __new__(cls, value: str) -> "CaseKey":
+        if not isinstance(value, str):  # pyright: ignore[reportUnnecessaryIsInstance]
+            raise TypeError(
+                f"CaseKey must be str, got {type(value).__name__}: {value!r}"
+            )
+        if re.fullmatch("^-?[0-9]+$", value) is None:
+            pat = "^-?[0-9]+$"
+            raise ValueError(f"CaseKey does not match pattern {pat!r}, got {value!r}")
+        if len(value) < 1:
+            raise ValueError(f"CaseKey shorter than minLength 1, got {value!r}")
+        if len(value) > 25:
+            raise ValueError(f"CaseKey longer than maxLength 25, got {value!r}")
+        return super().__new__(cls, value)
+
+
 class ClientId(str):
     def __new__(cls, value: str) -> "ClientId":
         if not isinstance(value, str):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -913,6 +929,7 @@ __all__ = [
     "AuthorizationKey",
     "BatchOperationKey",
     "BusinessId",
+    "CaseKey",
     "ClientId",
     "ClusterVariableName",
     "ConditionalEvaluationKey",

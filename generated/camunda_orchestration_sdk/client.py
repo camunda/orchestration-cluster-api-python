@@ -117,6 +117,8 @@ if TYPE_CHECKING:
     )
     from .models.camunda_user_result import CamundaUserResult
     from .models.cancel_process_instance_request import CancelProcessInstanceRequest
+    from .models.case_search_query import CaseSearchQuery
+    from .models.case_search_query_result import CaseSearchQueryResult
     from .models.clock_add_request import ClockAddRequest
     from .models.clock_pin_request import ClockPinRequest
     from .models.clock_result import ClockResult
@@ -4429,6 +4431,71 @@ class CamundaClient:
         _bp_permit = self._bp.acquire()
         try:
             _result = suspend_batch_operation_sync(**_kwargs)
+            self._bp.record_healthy_hint()
+            return _result
+        except Exception as _exc:
+            if is_backpressure_error(_exc):
+                self._bp.record_backpressure()
+            raise
+        finally:
+            self._bp.release(_bp_permit)
+
+    def search_cases(
+        self,
+        *,
+        data: CaseSearchQuery | Unset = UNSET,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseSearchQueryResult:
+        """Search cases
+
+         Search for cases based on given criteria. Each case is returned with its stages.
+
+        Args:
+            data (CaseSearchQuery | Unset): Case search request.
+
+        Raises:
+            errors.BadRequestError: If the response status code is 400. The provided data is not valid.
+            errors.UnauthorizedError: If the response status code is 401. The request lacks valid authentication credentials.
+            errors.ForbiddenError: If the response status code is 403. Forbidden. The request is not allowed.
+            errors.InternalServerErrorError: If the response status code is 500. An internal error occurred while processing the request.
+            errors.UnexpectedStatus: If the response status code is not documented.
+            httpx.TimeoutException: If the request takes longer than Client.timeout.
+        Returns:
+            CaseSearchQueryResult"""
+        from .api.case.search_cases import sync as search_cases_sync
+
+        _kwargs = locals()
+        _kwargs.pop("self")
+        _kwargs.pop("consistency", None)
+        _kwargs["client"] = self.client
+        if "data" in _kwargs:
+            _kwargs["body"] = _kwargs.pop("data")
+
+        def _invoke():
+            return search_cases_sync(**_kwargs)
+
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                self._bp.record_backpressure()
+
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _bp_permit = self._bp.acquire()
+            try:
+                _result = eventual_poll(
+                    "search_cases", False, _invoke, consistency, _on_retry, self._clock
+                )
+                self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc):
+                    self._bp.record_backpressure()
+                raise
+            finally:
+                self._bp.release(_bp_permit)
+        _bp_permit = self._bp.acquire()
+        try:
+            _result = _invoke()
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23465,6 +23532,71 @@ class CamundaAsyncClient:
         _bp_permit = await self._bp.acquire()
         try:
             _result = await suspend_batch_operation_asyncio(**_kwargs)
+            await self._bp.record_healthy_hint()
+            return _result
+        except Exception as _exc:
+            if is_backpressure_error(_exc):
+                await self._bp.record_backpressure()
+            raise
+        finally:
+            await self._bp.release(_bp_permit)
+
+    async def search_cases(
+        self,
+        *,
+        data: CaseSearchQuery | Unset = UNSET,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseSearchQueryResult:
+        """Search cases
+
+         Search for cases based on given criteria. Each case is returned with its stages.
+
+        Args:
+            data (CaseSearchQuery | Unset): Case search request.
+
+        Raises:
+            errors.BadRequestError: If the response status code is 400. The provided data is not valid.
+            errors.UnauthorizedError: If the response status code is 401. The request lacks valid authentication credentials.
+            errors.ForbiddenError: If the response status code is 403. Forbidden. The request is not allowed.
+            errors.InternalServerErrorError: If the response status code is 500. An internal error occurred while processing the request.
+            errors.UnexpectedStatus: If the response status code is not documented.
+            httpx.TimeoutException: If the request takes longer than Client.timeout.
+        Returns:
+            CaseSearchQueryResult"""
+        from .api.case.search_cases import asyncio as search_cases_asyncio
+
+        _kwargs = locals()
+        _kwargs.pop("self")
+        _kwargs.pop("consistency", None)
+        _kwargs["client"] = self.client
+        if "data" in _kwargs:
+            _kwargs["body"] = _kwargs.pop("data")
+
+        async def _invoke():
+            return await search_cases_asyncio(**_kwargs)
+
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                asyncio.create_task(self._bp.record_backpressure())
+
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _bp_permit = await self._bp.acquire()
+            try:
+                _result = await eventual_poll_async(
+                    "search_cases", False, _invoke, consistency, _on_retry, self._clock
+                )
+                await self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc):
+                    await self._bp.record_backpressure()
+                raise
+            finally:
+                await self._bp.release(_bp_permit)
+        _bp_permit = await self._bp.acquire()
+        try:
+            _result = await _invoke()
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:

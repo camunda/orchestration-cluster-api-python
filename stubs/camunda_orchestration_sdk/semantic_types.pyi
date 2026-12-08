@@ -26,6 +26,9 @@ class BatchOperationKey(str):
 class BusinessId(str):
     def __new__(cls, value: str) -> "BusinessId": ...
 
+class CaseKey(str):
+    def __new__(cls, value: str) -> "CaseKey": ...
+
 class ClientId(str):
     def __new__(cls, value: str) -> "ClientId": ...
 
@@ -164,6 +167,7 @@ __all__ = [
     "AuthorizationKey",
     "BatchOperationKey",
     "BusinessId",
+    "CaseKey",
     "ClientId",
     "ClusterVariableName",
     "ConditionalEvaluationKey",

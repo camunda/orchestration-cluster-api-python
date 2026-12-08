@@ -78,6 +78,8 @@ from .models.batch_operation_search_query import BatchOperationSearchQuery
 from .models.batch_operation_search_query_result import BatchOperationSearchQueryResult
 from .models.camunda_user_result import CamundaUserResult
 from .models.cancel_process_instance_request import CancelProcessInstanceRequest
+from .models.case_search_query import CaseSearchQuery
+from .models.case_search_query_result import CaseSearchQueryResult
 from .models.clock_add_request import ClockAddRequest
 from .models.clock_pin_request import ClockPinRequest
 from .models.clock_result import ClockResult
@@ -798,6 +800,13 @@ class CamundaClient:
         data: Any | Unset = UNSET,
         **kwargs: Any,
     ) -> None: ...
+    def search_cases(
+        self,
+        *,
+        data: CaseSearchQuery | Unset = UNSET,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseSearchQueryResult: ...
     def add_clock(self, *, data: ClockAddRequest, **kwargs: Any) -> ClockResult: ...
     def get_clock(self, **kwargs: Any) -> ClockResult: ...
     def pin_clock(self, *, data: ClockPinRequest, **kwargs: Any) -> None: ...
@@ -2144,6 +2153,13 @@ class CamundaAsyncClient:
         data: Any | Unset = UNSET,
         **kwargs: Any,
     ) -> None: ...
+    async def search_cases(
+        self,
+        *,
+        data: CaseSearchQuery | Unset = UNSET,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseSearchQueryResult: ...
     async def add_clock(
         self, *, data: ClockAddRequest, **kwargs: Any
     ) -> ClockResult: ...
