@@ -93,7 +93,8 @@ def sync_detailed(
 
     The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
     schedule is enabled for the physical tenant, as the id is generated automatically.
-    Otherwise, `backupId` is required.
+    Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+    secondary storage always require a `backupId`, even with continuous backups enabled.
 
     Args:
         body (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.
@@ -122,7 +123,8 @@ def sync(
 
     The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
     schedule is enabled for the physical tenant, as the id is generated automatically.
-    Otherwise, `backupId` is required.
+    Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+    secondary storage always require a `backupId`, even with continuous backups enabled.
 
     Args:
         body (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.
@@ -206,7 +208,8 @@ async def asyncio_detailed(
 
     The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
     schedule is enabled for the physical tenant, as the id is generated automatically.
-    Otherwise, `backupId` is required.
+    Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+    secondary storage always require a `backupId`, even with continuous backups enabled.
 
     Args:
         body (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.
@@ -235,7 +238,8 @@ async def asyncio(
 
     The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
     schedule is enabled for the physical tenant, as the id is generated automatically.
-    Otherwise, `backupId` is required.
+    Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+    secondary storage always require a `backupId`, even with continuous backups enabled.
 
     Args:
         body (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.

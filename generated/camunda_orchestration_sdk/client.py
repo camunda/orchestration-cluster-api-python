@@ -3845,7 +3845,8 @@ class CamundaClient:
 
         The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
         schedule is enabled for the physical tenant, as the id is generated automatically.
-        Otherwise, `backupId` is required.
+        Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+        secondary storage always require a `backupId`, even with continuous backups enabled.
 
         Args:
             data (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.
@@ -3917,10 +3918,12 @@ class CamundaClient:
 
         Every targeted physical tenant must be in the same backup-id mode. `backupId` must be omitted when
         every targeted tenant generates its own ids (because continuous backups and/or a backup or
-        checkpoint schedule is enabled for it), and is required when none of them does. A cluster whose
-        targeted tenants mix the two modes is rejected with 400 and has to be driven one tenant at a time
-        through `POST /v2/backups/runtime`. In generated-id mode each tenant generates its own id, so the
-        response reports an id per physical tenant rather than one for the cluster.
+        checkpoint schedule is enabled for it), and is required when none of them does. Tenants with an
+        Elasticsearch or OpenSearch secondary storage never generate their own ids, even with continuous
+        backups enabled. A cluster whose targeted tenants mix the two modes is rejected with 400 and has to
+        be driven one tenant at a time through `POST /v2/backups/runtime`. In generated-id mode each tenant
+        generates its own id, so the response reports an id per physical tenant rather than one for the
+        cluster.
 
         The trigger is all-or-error, and never silent about a partial trigger: if any targeted tenant cannot
         be triggered the response carries an error status, but its body still lists every targeted tenant —
@@ -22968,7 +22971,8 @@ class CamundaAsyncClient:
 
         The `backupId` must be omitted if continuous backups and/or a backup or checkpoint
         schedule is enabled for the physical tenant, as the id is generated automatically.
-        Otherwise, `backupId` is required.
+        Otherwise, `backupId` is required. Physical tenants with an Elasticsearch or OpenSearch
+        secondary storage always require a `backupId`, even with continuous backups enabled.
 
         Args:
             data (TakeRuntimeBackupRequest | Unset): Request body for taking a runtime backup.
@@ -23042,10 +23046,12 @@ class CamundaAsyncClient:
 
         Every targeted physical tenant must be in the same backup-id mode. `backupId` must be omitted when
         every targeted tenant generates its own ids (because continuous backups and/or a backup or
-        checkpoint schedule is enabled for it), and is required when none of them does. A cluster whose
-        targeted tenants mix the two modes is rejected with 400 and has to be driven one tenant at a time
-        through `POST /v2/backups/runtime`. In generated-id mode each tenant generates its own id, so the
-        response reports an id per physical tenant rather than one for the cluster.
+        checkpoint schedule is enabled for it), and is required when none of them does. Tenants with an
+        Elasticsearch or OpenSearch secondary storage never generate their own ids, even with continuous
+        backups enabled. A cluster whose targeted tenants mix the two modes is rejected with 400 and has to
+        be driven one tenant at a time through `POST /v2/backups/runtime`. In generated-id mode each tenant
+        generates its own id, so the response reports an id per physical tenant rather than one for the
+        cluster.
 
         The trigger is all-or-error, and never silent about a partial trigger: if any targeted tenant cannot
         be triggered the response carries an error status, but its body still lists every targeted tenant —
