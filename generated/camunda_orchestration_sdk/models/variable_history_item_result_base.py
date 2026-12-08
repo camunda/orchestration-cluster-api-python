@@ -47,10 +47,15 @@ class VariableHistoryItemResultBase:
         scope_key (str): The key of the scope where this variable is directly defined. For process-level
             variables, this is the process instance key. For local variables, this is the key
             of the specific element instance where the variable is directly defined.
-        element_instance_key (None | str): The key of the element instance that caused this change, if any. Example:
-            2251799813686789.
-        element_id (None | str): The model-defined id of the element that caused this change, if any. Example:
-            Activity_106kosb.
+        element_instance_key (None | str): The key of the element instance that caused this change, if any. This can
+            belong to
+            a different process instance than the variable, for example the parent's call
+            activity for `CALL_ACTIVITY_INPUT`.
+             Example: 2251799813686789.
+        element_id (None | str): The model-defined id of the element that caused this change, if any. This can
+            belong to a different process instance than the variable, for example the parent's
+            call activity for `CALL_ACTIVITY_INPUT`.
+             Example: Activity_106kosb.
         process_instance_key (str): The key of the process instance of this variable. Example: 2251799813690746.
         root_process_instance_key (None | str): The key of the root process instance. The root process instance is the
             top-level

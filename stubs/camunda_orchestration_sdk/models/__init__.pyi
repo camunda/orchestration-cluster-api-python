@@ -74,6 +74,13 @@ from .advanced_batch_operation_type_filter_eq import AdvancedBatchOperationTypeF
 from .advanced_batch_operation_type_filter_neq import (
     AdvancedBatchOperationTypeFilterNeq,
 )
+from .advanced_case_key_filter import AdvancedCaseKeyFilter
+from .advanced_case_stage_state_filter import AdvancedCaseStageStateFilter
+from .advanced_case_stage_state_filter_eq import AdvancedCaseStageStateFilterEq
+from .advanced_case_stage_state_filter_neq import AdvancedCaseStageStateFilterNeq
+from .advanced_case_state_filter import AdvancedCaseStateFilter
+from .advanced_case_state_filter_eq import AdvancedCaseStateFilterEq
+from .advanced_case_state_filter_neq import AdvancedCaseStateFilterNeq
 from .advanced_category_filter import AdvancedCategoryFilter
 from .advanced_category_filter_eq import AdvancedCategoryFilterEq
 from .advanced_category_filter_neq import AdvancedCategoryFilterNeq
@@ -444,6 +451,21 @@ from .batch_operation_type_exact_match import BatchOperationTypeExactMatch
 from .broker_info import BrokerInfo
 from .camunda_user_result import CamundaUserResult
 from .cancel_process_instance_request import CancelProcessInstanceRequest
+from .case_filter import CaseFilter
+from .case_result import CaseResult
+from .case_result_state import CaseResultState
+from .case_search_query import CaseSearchQuery
+from .case_search_query_filter import CaseSearchQueryFilter
+from .case_search_query_result import CaseSearchQueryResult
+from .case_search_query_sort_request import CaseSearchQuerySortRequest
+from .case_search_query_sort_request_field import CaseSearchQuerySortRequestField
+from .case_stage_filter import CaseStageFilter
+from .case_stage_result import CaseStageResult
+from .case_stage_result_state import CaseStageResultState
+from .case_stage_state_enum import CaseStageStateEnum
+from .case_stage_state_exact_match import CaseStageStateExactMatch
+from .case_state_enum import CaseStateEnum
+from .case_state_exact_match import CaseStateExactMatch
 from .category_exact_match import CategoryExactMatch
 from .changeset import Changeset
 from .checkpoint_type import CheckpointType
@@ -1503,6 +1525,13 @@ __all__: list[str] = [
     "AdvancedBatchOperationTypeFilter",
     "AdvancedBatchOperationTypeFilterEq",
     "AdvancedBatchOperationTypeFilterNeq",
+    "AdvancedCaseKeyFilter",
+    "AdvancedCaseStageStateFilter",
+    "AdvancedCaseStageStateFilterEq",
+    "AdvancedCaseStageStateFilterNeq",
+    "AdvancedCaseStateFilter",
+    "AdvancedCaseStateFilterEq",
+    "AdvancedCaseStateFilterNeq",
     "AdvancedCategoryFilter",
     "AdvancedCategoryFilterEq",
     "AdvancedCategoryFilterNeq",
@@ -1731,6 +1760,21 @@ __all__: list[str] = [
     "BrokerInfo",
     "CamundaUserResult",
     "CancelProcessInstanceRequest",
+    "CaseFilter",
+    "CaseResult",
+    "CaseResultState",
+    "CaseSearchQuery",
+    "CaseSearchQueryFilter",
+    "CaseSearchQueryResult",
+    "CaseSearchQuerySortRequest",
+    "CaseSearchQuerySortRequestField",
+    "CaseStageFilter",
+    "CaseStageResult",
+    "CaseStageResultState",
+    "CaseStageStateEnum",
+    "CaseStageStateExactMatch",
+    "CaseStateEnum",
+    "CaseStateExactMatch",
     "CategoryExactMatch",
     "Changeset",
     "CheckpointType",
