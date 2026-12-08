@@ -503,3 +503,10 @@ async def test_run_workers_retrieves_every_concurrent_failure() -> None:
     # False on both means run_workers inspected every failure, not just the first.
     assert cast(Any, t1)._log_traceback is False
     assert cast(Any, t2)._log_traceback is False, "a concurrent worker failure was left unretrieved"
+
+
+@pytest.mark.parametrize("n", [0, -1])
+def test_non_positive_job_capacity_is_rejected(n: int) -> None:
+    config = WorkerConfig(job_type="t", job_timeout_milliseconds=1000, max_concurrent_jobs=n)
+    with pytest.raises(ValueError, match="max_concurrent_jobs"):
+        JobWorker(_client(), lambda job: {}, config)

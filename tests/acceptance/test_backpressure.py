@@ -380,8 +380,51 @@ def test_a_permit_from_a_previous_epoch_never_drains_the_new_one() -> None:
     bp.record_backpressure()  # capped again: a new generation
     fresh = bp.acquire()
     assert fresh.generation != old.generation
-    assert bp.get_state()["permits_current"] == 1
+    assert bp.get_state()["permits_current"] == 2, "carried permit still counts"
     bp.release(old)
     assert bp.get_state()["permits_current"] == 1, "old-epoch token drained the new epoch"
     bp.release(fresh)
     assert bp.get_state()["permits_current"] == 0
+
+
+def test_repeated_release_never_frees_another_holders_permit_sync() -> None:
+    bp = BackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+    bp.record_backpressure()  # capped
+    a = bp.acquire()
+    bp.acquire()
+    assert bp.get_state()["permits_current"] == 2
+    bp.release(a)
+    bp.release(a)
+    assert bp.get_state()["permits_current"] == 1, "double release freed B's permit"
+
+
+def test_repeated_release_never_frees_another_holders_permit_async() -> None:
+    import asyncio
+
+    async def run() -> None:
+        bp = AsyncBackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+        await bp.record_backpressure()
+        a = await bp.acquire()
+        await bp.acquire()
+        await bp.release(a)
+        await bp.release(a)
+        assert bp.get_state()["permits_current"] == 1
+
+    asyncio.run(run())
+
+
+def test_legacy_profile_never_gates_beyond_the_kernel_outstanding_limit() -> None:
+    import asyncio
+
+    from camunda_orchestration_sdk.runtime import contract_kernel as kernel
+
+    bp = BackpressureManager(profile="LEGACY", clock=ManualClock(start=1000.0))
+    for _ in range(kernel.SLOT_COUNT_LAST + 5):
+        bp.acquire()  # would queue forever if LEGACY were counted
+
+    async def run() -> None:
+        abp = AsyncBackpressureManager(profile="LEGACY", clock=ManualClock(start=1000.0))
+        for _ in range(kernel.SLOT_COUNT_LAST + 5):
+            await asyncio.wait_for(abp.acquire(), timeout=5)
+
+    asyncio.run(run())

@@ -998,6 +998,12 @@ class JobWorker:
         self._thread_pool: ThreadPoolExecutor | None = None
         self._process_pool: ProcessPoolExecutor | None = None
 
+        if resolved.max_concurrent_jobs < 1:
+            # Zero capacity would activate jobs whose handler can never run.
+            raise ValueError(
+                f"max_concurrent_jobs must be >= 1, got {resolved.max_concurrent_jobs}"
+            )
+
         # Semaphore to limit concurrent executions
         self.semaphore = asyncio.Semaphore(resolved.max_concurrent_jobs)
 
@@ -1009,7 +1015,7 @@ class JobWorker:
         # Mutated only through the contract kernel (issue #517). The handler semaphore above
         # is an independent bound and is never subtracted from these slots again.
         self._slots: kernel.SlotState = kernel.make_slot_state(
-            max(1, min(resolved.max_concurrent_jobs, kernel.SLOT_COUNT_LAST))
+            min(resolved.max_concurrent_jobs, kernel.SLOT_COUNT_LAST)
         )
 
         # In-flight job tasks spawned by poll_loop. Tracked so stop()/

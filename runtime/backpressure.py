@@ -120,6 +120,11 @@ class _GateAdapter:
             unlimited_after_ms=round(_UNLIMITED_AFTER_HEALTHY_S * 1000),
         )
         self.waiters: int = 0
+        # Live counted tokens by identity. The kernel returns a fresh spent token on release
+        # but the caller keeps the original, so a repeated release of the same token would
+        # free a permit another acquisition still holds. Each acquisition gets its own token
+        # object; releasing one not in this map (already spent, or foreign) is a no-op.
+        self._live: dict[int, kernel.PermitToken] = {}
         # Backoff-at-floor: rate-limit when at concurrency floor + severe. Sleep policy
         # stays in the adapter; the floor and severity it reads are the kernel's.
         self.backoff_s: float = 0.0
@@ -136,19 +141,41 @@ class _GateAdapter:
             "severity": g.severity,
             "consecutive": g.consecutive,
             "permits_max": None if g.unlimited else g.permits_max,
-            "permits_current": g.in_flight,
+            # Carried permits (taken before capping, or under another generation)
+            # still consume capacity, so report the kernel's total.
+            "permits_current": kernel.gate_snapshot(g).in_flight,
             "waiters": self.waiters,
             "backoff_ms": round(self.backoff_s * 1000),
         }
 
     def try_acquire(self) -> kernel.PermitToken | None:
+        if self.gate.observe_only:
+            # LEGACY never gates: hand out an uncounted token so no outstanding limit applies.
+            return kernel.PermitToken(counted=False, generation=self.gate.generation)
         acquired, token, self.gate = kernel.acquire_permit(self.gate)
-        return token if acquired else None
+        if not acquired:
+            return None
+        self._live[id(token)] = token
+        return token
 
     def release(self, token: kernel.PermitToken | None) -> None:
         if token is None:
-            # A caller without a token releases one live permit of the current generation.
-            token = kernel.PermitToken(counted=True, generation=self.gate.generation)
+            # A caller without a token releases one live permit, preferring the current
+            # generation; with none live it is a no-op.
+            if not self._live:
+                return
+            gen = self.gate.generation
+            key = next(
+                (k for k, t in self._live.items() if t.generation == gen),
+                next(iter(self._live)),
+            )
+            token = self._live.pop(key)
+        elif not token.counted:
+            return
+        elif self._live.get(id(token)) is token:
+            del self._live[id(token)]
+        else:
+            return  # already released (or not ours): never free another holder's permit
         _, self.gate = kernel.release_permit(self.gate, token)
 
     def on_backpressure(self, now_ms: int) -> None:
