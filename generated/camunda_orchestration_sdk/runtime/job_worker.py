@@ -1970,10 +1970,10 @@ class _JobCommandRetryRun:
         base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
         max_delay_ms = max(base_ms, round(w._job_command_backoff_max_s * 1000))
 
-        def decide(budget: int) -> kernel.RetryDecision:
+        def decide(budget: int, at: int = attempt) -> kernel.RetryDecision:
             return kernel.retry_step(
                 "jobCommand",
-                min(attempt, kernel.ATTEMPT_COUNT_LAST),
+                min(at, kernel.ATTEMPT_COUNT_LAST),
                 status,
                 request_sent,
                 budget,
@@ -2007,9 +2007,13 @@ class _JobCommandRetryRun:
                     # An earlier attempt may have landed; this rejection may be its echo.
                     raise JobCommandOutcomeUnknown(command, job_key, exc) from exc
                 raise JobCommandRejected(command, job_key, exc) from exc
-            budget_spent = reason == "exhausted" or (
-                attempt < kernel.ATTEMPT_COUNT_LAST
-                and decide(attempt + 1).action == "retry"
+            # Would one more attempt have been sent if the budget allowed it? Probe below
+            # the kernel's hard cap, so a giveUp at attempt ATTEMPT_COUNT_LAST is still
+            # reported as exhaustion rather than as "not retryable at all".
+            probe_at = min(attempt, kernel.ATTEMPT_COUNT_LAST - 1)
+            budget_spent = (
+                reason == "exhausted"
+                or decide(probe_at + 1, probe_at).action == "retry"
             )
             if not budget_spent:
                 # Not retryable at all (e.g. an unfenced fail after an unknown outcome).
