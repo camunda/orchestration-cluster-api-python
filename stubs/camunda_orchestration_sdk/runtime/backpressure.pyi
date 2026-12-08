@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import weakref
 from typing import Literal, TypedDict
 from . import contract_kernel as kernel
 from .clock import Clock
@@ -52,6 +53,9 @@ class _GateAdapter:
     def _displace_live(
         self, candidates: list[kernel.PermitToken]
     ) -> kernel.PermitToken | None: ...
+    def _resolve_candidates(
+        self, refs: list[weakref.ref[kernel.PermitToken]]
+    ) -> list[kernel.PermitToken]: ...
     def release(self, token: kernel.PermitToken | None) -> None: ...
     def on_backpressure(self, now_ms: int) -> None: ...
     def on_healthy(self, now_ms: int) -> bool: ...

@@ -200,6 +200,28 @@ class _GateAdapter:
         self._substituted[key] = (weakref.ref(token, _forget), rest)
         return token
 
+    def _resolve_candidates(
+        self, refs: list[weakref.ref[kernel.PermitToken]]
+    ) -> list[kernel.PermitToken]:
+        """Expand candidates transitively: a candidate that was itself displaced stands for
+        the permits its substitution entry still names, so the chain is never lost. Followed
+        entries are left in place: their own owners still have a release to make."""
+        out: list[kernel.PermitToken] = []
+        stack = list(reversed(refs))
+        seen: set[int] = set()
+        while stack:
+            t = stack.pop()()
+            if t is None or id(t) in seen:
+                continue
+            seen.add(id(t))
+            if self._is_live(t):
+                out.append(t)
+                continue
+            entry = self._substituted.get(id(t))
+            if entry is not None and entry[0]() is t:
+                stack.extend(reversed(entry[1]))
+        return out
+
     def release(self, token: kernel.PermitToken | None) -> None:
         if token is None:
             # A caller without a token releases one live permit; with none live it is a no-op.
@@ -217,8 +239,7 @@ class _GateAdapter:
             # This token was already freed for another caller; its owner's release now
             # frees the permit that caller still held, if it is still held.
             del self._substituted[id(token)]
-            candidates = [t for t in (r() for r in entry[1]) if t is not None]
-            token = self._displace_live(candidates)
+            token = self._displace_live(self._resolve_candidates(entry[1]))
             if token is None:
                 return
         _, self.gate = kernel.release_permit(self.gate, token)
