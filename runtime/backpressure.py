@@ -125,6 +125,10 @@ class _GateAdapter:
         # free a permit another acquisition still holds. Each acquisition gets its own token
         # object; releasing one not in this map (already spent, or foreign) is a no-op.
         self._live: dict[int, kernel.PermitToken] = {}
+        # Tokens a tokenless release() freed on behalf of an unknown holder. When the
+        # token's real owner later releases it, the permit the tokenless caller actually
+        # held is still live, so free another live permit in its place (once).
+        self._substituted: dict[int, kernel.PermitToken] = {}
         # Backoff-at-floor: rate-limit when at concurrency floor + severe. Sleep policy
         # stays in the adapter; the floor and severity it reads are the kernel's.
         self.backoff_s: float = 0.0
@@ -170,10 +174,23 @@ class _GateAdapter:
                 next(iter(self._live)),
             )
             token = self._live.pop(key)
+            self._substituted[key] = token
         elif not token.counted:
             return
         elif self._live.get(id(token)) is token:
             del self._live[id(token)]
+        elif self._substituted.get(id(token)) is token:
+            # A tokenless release already freed this token; its owner's release now
+            # frees the permit the tokenless caller held instead.
+            del self._substituted[id(token)]
+            if not self._live:
+                return
+            gen = self.gate.generation
+            key = next(
+                (k for k, t in self._live.items() if t.generation == gen),
+                next(iter(self._live)),
+            )
+            token = self._live.pop(key)
         else:
             return  # already released (or not ours): never free another holder's permit
         _, self.gate = kernel.release_permit(self.gate, token)
@@ -307,14 +324,16 @@ class BackpressureManager:
 
     def record_backpressure(self) -> None:
         """Record a backpressure signal from the server."""
-        now_ms = _now_ms(self._clock)
         with self._lock:
+            # Read the clock under the lock so concurrent calls apply timestamps in order.
+            now_ms = _now_ms(self._clock)
             self._adapter.on_backpressure(now_ms)
 
     def record_healthy_hint(self) -> None:
         """Record a successful (non-backpressure) completion. Triggers passive recovery."""
-        now_ms = _now_ms(self._clock)
         with self._lock:
+            # Read the clock under the lock so concurrent calls apply timestamps in order.
+            now_ms = _now_ms(self._clock)
             if self._adapter.on_healthy(now_ms):
                 self._condition.notify_all()
 
@@ -381,12 +400,12 @@ class AsyncBackpressureManager:
             self._condition.notify()
 
     async def record_backpressure(self) -> None:
-        now_ms = _now_ms(self._clock)
         async with self._lock:
+            now_ms = _now_ms(self._clock)
             self._adapter.on_backpressure(now_ms)
 
     async def record_healthy_hint(self) -> None:
-        now_ms = _now_ms(self._clock)
         async with self._condition:
+            now_ms = _now_ms(self._clock)
             if self._adapter.on_healthy(now_ms):
                 self._condition.notify_all()

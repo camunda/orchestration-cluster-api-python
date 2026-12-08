@@ -428,3 +428,57 @@ def test_legacy_profile_never_gates_beyond_the_kernel_outstanding_limit() -> Non
             await asyncio.wait_for(abp.acquire(), timeout=5)
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("order", ["owner_last", "owner_first"])
+def test_tokenless_release_mixed_with_token_release_frees_all(order: str) -> None:
+    """Mixing a tokenless release() with token releases never leaves a permit counted."""
+    clk = ManualClock(start=1000.0)
+    bp = BackpressureManager(profile="BALANCED", clock=clk)
+    bp.record_backpressure()
+    a = bp.acquire()
+    b = bp.acquire()
+    assert b is not None
+    if order == "owner_last":
+        bp.release()  # B's tokenless release (may pick A's token)
+        bp.release(a)
+    else:
+        bp.release(a)
+        bp.release()
+    bp.release(a)  # repeated release stays a no-op
+    assert bp.get_state()["permits_current"] == 0
+
+
+
+def test_sync_record_reads_clock_under_lock() -> None:
+    """The timestamp must be sampled while the manager lock is held."""
+    clk = ManualClock(start=1000.0)
+    bp = BackpressureManager(profile="BALANCED", clock=clk)
+    held: list[bool] = []
+    real_now = clk.now
+
+    def spy_now() -> float:
+        held.append(bp._lock.locked())  # pyright: ignore[reportPrivateUsage]
+        return real_now()
+
+    clk.now = spy_now
+    bp.record_backpressure()
+    bp.record_healthy_hint()
+    assert held and all(held)
+
+
+@pytest.mark.asyncio
+async def test_async_record_reads_clock_under_lock() -> None:
+    clk = ManualClock(start=1000.0)
+    bp = AsyncBackpressureManager(profile="BALANCED", clock=clk)
+    held: list[bool] = []
+    real_now = clk.now
+
+    def spy_now() -> float:
+        held.append(bp._lock.locked())  # pyright: ignore[reportPrivateUsage]
+        return real_now()
+
+    clk.now = spy_now
+    await bp.record_backpressure()
+    await bp.record_healthy_hint()
+    assert held and all(held)
