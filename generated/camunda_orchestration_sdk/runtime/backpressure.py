@@ -127,15 +127,20 @@ class _GateAdapter:
         # object; releasing one not in this map (already spent, or foreign) is a no-op.
         self._live: dict[int, kernel.PermitToken] = {}
         # Tokens freed on behalf of a different holder (by a tokenless release(), or as the
-        # stand-in for an earlier substitution). When such a token's real owner later
-        # releases it, the permit the other caller actually held is still live, so free
-        # another live permit in its place -- and record that one as displaced too, so the
-        # chain never strands a permit. Weak values: once an owner drops its token nobody
-        # can release it again, so the entry goes away instead of accumulating (and the
-        # id() key cannot be reused while the entry exists).
-        self._substituted: weakref.WeakValueDictionary[int, kernel.PermitToken] = (
-            weakref.WeakValueDictionary()
-        )
+        # stand-in for an earlier substitution), each with the permits that holder could
+        # really own: those live at substitution time. When such a token's real owner later
+        # releases it, free one of those candidates that is still live -- never a permit
+        # acquired afterwards, which cannot be the tokenless caller's -- and record that one
+        # as displaced too, so the chain never strands a permit. Once every candidate has
+        # been released directly the debt is settled and a repeated release is a no-op.
+        # Entries hold weak references: once an owner drops its token nobody can release it
+        # again, so the entry goes away instead of accumulating.
+        self._substituted: dict[
+            int,
+            tuple[
+                weakref.ref[kernel.PermitToken], list[weakref.ref[kernel.PermitToken]]
+            ],
+        ] = {}
         # Backoff-at-floor: rate-limit when at concurrency floor + severe. Sleep policy
         # stays in the adapter; the floor and severity it reads are the kernel's.
         self.backoff_s: float = 0.0
@@ -169,39 +174,53 @@ class _GateAdapter:
         self._live[id(token)] = token
         return token
 
-    def _displace_live(self) -> kernel.PermitToken | None:
-        """Free one live permit on another caller's behalf, preferring the current
-        generation, and remember its token as displaced. ``None`` when none is live."""
-        if not self._live:
+    def _is_live(self, token: kernel.PermitToken | None) -> bool:
+        return token is not None and self._live.get(id(token)) is token
+
+    def _displace_live(
+        self, candidates: list[kernel.PermitToken]
+    ) -> kernel.PermitToken | None:
+        """Free one live permit from ``candidates`` on another caller's behalf, preferring
+        the current generation, and remember it as displaced with the remaining candidates.
+        ``None`` when no candidate is live."""
+        live = [t for t in candidates if self._is_live(t)]
+        if not live:
             return None
         gen = self.gate.generation
-        key = next(
-            (k for k, t in self._live.items() if t.generation == gen),
-            next(iter(self._live)),
-        )
-        token = self._live.pop(key)
-        self._substituted[key] = token
+        token = next((t for t in live if t.generation == gen), live[0])
+        key = id(token)
+        del self._live[key]
+        rest = [weakref.ref(t) for t in live if t is not token]
+
+        def _forget(ref: weakref.ref[kernel.PermitToken], key: int = key) -> None:
+            entry = self._substituted.get(key)
+            if entry is not None and entry[0] is ref:
+                del self._substituted[key]
+
+        self._substituted[key] = (weakref.ref(token, _forget), rest)
         return token
 
     def release(self, token: kernel.PermitToken | None) -> None:
         if token is None:
             # A caller without a token releases one live permit; with none live it is a no-op.
-            token = self._displace_live()
+            token = self._displace_live(list(self._live.values()))
             if token is None:
                 return
         elif not token.counted:
             return
-        elif self._live.get(id(token)) is token:
+        elif self._is_live(token):
             del self._live[id(token)]
-        elif self._substituted.get(id(token)) is token:
+        else:
+            entry = self._substituted.get(id(token))
+            if entry is None or entry[0]() is not token:
+                return  # already released (or not ours): never free another holder's permit
             # This token was already freed for another caller; its owner's release now
-            # frees the permit that caller still held instead.
+            # frees the permit that caller still held, if it is still held.
             del self._substituted[id(token)]
-            token = self._displace_live()
+            candidates = [t for t in (r() for r in entry[1]) if t is not None]
+            token = self._displace_live(candidates)
             if token is None:
                 return
-        else:
-            return  # already released (or not ours): never free another holder's permit
         _, self.gate = kernel.release_permit(self.gate, token)
 
     def on_backpressure(self, now_ms: int) -> None:
