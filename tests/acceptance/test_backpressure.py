@@ -552,3 +552,52 @@ def test_tokenless_release_does_not_retain_discarded_tokens() -> None:
 
     assert sync_count() == 0
     assert asyncio.run(async_count()) == 0
+
+
+@pytest.mark.parametrize("order", _release_orders())
+def test_stale_substitution_never_frees_later_acquisition(order: tuple[str, ...]) -> None:
+    """Once every original holder has released, no repeated release of an old token may
+    free a permit acquired afterwards (it would let the gate exceed its cap)."""
+    import asyncio
+
+    bp = BackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+    bp.record_backpressure()
+    toks = {n: bp.acquire() for n in "abc"}
+    for who in order:
+        bp.release(None if who == "-" else toks[who])
+    later = bp.acquire()
+    for t in toks.values():
+        bp.release(t)
+    assert bp.get_state()["permits_current"] == 1
+    bp.release(later)
+    assert bp.get_state()["permits_current"] == 0
+
+    async def run() -> None:
+        abp = AsyncBackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+        await abp.record_backpressure()
+        atoks = {n: await abp.acquire() for n in "abc"}
+        for who in order:
+            await abp.release(None if who == "-" else atoks[who])
+        alater = await abp.acquire()
+        for t in atoks.values():
+            await abp.release(t)
+        assert abp.get_state()["permits_current"] == 1
+        await abp.release(alater)
+        assert abp.get_state()["permits_current"] == 0
+
+    asyncio.run(run())
+
+
+def test_stale_tokenless_substitution_two_holders() -> None:
+    """Acquire A/B, tokenless release, release(A), acquire C: release(B) must not free C."""
+    bp = BackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+    bp.record_backpressure()
+    a = bp.acquire()
+    b = bp.acquire()
+    bp.release()
+    bp.release(a)
+    c = bp.acquire()
+    bp.release(b)
+    assert bp.get_state()["permits_current"] == 1
+    bp.release(c)
+    assert bp.get_state()["permits_current"] == 0
