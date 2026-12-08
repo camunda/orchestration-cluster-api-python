@@ -482,3 +482,73 @@ async def test_async_record_reads_clock_under_lock() -> None:
     await bp.record_backpressure()
     await bp.record_healthy_hint()
     assert held and all(held)
+
+
+def _release_orders() -> list[tuple[str, ...]]:
+    import itertools
+
+    # One holder (any of a/b/c) releases tokenlessly ("-"); the others release by token.
+    out: list[tuple[str, ...]] = []
+    for anon in "abc":
+        names = [n for n in "abc" if n != anon] + ["-"]
+        out.extend(itertools.permutations(names))
+    return out
+
+
+@pytest.mark.parametrize("order", _release_orders())
+def test_tokenless_release_never_leaks_with_three_holders(order: tuple[str, ...]) -> None:
+    """A displaced token's owner must not strand a permit, however releases interleave."""
+    bp = BackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+    bp.record_backpressure()
+    toks = {n: bp.acquire() for n in "abc"}
+    for who in order:
+        bp.release(None if who == "-" else toks[who])
+    assert bp.get_state()["permits_current"] == 0
+    for t in toks.values():
+        bp.release(t)  # repeats stay no-ops
+    assert bp.get_state()["permits_current"] == 0
+
+
+@pytest.mark.parametrize("order", _release_orders())
+def test_tokenless_release_never_leaks_with_three_holders_async(order: tuple[str, ...]) -> None:
+    import asyncio
+
+    async def run() -> None:
+        bp = AsyncBackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+        await bp.record_backpressure()
+        toks = {n: await bp.acquire() for n in "abc"}
+        for who in order:
+            await bp.release(None if who == "-" else toks[who])
+        assert bp.get_state()["permits_current"] == 0
+        for t in toks.values():
+            await bp.release(t)
+        assert bp.get_state()["permits_current"] == 0
+
+    asyncio.run(run())
+
+
+def test_tokenless_release_does_not_retain_discarded_tokens() -> None:
+    """Substitution bookkeeping must not keep tokens alive once their owners drop them."""
+    import asyncio
+    import gc
+
+    def sync_count() -> int:
+        bp = BackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+        bp.record_backpressure()
+        for _ in range(50):
+            bp.acquire()  # compatibility caller discards the token
+            bp.release()
+        gc.collect()
+        return len(bp._adapter._substituted)  # pyright: ignore[reportPrivateUsage]
+
+    async def async_count() -> int:
+        bp = AsyncBackpressureManager(profile="BALANCED", clock=ManualClock(start=1000.0))
+        await bp.record_backpressure()
+        for _ in range(50):
+            await bp.acquire()
+            await bp.release()
+        gc.collect()
+        return len(bp._adapter._substituted)  # pyright: ignore[reportPrivateUsage]
+
+    assert sync_count() == 0
+    assert asyncio.run(async_count()) == 0

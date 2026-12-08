@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import weakref
 from typing import Literal, TypedDict
 
 from . import contract_kernel as kernel
@@ -125,10 +126,16 @@ class _GateAdapter:
         # free a permit another acquisition still holds. Each acquisition gets its own token
         # object; releasing one not in this map (already spent, or foreign) is a no-op.
         self._live: dict[int, kernel.PermitToken] = {}
-        # Tokens a tokenless release() freed on behalf of an unknown holder. When the
-        # token's real owner later releases it, the permit the tokenless caller actually
-        # held is still live, so free another live permit in its place (once).
-        self._substituted: dict[int, kernel.PermitToken] = {}
+        # Tokens freed on behalf of a different holder (by a tokenless release(), or as the
+        # stand-in for an earlier substitution). When such a token's real owner later
+        # releases it, the permit the other caller actually held is still live, so free
+        # another live permit in its place -- and record that one as displaced too, so the
+        # chain never strands a permit. Weak values: once an owner drops its token nobody
+        # can release it again, so the entry goes away instead of accumulating (and the
+        # id() key cannot be reused while the entry exists).
+        self._substituted: weakref.WeakValueDictionary[int, kernel.PermitToken] = (
+            weakref.WeakValueDictionary()
+        )
         # Backoff-at-floor: rate-limit when at concurrency floor + severe. Sleep policy
         # stays in the adapter; the floor and severity it reads are the kernel's.
         self.backoff_s: float = 0.0
@@ -162,35 +169,37 @@ class _GateAdapter:
         self._live[id(token)] = token
         return token
 
+    def _displace_live(self) -> kernel.PermitToken | None:
+        """Free one live permit on another caller's behalf, preferring the current
+        generation, and remember its token as displaced. ``None`` when none is live."""
+        if not self._live:
+            return None
+        gen = self.gate.generation
+        key = next(
+            (k for k, t in self._live.items() if t.generation == gen),
+            next(iter(self._live)),
+        )
+        token = self._live.pop(key)
+        self._substituted[key] = token
+        return token
+
     def release(self, token: kernel.PermitToken | None) -> None:
         if token is None:
-            # A caller without a token releases one live permit, preferring the current
-            # generation; with none live it is a no-op.
-            if not self._live:
+            # A caller without a token releases one live permit; with none live it is a no-op.
+            token = self._displace_live()
+            if token is None:
                 return
-            gen = self.gate.generation
-            key = next(
-                (k for k, t in self._live.items() if t.generation == gen),
-                next(iter(self._live)),
-            )
-            token = self._live.pop(key)
-            self._substituted[key] = token
         elif not token.counted:
             return
         elif self._live.get(id(token)) is token:
             del self._live[id(token)]
         elif self._substituted.get(id(token)) is token:
-            # A tokenless release already freed this token; its owner's release now
-            # frees the permit the tokenless caller held instead.
+            # This token was already freed for another caller; its owner's release now
+            # frees the permit that caller still held instead.
             del self._substituted[id(token)]
-            if not self._live:
+            token = self._displace_live()
+            if token is None:
                 return
-            gen = self.gate.generation
-            key = next(
-                (k for k, t in self._live.items() if t.generation == gen),
-                next(iter(self._live)),
-            )
-            token = self._live.pop(key)
         else:
             return  # already released (or not ours): never free another holder's permit
         _, self.gate = kernel.release_permit(self.gate, token)
