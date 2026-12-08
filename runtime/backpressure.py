@@ -13,10 +13,10 @@ Ported from the TypeScript SDK implementation.
 from __future__ import annotations
 
 import asyncio
-import math
 import threading
 from typing import Literal, TypedDict
 
+from . import contract_kernel as kernel
 from .clock import Clock, live_clock
 from .logging import SdkLogger
 
@@ -46,14 +46,13 @@ EXEMPT_METHODS: frozenset[str] = frozenset(
 # BALANCED profile defaults (matching TypeScript SDK).
 _INITIAL_MAX: int = 16
 _FLOOR: int = 1
-_SOFT_FACTOR: float = 0.70
-_SEVERE_FACTOR: float = 0.50
+# Soft / severe scale-down (7/10, 1/2) and healthy growth (3/2) are the integer ratios of
+# contract_kernel.make_http_gate (ceil of the same products as the JS 0.7 / 0.5 / 1.5).
 _RECOVERY_INTERVAL_S: float = 1.0
 _RECOVERY_STEP: int = 1
 _SEVERE_THRESHOLD: int = 3
 _DECAY_QUIET_S: float = 2.0
 _MAX_WAITERS: int = 1000
-_HEALTHY_RECOVERY_MULTIPLIER: float = 1.5
 _UNLIMITED_AFTER_HEALTHY_S: float = 30.0
 
 # Backoff-at-floor: rate-limit when concurrency can't drop further.
@@ -95,250 +94,101 @@ def is_backpressure_error(exc: Exception) -> bool:
     return is_backpressure_response(status_code, body)
 
 
-class BackpressureManager:
-    """Thread-safe adaptive backpressure manager for the sync CamundaClient.
+def _now_ms(clock: Clock) -> int:
+    """The clock as the kernel's wrapping ``0 .. GATE_MS_LAST`` millisecond counter."""
+    return int(clock.now() * 1000) % (kernel.GATE_MS_LAST + 1)
 
-    Uses ``threading.Semaphore`` for permit gating and ``threading.Lock``
-    for internal state.
+
+class _GateAdapter:
+    """Lock-free adapter state shared by both managers: the kernel's HTTP permit gate plus
+    the adapter-only backoff-at-floor delay. Callers hold their own lock.
+
+    Every permit decision is the contract kernel's (``contract_kernel.acquire_permit``,
+    ``release_permit``, ``on_http_backpressure``, ``on_http_healthy``; issue #517). The
+    worker's activation slots are a separate kernel machine and never share this counter.
     """
 
-    def __init__(
-        self,
-        *,
-        profile: BackpressureProfile = "BALANCED",
-        logger: SdkLogger | None = None,
-        clock: Clock | None = None,
-    ) -> None:
+    def __init__(self, observe_only: bool, logger: SdkLogger | None) -> None:
+        self.gate: kernel.HttpGateState = kernel.make_http_gate(
+            observe_only=observe_only,
+            bootstrap=_INITIAL_MAX,
+            floor=_FLOOR,
+            severe_threshold=_SEVERE_THRESHOLD,
+            recovery_interval=round(_RECOVERY_INTERVAL_S * 1000),
+            recovery_step=_RECOVERY_STEP,
+            decay_quiet_ms=round(_DECAY_QUIET_S * 1000),
+            unlimited_after_ms=round(_UNLIMITED_AFTER_HEALTHY_S * 1000),
+        )
+        self.waiters: int = 0
+        # Backoff-at-floor: rate-limit when at concurrency floor + severe. Sleep policy
+        # stays in the adapter; the floor and severity it reads are the kernel's.
+        self.backoff_s: float = 0.0
         self._logger = logger
-        self._clock: Clock = clock if clock is not None else live_clock
-        self._lock = threading.Lock()
-        self._observe_only = profile == "LEGACY"
-
-        # State
-        self._severity: BackpressureSeverity = "healthy"
-        self._consecutive: int = 0
-        self._last_event_at: float = 0.0
-        self._permits_current: int = 0
-        # Start unlimited — only boot to _INITIAL_MAX on first BP signal
-        self._permits_max: int | None = None
-        self._last_recover_check: float = 0.0
-        self._healthy_since: float = 0.0
-
-        # Waiter queue (condition-variable based)
-        self._waiters: int = 0
-        self._condition = threading.Condition(self._lock)
-
-        # Backoff-at-floor: rate-limit when at concurrency floor + severe
-        self._backoff_s: float = 0.0
 
     @property
-    def severity(self) -> BackpressureSeverity:
-        return self._severity
+    def gated(self) -> bool:
+        """Whether acquire can block (the gate is capped and not observe-only)."""
+        return not (self.gate.observe_only or self.gate.unlimited)
 
-    def get_state(self) -> BackpressureState:
-        with self._lock:
-            return {
-                "severity": self._severity,
-                "consecutive": self._consecutive,
-                "permits_max": self._permits_max,
-                "permits_current": self._permits_current,
-                "waiters": self._waiters,
-                "backoff_ms": round(self._backoff_s * 1000),
-            }
+    def state(self) -> BackpressureState:
+        g = self.gate
+        return {
+            "severity": g.severity,
+            "consecutive": g.consecutive,
+            "permits_max": None if g.unlimited else g.permits_max,
+            "permits_current": g.in_flight,
+            "waiters": self.waiters,
+            "backoff_ms": round(self.backoff_s * 1000),
+        }
 
-    def acquire(self) -> None:
-        """Block until a permit is available. Raises BackpressureQueueFull
-        if the waiter queue is at capacity."""
-        if self._observe_only:
-            return
-        # Backoff-at-floor: sleep outside the lock to rate-limit at floor
-        backoff = 0.0
-        with self._lock:
-            if self._permits_max is None:
-                return  # unlimited fast path
-            backoff = self._backoff_s
-        if backoff > 0:
-            self._clock.sleep_sync(backoff)
-        with self._lock:
-            if self._permits_max is None:  # pyright: ignore[reportUnnecessaryComparison]  # value can change during sleep
-                return  # went unlimited during backoff
-            # Immediate acquire
-            if self._permits_current < self._permits_max:
-                self._permits_current += 1
-                return
-            # Fail-fast if waiter queue full
-            if self._waiters >= _MAX_WAITERS:
-                raise BackpressureQueueFull(
-                    f"Backpressure waiter queue full ({_MAX_WAITERS}). "
-                    "Rejecting to prevent unbounded memory growth."
-                )
-            # Wait
-            self._waiters += 1
-            try:
-                while True:
-                    pm: int | None = self._permits_max
-                    if pm is None:  # pyright: ignore[reportUnnecessaryComparison]  # value can change during wait()
-                        # Went unlimited while waiting
-                        self._waiters -= 1
-                        return
-                    if self._permits_current < pm:
-                        break
-                    self._condition.wait()
-                self._permits_current += 1
-            finally:
-                self._waiters -= 1
+    def try_acquire(self) -> kernel.PermitToken | None:
+        acquired, token, self.gate = kernel.acquire_permit(self.gate)
+        return token if acquired else None
 
-    def release(self) -> None:
-        """Release a permit and wake one waiter if queued."""
-        if self._observe_only:
-            return
-        with self._lock:
-            if self._permits_max is None:
-                return
-            if self._permits_current > 0:
-                self._permits_current -= 1
-            self._condition.notify()
+    def release(self, token: kernel.PermitToken | None) -> None:
+        if token is None:
+            # A caller without a token releases one live permit of the current generation.
+            token = kernel.PermitToken(counted=True, generation=self.gate.generation)
+        _, self.gate = kernel.release_permit(self.gate, token)
 
-    def record_backpressure(self) -> None:
-        """Record a backpressure signal from the server."""
-        now = self._clock.now()
-        with self._lock:
-            self._last_event_at = now
-            self._consecutive += 1
-            self._healthy_since = 0.0
-
-            if not self._observe_only:
-                # Boot to initial cap on first BP signal (was unlimited)
-                if self._permits_max is None:
-                    self._permits_max = _INITIAL_MAX
-                    self._permits_current = min(
-                        self._permits_current, self._permits_max
-                    )
-
-            prev = self._severity
-            if self._consecutive >= _SEVERE_THRESHOLD:
-                self._severity = "severe"
-                if not self._observe_only:
-                    self._scale_permits(_SEVERE_FACTOR)
-            elif self._severity == "healthy":
-                self._severity = "soft"
-                if not self._observe_only:
-                    self._scale_permits(_SOFT_FACTOR)
-            else:
-                # Already soft — keep scaling with soft factor
-                if not self._observe_only:
-                    self._scale_permits(_SOFT_FACTOR)
-
-            # Escalate backoff when stuck at floor + severe
-            if (
-                not self._observe_only
-                and self._permits_max is not None
-                and self._permits_max <= _FLOOR
-                and self._severity == "severe"
-            ):
-                if self._backoff_s == 0.0:
-                    self._backoff_s = _BACKOFF_INITIAL_S
-                else:
-                    self._backoff_s = min(
-                        _BACKOFF_MAX_S,
-                        self._backoff_s * _BACKOFF_ESCALATE,
-                    )
-                self._log_debug(
-                    "bp.backoff.escalate",
-                    {"delay_ms": round(self._backoff_s * 1000)},
-                )
-
-            if self._severity != prev:
-                self._log_severity(prev, self._severity)
-
-    def record_healthy_hint(self) -> None:
-        """Record a successful (non-backpressure) completion. Triggers passive recovery."""
-        now = self._clock.now()
-        with self._lock:
-            # Reset backoff immediately on success — server has capacity
-            if self._backoff_s > 0:
-                self._backoff_s = 0.0
-            self._maybe_recover(now)
-
-    def _scale_permits(self, factor: float) -> None:
-        """Reduce permits by factor (must hold lock)."""
-        if self._permits_max is None:
-            return
-        next_max = max(_FLOOR, math.ceil(self._permits_max * factor))
-        if next_max < self._permits_max:
-            self._permits_max = next_max
-            self._log_debug("bp.permits.scale", {"max": self._permits_max})
-
-    def _maybe_recover(self, now: float) -> None:
-        """Passive recovery check (must hold lock)."""
-        if self._permits_max is None or self._observe_only:
-            return
-        if now - self._last_recover_check < _RECOVERY_INTERVAL_S:
-            return
-        self._last_recover_check = now
-
-        # Decay severity if quiet (stepwise: severe→soft→healthy)
-        if now - self._last_event_at > _DECAY_QUIET_S:
-            prev = self._severity
-            if self._severity == "severe":
-                self._severity = "soft"
-            elif self._severity == "soft":
-                self._severity = "healthy"
-                self._healthy_since = now
-            if self._severity == "healthy":
-                self._consecutive = 0
-            if prev != self._severity:
-                # Clear backoff when severity improves
-                if self._backoff_s > 0:
-                    self._backoff_s = 0.0
-                    self._log_debug("bp.backoff.clear", {"reason": "severity-decay"})
-                self._log_severity(prev, self._severity)
-
-        # Recovery phases
-        bootstrap_cap = _INITIAL_MAX
-        if self._severity != "healthy":
-            # Phase 1: additive recovery while not yet healthy
-            if self._permits_max < bootstrap_cap:
-                self._permits_max = min(
-                    bootstrap_cap, self._permits_max + _RECOVERY_STEP
-                )
-                # Clear backoff when leaving floor
-                if self._permits_max > _FLOOR and self._backoff_s > 0:
-                    self._backoff_s = 0.0
-                    self._log_debug("bp.backoff.clear", {"reason": "left-floor"})
-                self._log_debug(
-                    "bp.permits.recover",
-                    {"max": self._permits_max, "phase": "additive"},
-                )
-                self._condition.notify()
-            return
-
-        # Phase 3: sustained healthy → return to unlimited
+    def on_backpressure(self, now_ms: int) -> None:
+        prev = self.gate
+        self.gate = kernel.on_http_backpressure(prev, now_ms)
+        g = self.gate
+        if not g.observe_only and (prev.unlimited or g.permits_max < prev.permits_max):
+            self.log_debug("bp.permits.scale", {"max": kernel.gate_permits_max(g)})
         if (
-            self._healthy_since > 0
-            and now - self._healthy_since >= _UNLIMITED_AFTER_HEALTHY_S
+            not g.observe_only
+            and not g.unlimited
+            and g.permits_max <= g.floor
+            and g.severity == "severe"
         ):
-            self._permits_max = None
-            self._permits_current = 0
-            self._backoff_s = 0.0
-            self._condition.notify_all()
-            self._log_debug(
-                "bp.permits.unlimited",
-                {"reason": "sustained-healthy"},
-            )
-            return
+            if self.backoff_s == 0.0:
+                self.backoff_s = _BACKOFF_INITIAL_S
+            else:
+                self.backoff_s = min(_BACKOFF_MAX_S, self.backoff_s * _BACKOFF_ESCALATE)
+            self.log_debug("bp.backoff.escalate", {"delay_ms": round(self.backoff_s * 1000)})
+        if g.severity != prev.severity:
+            self.log_severity(prev.severity, g.severity)
 
-        # Phase 2: multiplicative growth while healthy (no ceiling)
-        next_max = math.ceil(self._permits_max * _HEALTHY_RECOVERY_MULTIPLIER)
-        if next_max > self._permits_max:
-            self._permits_max = next_max
-            self._log_debug(
-                "bp.permits.recover",
-                {"max": self._permits_max, "phase": "multiplicative"},
-            )
-            self._condition.notify()
+    def on_healthy(self, now_ms: int) -> bool:
+        """Apply a healthy hint; returns whether capacity grew (wake waiters)."""
+        # Reset backoff immediately on success — server has capacity.
+        self.backoff_s = 0.0
+        prev = self.gate
+        self.gate = kernel.on_http_healthy(prev, now_ms)
+        g = self.gate
+        if g.severity != prev.severity:
+            self.log_severity(prev.severity, g.severity)
+        if g.unlimited and not prev.unlimited:
+            self.log_debug("bp.permits.unlimited", {"reason": "sustained-healthy"})
+            return True
+        if g.permits_max > prev.permits_max:
+            self.log_debug("bp.permits.recover", {"max": g.permits_max})
+            return True
+        return False
 
-    def _log_severity(self, prev: str, curr: str) -> None:
+    def log_severity(self, prev: str, curr: str) -> None:
         if self._logger is None:
             return
         entering_unhealthy = prev == "healthy" and curr != "healthy"
@@ -348,17 +198,104 @@ class BackpressureManager:
         else:
             self._logger.debug(f"bp.state.change from={prev} to={curr}")
 
-    def _log_debug(self, event: str, data: dict[str, object]) -> None:
+    def log_debug(self, event: str, data: dict[str, object]) -> None:
         if self._logger is None:
             return
         self._logger.debug(f"{event} {data}")
+
+
+def _queue_full() -> BackpressureQueueFull:
+    return BackpressureQueueFull(
+        f"Backpressure waiter queue full ({_MAX_WAITERS}). "
+        "Rejecting to prevent unbounded memory growth."
+    )
+
+
+class BackpressureManager:
+    """Thread-safe adaptive backpressure manager for the sync CamundaClient.
+
+    The permit arithmetic is the contract kernel's HTTP permit gate; this class adds the
+    lock, the waiter queue and the backoff sleep. ``acquire()`` returns a permit token;
+    pass it back to ``release()``.
+    """
+
+    def __init__(
+        self,
+        *,
+        profile: BackpressureProfile = "BALANCED",
+        logger: SdkLogger | None = None,
+        clock: Clock | None = None,
+    ) -> None:
+        self._clock: Clock = clock if clock is not None else live_clock
+        self._lock = threading.Lock()
+        self._condition = threading.Condition(self._lock)
+        self._observe_only = profile == "LEGACY"
+        self._adapter = _GateAdapter(self._observe_only, logger)
+
+    @property
+    def _waiters(self) -> int:
+        return self._adapter.waiters
+
+    @_waiters.setter
+    def _waiters(self, value: int) -> None:
+        self._adapter.waiters = value
+
+    @property
+    def severity(self) -> BackpressureSeverity:
+        return self._adapter.gate.severity
+
+    def get_state(self) -> BackpressureState:
+        with self._lock:
+            return self._adapter.state()
+
+    def acquire(self) -> kernel.PermitToken:
+        """Block until a permit is available and return its token. Raises
+        BackpressureQueueFull if the waiter queue is at capacity."""
+        a = self._adapter
+        with self._lock:
+            backoff = a.backoff_s if a.gated else 0.0
+        if backoff > 0:
+            # Backoff-at-floor: sleep outside the lock to rate-limit at floor.
+            self._clock.sleep_sync(backoff)
+        with self._lock:
+            token = a.try_acquire()
+            if token is not None:
+                return token
+            if a.waiters >= _MAX_WAITERS:
+                raise _queue_full()
+            a.waiters += 1
+            try:
+                while token is None:
+                    self._condition.wait()
+                    token = a.try_acquire()
+                return token
+            finally:
+                a.waiters -= 1
+
+    def release(self, token: kernel.PermitToken | None = None) -> None:
+        """Release the permit ``token`` names and wake one waiter if queued."""
+        with self._lock:
+            self._adapter.release(token)
+            self._condition.notify()
+
+    def record_backpressure(self) -> None:
+        """Record a backpressure signal from the server."""
+        now_ms = _now_ms(self._clock)
+        with self._lock:
+            self._adapter.on_backpressure(now_ms)
+
+    def record_healthy_hint(self) -> None:
+        """Record a successful (non-backpressure) completion. Triggers passive recovery."""
+        now_ms = _now_ms(self._clock)
+        with self._lock:
+            if self._adapter.on_healthy(now_ms):
+                self._condition.notify_all()
 
 
 class AsyncBackpressureManager:
     """Asyncio-based adaptive backpressure manager for the async CamundaAsyncClient.
 
-    Uses ``asyncio.Semaphore``-style gating with ``asyncio.Condition`` and
-    ``asyncio.Lock`` for internal state.
+    Same kernel-backed gate as :class:`BackpressureManager`, with an ``asyncio.Condition``.
     """
 
     def __init__(
@@ -368,236 +305,61 @@ class AsyncBackpressureManager:
         logger: SdkLogger | None = None,
         clock: Clock | None = None,
     ) -> None:
-        self._logger = logger
         self._clock: Clock = clock if clock is not None else live_clock
         self._lock = asyncio.Lock()
-        self._observe_only = profile == "LEGACY"
-
-        # State
-        self._severity: BackpressureSeverity = "healthy"
-        self._consecutive: int = 0
-        self._last_event_at: float = 0.0
-        self._permits_current: int = 0
-        # Start unlimited — only boot to _INITIAL_MAX on first BP signal
-        self._permits_max: int | None = None
-        self._last_recover_check: float = 0.0
-        self._healthy_since: float = 0.0
-
-        # Waiter queue (condition-variable based)
-        self._waiters: int = 0
         self._condition = asyncio.Condition(self._lock)
+        self._observe_only = profile == "LEGACY"
+        self._adapter = _GateAdapter(self._observe_only, logger)
 
-        # Backoff-at-floor: rate-limit when at concurrency floor + severe
-        self._backoff_s: float = 0.0
+    @property
+    def _waiters(self) -> int:
+        return self._adapter.waiters
+
+    @_waiters.setter
+    def _waiters(self, value: int) -> None:
+        self._adapter.waiters = value
 
     @property
     def severity(self) -> BackpressureSeverity:
-        return self._severity
+        return self._adapter.gate.severity
 
     def get_state(self) -> BackpressureState:
         # Lock-free read of approximate state (acceptable for observability).
-        return {
-            "severity": self._severity,
-            "consecutive": self._consecutive,
-            "permits_max": self._permits_max,
-            "permits_current": self._permits_current,
-            "waiters": self._waiters,
-            "backoff_ms": round(self._backoff_s * 1000),
-        }
+        return self._adapter.state()
 
-    async def acquire(self) -> None:
-        """Await until a permit is available."""
-        if self._observe_only:
-            return
-        # Backoff-at-floor: sleep outside the lock to rate-limit at floor
-        backoff = 0.0
-        async with self._lock:
-            if self._permits_max is None:
-                return
-            backoff = self._backoff_s
+    async def acquire(self) -> kernel.PermitToken:
+        """Await until a permit is available and return its token."""
+        a = self._adapter
+        backoff = a.backoff_s if a.gated else 0.0
         if backoff > 0:
             await self._clock.sleep(backoff)
-        async with self._lock:
-            if self._permits_max is None:  # pyright: ignore[reportUnnecessaryComparison]  # value can change during sleep
-                return  # went unlimited during backoff
-            if self._permits_current < self._permits_max:
-                self._permits_current += 1
-                return
-            if self._waiters >= _MAX_WAITERS:
-                raise BackpressureQueueFull(
-                    f"Backpressure waiter queue full ({_MAX_WAITERS}). "
-                    "Rejecting to prevent unbounded memory growth."
-                )
-
-        # Must wait outside the lock so others can release.
         async with self._condition:
-            self._waiters += 1
+            token = a.try_acquire()
+            if token is not None:
+                return token
+            if a.waiters >= _MAX_WAITERS:
+                raise _queue_full()
+            a.waiters += 1
             try:
-                while True:
-                    pm: int | None = self._permits_max
-                    if pm is None:  # pyright: ignore[reportUnnecessaryComparison]  # value can change during wait()
-                        return
-                    if self._permits_current < pm:
-                        break
+                while token is None:
                     await self._condition.wait()
-                self._permits_current += 1
+                    token = a.try_acquire()
+                return token
             finally:
-                self._waiters -= 1
+                a.waiters -= 1
 
-    async def release(self) -> None:
-        if self._observe_only:
-            return
+    async def release(self, token: kernel.PermitToken | None = None) -> None:
         async with self._condition:
-            if self._permits_max is None:
-                return
-            if self._permits_current > 0:
-                self._permits_current -= 1
+            self._adapter.release(token)
             self._condition.notify()
 
     async def record_backpressure(self) -> None:
-        now = self._clock.now()
+        now_ms = _now_ms(self._clock)
         async with self._lock:
-            self._last_event_at = now
-            self._consecutive += 1
-            self._healthy_since = 0.0
-
-            if not self._observe_only:
-                # Boot to initial cap on first BP signal (was unlimited)
-                if self._permits_max is None:
-                    self._permits_max = _INITIAL_MAX
-                    self._permits_current = min(
-                        self._permits_current, self._permits_max
-                    )
-
-            prev = self._severity
-            if self._consecutive >= _SEVERE_THRESHOLD:
-                self._severity = "severe"
-                if not self._observe_only:
-                    self._scale_permits(_SEVERE_FACTOR)
-            elif self._severity == "healthy":
-                self._severity = "soft"
-                if not self._observe_only:
-                    self._scale_permits(_SOFT_FACTOR)
-            else:
-                if not self._observe_only:
-                    self._scale_permits(_SOFT_FACTOR)
-
-            # Escalate backoff when stuck at floor + severe
-            if (
-                not self._observe_only
-                and self._permits_max is not None
-                and self._permits_max <= _FLOOR
-                and self._severity == "severe"
-            ):
-                if self._backoff_s == 0.0:
-                    self._backoff_s = _BACKOFF_INITIAL_S
-                else:
-                    self._backoff_s = min(
-                        _BACKOFF_MAX_S,
-                        self._backoff_s * _BACKOFF_ESCALATE,
-                    )
-                self._log_debug(
-                    "bp.backoff.escalate",
-                    {"delay_ms": round(self._backoff_s * 1000)},
-                )
-
-            if self._severity != prev:
-                self._log_severity(prev, self._severity)
+            self._adapter.on_backpressure(now_ms)
 
     async def record_healthy_hint(self) -> None:
-        now = self._clock.now()
-        async with self._lock:
-            # Reset backoff immediately on success — server has capacity
-            if self._backoff_s > 0:
-                self._backoff_s = 0.0
-            self._maybe_recover(now)
-
-    def _scale_permits(self, factor: float) -> None:
-        """Reduce permits by factor (must hold lock)."""
-        if self._permits_max is None:
-            return
-        next_max = max(_FLOOR, math.ceil(self._permits_max * factor))
-        if next_max < self._permits_max:
-            self._permits_max = next_max
-            self._log_debug("bp.permits.scale", {"max": self._permits_max})
-
-    def _maybe_recover(self, now: float) -> None:
-        """Passive recovery check (must hold lock)."""
-        if self._permits_max is None or self._observe_only:
-            return
-        if now - self._last_recover_check < _RECOVERY_INTERVAL_S:
-            return
-        self._last_recover_check = now
-
-        # Decay severity if quiet (stepwise: severe→soft→healthy)
-        if now - self._last_event_at > _DECAY_QUIET_S:
-            prev = self._severity
-            if self._severity == "severe":
-                self._severity = "soft"
-            elif self._severity == "soft":
-                self._severity = "healthy"
-                self._healthy_since = now
-            if self._severity == "healthy":
-                self._consecutive = 0
-            if prev != self._severity:
-                # Clear backoff when severity improves
-                if self._backoff_s > 0:
-                    self._backoff_s = 0.0
-                    self._log_debug("bp.backoff.clear", {"reason": "severity-decay"})
-                self._log_severity(prev, self._severity)
-
-        # Recovery phases
-        bootstrap_cap = _INITIAL_MAX
-        if self._severity != "healthy":
-            # Phase 1: additive recovery while not yet healthy
-            if self._permits_max < bootstrap_cap:
-                self._permits_max = min(
-                    bootstrap_cap, self._permits_max + _RECOVERY_STEP
-                )
-                # Clear backoff when leaving floor
-                if self._permits_max > _FLOOR and self._backoff_s > 0:
-                    self._backoff_s = 0.0
-                    self._log_debug("bp.backoff.clear", {"reason": "left-floor"})
-                self._log_debug(
-                    "bp.permits.recover",
-                    {"max": self._permits_max, "phase": "additive"},
-                )
-            return
-
-        # Phase 3: sustained healthy → return to unlimited
-        if (
-            self._healthy_since > 0
-            and now - self._healthy_since >= _UNLIMITED_AFTER_HEALTHY_S
-        ):
-            self._permits_max = None
-            self._permits_current = 0
-            self._backoff_s = 0.0
-            self._log_debug(
-                "bp.permits.unlimited",
-                {"reason": "sustained-healthy"},
-            )
-            return
-
-        # Phase 2: multiplicative growth while healthy (no ceiling)
-        next_max = math.ceil(self._permits_max * _HEALTHY_RECOVERY_MULTIPLIER)
-        if next_max > self._permits_max:
-            self._permits_max = next_max
-            self._log_debug(
-                "bp.permits.recover",
-                {"max": self._permits_max, "phase": "multiplicative"},
-            )
-
-    def _log_severity(self, prev: str, curr: str) -> None:
-        if self._logger is None:
-            return
-        entering_unhealthy = prev == "healthy" and curr != "healthy"
-        recovering = prev != "healthy" and curr == "healthy"
-        if entering_unhealthy or recovering:
-            self._logger.info(f"bp.state.change from={prev} to={curr}")
-        else:
-            self._logger.debug(f"bp.state.change from={prev} to={curr}")
-
-    def _log_debug(self, event: str, data: dict[str, object]) -> None:
-        if self._logger is None:
-            return
-        self._logger.debug(f"{event} {data}")
+        now_ms = _now_ms(self._clock)
+        async with self._condition:
+            if self._adapter.on_healthy(now_ms):
+                self._condition.notify_all()

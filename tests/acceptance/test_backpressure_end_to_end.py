@@ -80,13 +80,13 @@ class _RecordingBackpressure:
         self.backpressure_signals = 0
         self.healthy_hints = 0
 
-    def acquire(self) -> None:
+    def acquire(self) -> Any:
         self.acquires += 1
-        self.inner.acquire()
+        return self.inner.acquire()
 
-    def release(self) -> None:
+    def release(self, token: Any = None) -> None:
         self.releases += 1
-        self.inner.release()
+        self.inner.release(token)
 
     def record_backpressure(self) -> None:
         self.backpressure_signals += 1
@@ -300,11 +300,11 @@ def _generated_api_methods(cls: type) -> dict[str, str]:
 @pytest.mark.parametrize(
     ("client_cls", "gate_call"),
     [
-        (CamundaClient, "self._bp.acquire()"),
+        (CamundaClient, "_bp_permit = self._bp.acquire()"),
         # Spelled with the await: on the async client a bare ``self._bp.acquire()``
         # creates a coroutine and discards it, taking no permit at all, and the
         # substring without ``await`` would accept that as gating.
-        (CamundaAsyncClient, "await self._bp.acquire()"),
+        (CamundaAsyncClient, "_bp_permit = await self._bp.acquire()"),
     ],
     ids=["sync", "async"],
 )

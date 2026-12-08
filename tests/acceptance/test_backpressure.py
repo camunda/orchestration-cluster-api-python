@@ -357,3 +357,31 @@ class TestBackpressureConfiguration:
             environment=read_environment(),
         ).resolve()
         assert resolved.effective.CAMUNDA_SDK_BACKPRESSURE_PROFILE == "LEGACY"
+
+
+# ---------------------------------------------------------------------------
+# Kernel-backed permit tokens (issue #517)
+# ---------------------------------------------------------------------------
+
+
+def test_a_permit_from_a_previous_epoch_never_drains_the_new_one() -> None:
+    """The manager hands out the kernel's generation-tagged token. Releasing a token taken
+    before the gate went unlimited (and capped again) must not free a permit of the new
+    epoch; a port that keeps its own counter, or releases without the token, fails this."""
+    clk = ManualClock(start=1000.0)
+    bp = BackpressureManager(profile="BALANCED", clock=clk)
+    bp.record_backpressure()
+    old = bp.acquire()
+    # Quiet long enough to decay to healthy, then sustained healthy returns to unlimited.
+    for _ in range(40):
+        clk.advance_sync(1.0)
+        bp.record_healthy_hint()
+    assert bp.get_state()["permits_max"] is None
+    bp.record_backpressure()  # capped again: a new generation
+    fresh = bp.acquire()
+    assert fresh.generation != old.generation
+    assert bp.get_state()["permits_current"] == 1
+    bp.release(old)
+    assert bp.get_state()["permits_current"] == 1, "old-epoch token drained the new epoch"
+    bp.release(fresh)
+    assert bp.get_state()["permits_current"] == 0
