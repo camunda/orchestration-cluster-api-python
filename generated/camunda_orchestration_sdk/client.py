@@ -4462,7 +4462,31 @@ class CamundaClient:
             errors.UnexpectedStatus: If the response status code is not documented.
             httpx.TimeoutException: If the request takes longer than Client.timeout.
         Returns:
-            CaseSearchQueryResult"""
+            CaseSearchQueryResult
+
+        Examples:
+            **Search cases:**
+
+            .. code-block:: python
+
+                def search_cases_example() -> None:
+                    client = CamundaClient()
+
+                    result = client.search_cases(
+                        data=CaseSearchQuery(
+                            filter_=CaseSearchQueryFilter(
+                                process_definition_id="customer-onboarding",
+                            ),
+                            page=LimitBasedPagination(limit=10),
+                        )
+                    )
+
+                    for case in result.items:
+                        print(f"{case.case_key}: {case.title} ({case.state})")
+                        for stage in case.stages:
+                            print(f"  Stage {stage.element_id}: {stage.state}")
+                    print(f"Total: {result.page.total_items}")
+        """
         from .api.case.search_cases import sync as search_cases_sync
 
         _kwargs = locals()
@@ -23563,7 +23587,31 @@ class CamundaAsyncClient:
             errors.UnexpectedStatus: If the response status code is not documented.
             httpx.TimeoutException: If the request takes longer than Client.timeout.
         Returns:
-            CaseSearchQueryResult"""
+            CaseSearchQueryResult
+
+        Examples:
+            **Search cases:**
+
+            .. code-block:: python
+
+                def search_cases_example() -> None:
+                    client = CamundaClient()
+
+                    result = client.search_cases(
+                        data=CaseSearchQuery(
+                            filter_=CaseSearchQueryFilter(
+                                process_definition_id="customer-onboarding",
+                            ),
+                            page=LimitBasedPagination(limit=10),
+                        )
+                    )
+
+                    for case in result.items:
+                        print(f"{case.case_key}: {case.title} ({case.state})")
+                        for stage in case.stages:
+                            print(f"  Stage {stage.element_id}: {stage.state}")
+                    print(f"Total: {result.page.total_items}")
+        """
         from .api.case.search_cases import asyncio as search_cases_asyncio
 
         _kwargs = locals()
