@@ -25,17 +25,17 @@ permissions:
 jobs:
   commitlint:
     if: github.event_name == 'pull_request'
-    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
 
   breaking-change-guard:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: read   # reads the PR's labels (bypass label)
-    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
 
   spec-ref-guard:
-    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
     with:
       spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'main' }}
       default-ref: 'main'
@@ -44,7 +44,7 @@ jobs:
 
   bundle-spec:
     needs: spec-ref-guard
-    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
     with:
       spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'main' }}
 
@@ -166,7 +166,7 @@ jobs:
       - name: Start Integration Stack
         if: matrix.python-version == '3.12' || env.FULL_MATRIX == 'true'
         timeout-minutes: 10
-        uses: camunda/sdk-infra/actions/start-camunda@v1
+        uses: camunda/sdk-infra/actions/start-camunda@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
         with:
           docker-dir: docker
 
@@ -180,7 +180,7 @@ jobs:
 
       - name: Stop Integration Stack
         if: always() && (matrix.python-version == '3.12' || env.FULL_MATRIX == 'true')
-        uses: camunda/sdk-infra/actions/stop-camunda@v1
+        uses: camunda/sdk-infra/actions/stop-camunda@ab93aa19805ca346b8b653f8cb691508886ca24b # v1.19.0
         with:
           docker-dir: docker
           artifact-name: integration-docker-logs-py${{ matrix.python-version }}
