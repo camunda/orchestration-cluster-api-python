@@ -41,75 +41,82 @@ T = TypeVar("T", bound="ProcessInstanceCancellationBatchOperationRequestFilter")
 @_attrs_define
 class ProcessInstanceCancellationBatchOperationRequestFilter:
     """The process instance filter.
+    A property whose `$in` or `$notIn` list contains `null`, or that has no usable value
+    at all (for example, `{"$in": []}`), is rejected with a `400 Bad Request` error
+    rather than being silently ignored.
+    An empty list next to another operator (for example, `{"$eq": "1", "$in": []}`) is
+    accepted and the empty list is ignored.
+    This also applies to the properties of each `$or` branch and to the `value` of each
+    `variables` entry.
 
-    Attributes:
-        process_definition_id (AdvancedStringFilter | str | Unset): The process definition id.
-        process_definition_name (AdvancedStringFilter | str | Unset): The process definition name.
-        process_definition_version (AdvancedIntegerFilter | int | Unset): The process definition version.
-        process_definition_version_tag (AdvancedStringFilter | str | Unset): The process definition version tag.
-        process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The process definition key.
-        start_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The start date.
-        end_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The end date.
-        state (AdvancedProcessInstanceStateFilter | ProcessInstanceStateExactMatch | Unset): The process instance state.
-        has_incident (bool | Unset): Whether this process instance has a related incident or not.
-        suspended_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The time this process instance most
-            recently entered the SUSPENDED state.
-            This is cleared (null) again once the process instance is resumed.
-        tenant_id (AdvancedStringFilter | str | Unset): The tenant id.
-        variables (list[VariableValueFilterProperty] | Unset): The process instance variables.
-        process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The key of this process instance.
-        parent_process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The parent process instance key.
-        parent_element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The parent element instance key.
-        batch_operation_id (AdvancedStringFilter | str | Unset): The batch operation id.
-            **Deprecated**: Use `batchOperationKey` instead. This field will be removed in a future release. If both
-            `batchOperationId` and `batchOperationKey` are provided, the request will be rejected with a 400 error.
-        batch_operation_key (AdvancedStringFilter | str | Unset): The batch operation key.
-        error_message (AdvancedStringFilter | str | Unset): The error message related to the process.
-        has_retries_left (bool | Unset): Whether the process has failed jobs with retries left.
-        element_instance_state (AdvancedElementInstanceStateFilter | ElementInstanceStateExactMatch | Unset): The state
-            of the element instances associated with the process instance.
-        element_id (AdvancedStringFilter | str | Unset): The element id associated with the process instance.
-        has_element_instance_incident (bool | Unset): Whether the element instance has an incident or not.
-        incident_error_hash_code (AdvancedIntegerFilter | int | Unset): The incident error hash code, associated with
-            this process.
-        tags (list[str] | Unset): List of tags. Tags need to start with a letter; then alphanumerics, `_`, `-`, `:`, or
-            `.`; length ≤ 100. Example: ['high-touch', 'remediation'].
-        business_id (AdvancedStringFilter | str | Unset): The business id associated with the process instance.
-        or_ (list[ProcessInstanceFilterFields] | Unset): Defines a list of alternative filter groups combined using OR
-            logic. Each object in the array is evaluated independently, and the filter matches if any one of them is
-            satisfied.
+        Attributes:
+            process_definition_id (AdvancedStringFilter | str | Unset): The process definition id.
+            process_definition_name (AdvancedStringFilter | str | Unset): The process definition name.
+            process_definition_version (AdvancedIntegerFilter | int | Unset): The process definition version.
+            process_definition_version_tag (AdvancedStringFilter | str | Unset): The process definition version tag.
+            process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The process definition key.
+            start_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The start date.
+            end_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The end date.
+            state (AdvancedProcessInstanceStateFilter | ProcessInstanceStateExactMatch | Unset): The process instance state.
+            has_incident (bool | Unset): Whether this process instance has a related incident or not.
+            suspended_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The time this process instance most
+                recently entered the SUSPENDED state.
+                This is cleared (null) again once the process instance is resumed.
+            tenant_id (AdvancedStringFilter | str | Unset): The tenant id.
+            variables (list[VariableValueFilterProperty] | Unset): The process instance variables.
+            process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The key of this process instance.
+            parent_process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The parent process instance key.
+            parent_element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The parent element instance key.
+            batch_operation_id (AdvancedStringFilter | str | Unset): The batch operation id.
+                **Deprecated**: Use `batchOperationKey` instead. This field will be removed in a future release. If both
+                `batchOperationId` and `batchOperationKey` are provided, the request will be rejected with a 400 error.
+            batch_operation_key (AdvancedStringFilter | str | Unset): The batch operation key.
+            error_message (AdvancedStringFilter | str | Unset): The error message related to the process.
+            has_retries_left (bool | Unset): Whether the process has failed jobs with retries left.
+            element_instance_state (AdvancedElementInstanceStateFilter | ElementInstanceStateExactMatch | Unset): The state
+                of the element instances associated with the process instance.
+            element_id (AdvancedStringFilter | str | Unset): The element id associated with the process instance.
+            has_element_instance_incident (bool | Unset): Whether the element instance has an incident or not.
+            incident_error_hash_code (AdvancedIntegerFilter | int | Unset): The incident error hash code, associated with
+                this process.
+            tags (list[str] | Unset): List of tags. Tags need to start with a letter; then alphanumerics, `_`, `-`, `:`, or
+                `.`; length ≤ 100. Example: ['high-touch', 'remediation'].
+            business_id (AdvancedStringFilter | str | Unset): The business id associated with the process instance.
+            or_ (list[ProcessInstanceFilterFields] | Unset): Defines a list of alternative filter groups combined using OR
+                logic. Each object in the array is evaluated independently, and the filter matches if any one of them is
+                satisfied.
 
-            Top-level fields and the `$or` clause are combined using AND logic — meaning: (top-level filters) AND (any of
-            the `$or` filters) must match.
-            <br>
-            <em>Example:</em>
+                Top-level fields and the `$or` clause are combined using AND logic — meaning: (top-level filters) AND (any of
+                the `$or` filters) must match.
+                <br>
+                <em>Example:</em>
 
-            ```json
-            {
-              "state": "ACTIVE",
-              "tenantId": 123,
-              "$or": [
-                { "processDefinitionId": "process_v1" },
-                { "processDefinitionId": "process_v2", "hasIncident": true }
-              ]
-            }
-            ```
-            This matches process instances that:
+                ```json
+                {
+                  "state": "ACTIVE",
+                  "tenantId": 123,
+                  "$or": [
+                    { "processDefinitionId": "process_v1" },
+                    { "processDefinitionId": "process_v2", "hasIncident": true }
+                  ]
+                }
+                ```
+                This matches process instances that:
 
-            <ul style="padding-left: 20px; margin-left: 20px;">
-              <li style="list-style-type: disc;">are in <em>ACTIVE</em> state</li>
-              <li style="list-style-type: disc;">have tenant id equal to <em>123</em></li>
-              <li style="list-style-type: disc;">and match either:
                 <ul style="padding-left: 20px; margin-left: 20px;">
-                  <li style="list-style-type: circle;"><code>processDefinitionId</code> is <em>process_v1</em>, or</li>
-                  <li style="list-style-type: circle;"><code>processDefinitionId</code> is <em>process_v2</em> and
-            <code>hasIncident</code> is <em>true</em></li>
+                  <li style="list-style-type: disc;">are in <em>ACTIVE</em> state</li>
+                  <li style="list-style-type: disc;">have tenant id equal to <em>123</em></li>
+                  <li style="list-style-type: disc;">and match either:
+                    <ul style="padding-left: 20px; margin-left: 20px;">
+                      <li style="list-style-type: circle;"><code>processDefinitionId</code> is <em>process_v1</em>, or</li>
+                      <li style="list-style-type: circle;"><code>processDefinitionId</code> is <em>process_v2</em> and
+                <code>hasIncident</code> is <em>true</em></li>
+                    </ul>
+                  </li>
                 </ul>
-              </li>
-            </ul>
-            <br>
-            <p>Note: Using complex <code>$or</code> conditions may impact performance, use with caution in high-volume
-            environments.
+                <br>
+                <p>Note: Using complex <code>$or</code> conditions may impact performance, use with caution in high-volume
+                environments.
     """
 
     process_definition_id: AdvancedStringFilter | str | Unset = UNSET

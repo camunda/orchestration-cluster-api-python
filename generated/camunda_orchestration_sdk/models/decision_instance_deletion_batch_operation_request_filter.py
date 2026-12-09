@@ -45,37 +45,42 @@ T = TypeVar("T", bound="DecisionInstanceDeletionBatchOperationRequestFilter")
 @_attrs_define
 class DecisionInstanceDeletionBatchOperationRequestFilter:
     """The decision instance filter.
+    A property whose `$in` or `$notIn` list contains `null`, or that has no usable value
+    at all (for example, `{"$in": []}`), is rejected with a `400 Bad Request` error
+    rather than being silently ignored.
+    An empty list next to another operator (for example, `{"$eq": "1", "$in": []}`) is
+    accepted and the empty list is ignored.
 
-    Attributes:
-        decision_evaluation_instance_key (AdvancedDecisionEvaluationInstanceKeyFilter | str | Unset): The key of the
-            decision evaluation instance.
-        state (AdvancedDecisionInstanceStateFilter | DecisionInstanceStateExactMatch | Unset): The state of the decision
-            instance.
-        evaluation_failure (str | Unset): The evaluation failure of the decision instance.
-        evaluation_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The evaluation date of the decision
-            instance.
-        decision_definition_id (str | Unset): The ID of the DMN decision. Example: new-hire-onboarding-workflow.
-        decision_definition_name (str | Unset): The name of the DMN decision.
-        decision_definition_version (int | Unset): The version of the decision.
-        decision_definition_type (DecisionDefinitionTypeEnum | Unset): The type of the decision. UNSPECIFIED is
-            deprecated and should not be used anymore, for removal in 8.10
-        tenant_id (str | Unset): The tenant ID of the decision instance. Example: customer-service.
-        decision_evaluation_key (str | Unset): The key of the parent decision evaluation. Note that this is not the
-            identifier of an individual decision instance; the `decisionEvaluationInstanceKey` is the identifier for a
-            decision instance.
-             Example: 2251792362345323.
-        process_definition_key (str | Unset): The key of the process definition. Example: 2251799813686749.
-        process_instance_key (str | Unset): The key of the process instance. Example: 2251799813690746.
-        business_id (AdvancedStringFilter | str | Unset): The business ID of the owning process instance the decision
-            instance belongs to. This only works for decision instances created with 8.10 and onwards. Decision instances
-            from prior versions and standalone evaluations don't contain this data and cannot be found.
-        decision_definition_key (AdvancedDecisionDefinitionKeyFilter | str | Unset): The key of the decision.
-        element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The key of the element instance this
-            decision instance is linked to.
-        root_decision_definition_key (AdvancedDecisionDefinitionKeyFilter | str | Unset): The key of the root decision
-            definition.
-        decision_requirements_key (AdvancedDecisionRequirementsKeyFilter | str | Unset): The key of the decision
-            requirements definition.
+        Attributes:
+            decision_evaluation_instance_key (AdvancedDecisionEvaluationInstanceKeyFilter | str | Unset): The key of the
+                decision evaluation instance.
+            state (AdvancedDecisionInstanceStateFilter | DecisionInstanceStateExactMatch | Unset): The state of the decision
+                instance.
+            evaluation_failure (str | Unset): The evaluation failure of the decision instance.
+            evaluation_date (AdvancedDateTimeFilter | datetime.datetime | Unset): The evaluation date of the decision
+                instance.
+            decision_definition_id (str | Unset): The ID of the DMN decision. Example: new-hire-onboarding-workflow.
+            decision_definition_name (str | Unset): The name of the DMN decision.
+            decision_definition_version (int | Unset): The version of the decision.
+            decision_definition_type (DecisionDefinitionTypeEnum | Unset): The type of the decision. UNSPECIFIED is
+                deprecated and should not be used anymore, for removal in 8.10
+            tenant_id (str | Unset): The tenant ID of the decision instance. Example: customer-service.
+            decision_evaluation_key (str | Unset): The key of the parent decision evaluation. Note that this is not the
+                identifier of an individual decision instance; the `decisionEvaluationInstanceKey` is the identifier for a
+                decision instance.
+                 Example: 2251792362345323.
+            process_definition_key (str | Unset): The key of the process definition. Example: 2251799813686749.
+            process_instance_key (str | Unset): The key of the process instance. Example: 2251799813690746.
+            business_id (AdvancedStringFilter | str | Unset): The business ID of the owning process instance the decision
+                instance belongs to. This only works for decision instances created with 8.10 and onwards. Decision instances
+                from prior versions and standalone evaluations don't contain this data and cannot be found.
+            decision_definition_key (AdvancedDecisionDefinitionKeyFilter | str | Unset): The key of the decision.
+            element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The key of the element instance this
+                decision instance is linked to.
+            root_decision_definition_key (AdvancedDecisionDefinitionKeyFilter | str | Unset): The key of the root decision
+                definition.
+            decision_requirements_key (AdvancedDecisionRequirementsKeyFilter | str | Unset): The key of the decision
+                requirements definition.
     """
 
     decision_evaluation_instance_key: (
