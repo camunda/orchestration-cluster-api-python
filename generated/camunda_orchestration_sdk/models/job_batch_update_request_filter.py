@@ -40,40 +40,45 @@ T = TypeVar("T", bound="JobBatchUpdateRequestFilter")
 @_attrs_define
 class JobBatchUpdateRequestFilter:
     """The job filter. At least one dimension must be set.
+    A property whose `$in` or `$notIn` list contains `null`, or that has no usable value
+    at all (for example, `{"$in": []}`), is rejected with a `400 Bad Request` error
+    rather than being silently ignored.
+    An empty list next to another operator (for example, `{"$eq": "1", "$in": []}`) is
+    accepted and the empty list is ignored.
 
-    Attributes:
-        deadline (AdvancedDateTimeFilter | datetime.datetime | None | Unset): When the job can next be activated.
-        denied_reason (AdvancedStringFilter | str | Unset): The reason provided by the user task listener for denying
-            the work.
-        element_id (AdvancedStringFilter | str | Unset): The element ID associated with the job.
-        element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The element instance key associated with
-            the job.
-        end_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job ended.
-        error_code (AdvancedStringFilter | str | Unset): The error code provided for the failed job.
-        error_message (AdvancedStringFilter | str | Unset): The error message that provides additional context for a
-            failed job.
-        has_failed_with_retries_left (bool | Unset): Indicates whether the job has failed with retries left.
-        is_denied (bool | None | Unset): Indicates whether the user task listener denies the work.
-        job_key (AdvancedJobKeyFilter | str | Unset): The key, a unique identifier for the job.
-        kind (AdvancedJobKindFilter | JobKindExactMatch | Unset): The kind of the job.
-        listener_event_type (AdvancedJobListenerEventTypeFilter | JobListenerEventTypeExactMatch | Unset): The listener
-            event type of the job.
-        priority (AdvancedIntegerFilter | int | Unset): The priority of the job. Jobs created before 8.10 have no stored
-            priority and are excluded from results when this filter is applied.
-        process_definition_id (AdvancedStringFilter | str | Unset): The process definition ID associated with the job.
-        process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The process definition key associated
-            with the job.
-        process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The process instance key associated with
-            the job.
-        retries (AdvancedIntegerFilter | int | Unset): The number of retries left.
-        state (AdvancedJobStateFilter | JobStateExactMatch | Unset): The state of the job.
-        tenant_id (AdvancedStringFilter | str | Unset): The tenant ID.
-        type_ (AdvancedStringFilter | str | Unset): The type of the job.
-        worker (AdvancedStringFilter | str | Unset): The name of the worker for this job.
-        creation_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job was created. Field is present
-            for jobs created after 8.9.
-        last_update_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job was last updated. Field is
-            present for jobs created after 8.9.
+        Attributes:
+            deadline (AdvancedDateTimeFilter | datetime.datetime | None | Unset): When the job can next be activated.
+            denied_reason (AdvancedStringFilter | str | Unset): The reason provided by the user task listener for denying
+                the work.
+            element_id (AdvancedStringFilter | str | Unset): The element ID associated with the job.
+            element_instance_key (AdvancedElementInstanceKeyFilter | str | Unset): The element instance key associated with
+                the job.
+            end_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job ended.
+            error_code (AdvancedStringFilter | str | Unset): The error code provided for the failed job.
+            error_message (AdvancedStringFilter | str | Unset): The error message that provides additional context for a
+                failed job.
+            has_failed_with_retries_left (bool | Unset): Indicates whether the job has failed with retries left.
+            is_denied (bool | None | Unset): Indicates whether the user task listener denies the work.
+            job_key (AdvancedJobKeyFilter | str | Unset): The key, a unique identifier for the job.
+            kind (AdvancedJobKindFilter | JobKindExactMatch | Unset): The kind of the job.
+            listener_event_type (AdvancedJobListenerEventTypeFilter | JobListenerEventTypeExactMatch | Unset): The listener
+                event type of the job.
+            priority (AdvancedIntegerFilter | int | Unset): The priority of the job. Jobs created before 8.10 have no stored
+                priority and are excluded from results when this filter is applied.
+            process_definition_id (AdvancedStringFilter | str | Unset): The process definition ID associated with the job.
+            process_definition_key (AdvancedProcessDefinitionKeyFilter | str | Unset): The process definition key associated
+                with the job.
+            process_instance_key (AdvancedProcessInstanceKeyFilter | str | Unset): The process instance key associated with
+                the job.
+            retries (AdvancedIntegerFilter | int | Unset): The number of retries left.
+            state (AdvancedJobStateFilter | JobStateExactMatch | Unset): The state of the job.
+            tenant_id (AdvancedStringFilter | str | Unset): The tenant ID.
+            type_ (AdvancedStringFilter | str | Unset): The type of the job.
+            worker (AdvancedStringFilter | str | Unset): The name of the worker for this job.
+            creation_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job was created. Field is present
+                for jobs created after 8.9.
+            last_update_time (AdvancedDateTimeFilter | datetime.datetime | Unset): When the job was last updated. Field is
+                present for jobs created after 8.9.
     """
 
     deadline: AdvancedDateTimeFilter | datetime.datetime | None | Unset = UNSET
