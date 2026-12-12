@@ -17,6 +17,7 @@ T = TypeVar("T", bound="UserTaskSearchQuery")
 class UserTaskSearchQuery:
     sort: list[UserTaskSearchQuerySortRequest] | Unset = UNSET
     filter_: UserTaskSearchQueryFilter | Unset = UNSET
+    include_variables: list[str] | Unset = UNSET
     page: (
         CursorBasedBackwardPagination
         | CursorBasedForwardPagination

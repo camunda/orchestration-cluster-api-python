@@ -9308,6 +9308,10 @@ paths:
       x-required-permissions:
       - resourceType: PROCESS_DEFINITION
         permissionType: SUSPEND_PROCESS_DEFINITION
+      - dynamic: true
+        note: With includeProcessInstances, additionally requires SUSPEND_PROCESS_INSTANCE
+          on PROCESS_DEFINITION, and CREATE or CREATE_BATCH_OPERATION_SUSPEND_PROCESS_INSTANCE
+          on BATCH.
       security:
       - bearerAuth: []
       - basicAuth: []
@@ -9594,6 +9598,10 @@ paths:
       x-required-permissions:
       - resourceType: PROCESS_DEFINITION
         permissionType: SUSPEND_PROCESS_DEFINITION
+      - dynamic: true
+        note: With includeProcessInstances, additionally requires SUSPEND_PROCESS_INSTANCE
+          on PROCESS_DEFINITION, and CREATE or CREATE_BATCH_OPERATION_SUSPEND_PROCESS_INSTANCE
+          on BATCH.
       security:
       - bearerAuth: []
       - basicAuth: []
@@ -25859,6 +25867,8 @@ components:
           ModeChangeOperation: '#/components/schemas/ClusterRestoreModeChangeOperation'
           AwaitModeChangeOperation: '#/components/schemas/ClusterRestoreAwaitModeChangeOperation'
           UpdateIncarnationNumberOperation: '#/components/schemas/ClusterRestoreBrokerOperation'
+          SchemaInitializationOperation: '#/components/schemas/ClusterRestoreBrokerOperation'
+          UpdateRoutingState: '#/components/schemas/ClusterRestoreBrokerOperation'
       oneOf:
       - $ref: '#/components/schemas/ClusterRestoreBrokerOperation'
       - $ref: '#/components/schemas/ClusterRestorePartitionOperation'
@@ -25866,8 +25876,8 @@ components:
       - $ref: '#/components/schemas/ClusterRestoreModeChangeOperation'
       - $ref: '#/components/schemas/ClusterRestoreAwaitModeChangeOperation'
     ClusterRestoreBrokerOperation:
-      description: A restore operation that applies to a broker as a whole, such as
-        the one that updates its incarnation number.
+      description: 'A restore operation that applies to a broker as a whole: updating
+        its incarnation number, initializing its schema, or updating its routing state.'
       type: object
       required:
       - brokerId
@@ -36445,13 +36455,15 @@ components:
 
             batch operation.
 
-            `DRAINING` if it is being deleted and is left unchanged. This only occurs
-            when the
+            `DRAINING` if it is being deleted and is left unchanged. With `includeProcessInstances`,
 
-            request selects by ID without a version; selecting a single draining version
-            is rejected
+            its process instances are still suspended by the batch operation. This
+            only occurs when
 
-            with 409.
+            the request selects by ID without a version; selecting a single draining
+            version is
+
+            rejected with 409.
 
             '
           type: string
@@ -36592,13 +36604,15 @@ components:
 
             the batch operation.
 
-            `DRAINING` if it is being deleted and is left unchanged. This only occurs
-            when the
+            `DRAINING` if it is being deleted and is left unchanged. With `includeProcessInstances`,
 
-            request selects by ID without a version; selecting a single draining version
-            is rejected
+            its suspended process instances are still resumed by the batch operation.
+            This only
 
-            with 409.
+            occurs when the request selects by ID without a version; selecting a single
+            draining
+
+            version is rejected with 409.
 
             '
           type: string
@@ -36646,8 +36660,11 @@ components:
       x-properties-added-in-version:
       - propertyName: page
         addedInVersion: '8.6'
-    ProcessDefinitionFilter:
-      description: Process definition search filter.
+    ProcessDefinitionFilterFields:
+      description: 'Fields that can be used as top-level filters and inside a `$or`
+        group of the process definition search filter.
+
+        '
       type: object
       properties:
         name:
@@ -36655,21 +36672,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/NameExactMatch'
           - $ref: '#/components/schemas/AdvancedStringFilter'
-        isLatestVersion:
-          description: 'Whether to only return the latest version of each process
-            definition.
-
-            When using this filter, pagination functionality is limited, you can only
-            paginate forward using `after` and `limit`.
-
-            The response contains no `startCursor` in the `page`, and requests ignore
-            the `from` and `before` in the `page`.
-
-            When using this filter, sorting is limited to `processDefinitionId` and
-            `tenantId` fields only.
-
-            '
-          type: boolean
         resourceName:
           description: Resource name of this process definition.
           type: string
@@ -36739,6 +36741,115 @@ components:
       x-properties-added-in-version:
       - propertyName: state
         addedInVersion: '8.10'
+    ProcessDefinitionFilter:
+      description: Process definition search filter.
+      type: object
+      x-properties-added-in-version:
+      - propertyName: state
+        addedInVersion: '8.10'
+      properties:
+        name:
+          description: Name of this process definition.
+          oneOf:
+          - $ref: '#/components/schemas/NameExactMatch'
+          - $ref: '#/components/schemas/AdvancedStringFilter'
+        resourceName:
+          description: Resource name of this process definition.
+          type: string
+        version:
+          description: Version of this process definition.
+          type: integer
+          format: int32
+        versionTag:
+          description: Version tag of this process definition.
+          type: string
+        processDefinitionId:
+          description: Process definition ID of this process definition.
+          oneOf:
+          - $ref: '#/components/schemas/NameExactMatch'
+          - $ref: '#/components/schemas/AdvancedStringFilter'
+        tenantId:
+          description: Tenant ID of this process definition.
+          example: customer-service
+          format: TenantId
+          type: string
+          x-semantic-type: TenantId
+          x-semantic-client-minted: true
+          minLength: 1
+          maxLength: 31
+          pattern: ^(<default>|[\w\.\-]{1,31})$
+        processDefinitionKey:
+          description: The key for this process definition.
+          format: ProcessDefinitionKey
+          x-semantic-type: ProcessDefinitionKey
+          example: '2251799813686749'
+          type: string
+          pattern: ^-?[0-9]+$
+          minLength: 1
+          maxLength: 25
+        hasStartForm:
+          description: Indicates whether the start event of the process has an associated
+            Form Key.
+          type: boolean
+        state:
+          description: 'Filter by the process definition''s state.
+
+            When not set, process definitions in any state are returned.
+
+            Set to `ACTIVE` to exclude draining, deleted, and suspended definitions
+            (recommended for most use cases).
+
+            Set to `DRAINING` to return only definitions that are being deleted but
+            still have
+
+            active process instances draining.
+
+            Set to `DELETED` to return only definitions that have been deleted but
+            are still
+
+            retained in secondary storage.
+
+            Set to `SUSPENDED` to return only definitions that are suspended: no new
+            process instances can be created from them.
+
+            '
+          type: string
+          enum:
+          - ACTIVE
+          - DRAINING
+          - DELETED
+          - SUSPENDED
+        isLatestVersion:
+          description: 'Whether to only return the latest version of each process
+            definition.
+
+            When using this filter, pagination functionality is limited, you can only
+            paginate forward using `after` and `limit`.
+
+            The response contains no `startCursor` in the `page`, and requests ignore
+            the `from` and `before` in the `page`.
+
+            When using this filter, sorting is limited to `processDefinitionId` and
+            `tenantId` fields only.
+
+            '
+          type: boolean
+        $or:
+          description: "Defines a list of alternative filter groups combined using\
+            \ OR logic. Each object in the array is evaluated independently, and the\
+            \ filter matches if any one of them is satisfied.\nEach group must contain\
+            \ at least one field.\n\nTop-level fields and the `$or` clause are combined\
+            \ using AND logic, meaning (top-level filters) AND (any of the `$or` filters)\
+            \ must match.\n\nWhen used together with `isLatestVersion`, the filters\
+            \ are applied first and the latest version is then picked among the matching\
+            \ process definitions.\n<br>\n<em>Example:</em>\n\n```json\n{\n  \"isLatestVersion\"\
+            : true,\n  \"$or\": [\n    { \"processDefinitionId\": { \"$like\": \"\
+            *invoice*\" } },\n    { \"name\": { \"$like\": \"*invoice*\" } }\n  ]\n\
+            }\n```\nThis matches process definitions whose <code>processDefinitionId</code>\
+            \ or <code>name</code> contains <em>invoice</em>.\n"
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcessDefinitionFilterFields'
     ProcessDefinitionSearchQueryResult:
       type: object
       required:
@@ -40760,6 +40871,33 @@ components:
             $ref: '#/components/schemas/UserTaskSearchQuerySortRequest'
         filter:
           $ref: '#/components/schemas/UserTaskSearchQueryFilter'
+        includeVariables:
+          description: 'The names of the variables to return with each user task.
+            It never filters
+
+            user tasks: every user task that matches the filter is returned, each
+            with the named
+
+            variables it has, so a user task that has only some or none of them is
+            still returned.
+
+            An empty array returns an empty `variables` array for every user task.
+            A name repeated
+
+            in the array still counts toward the limit, and its variable is returned
+            once.
+
+
+            When this is set, the request is rejected with a 400 `INVALID_ARGUMENT`
+            if it names
+
+            more than 10 variables or if `page.limit` is greater than 100.
+
+            '
+          type: array
+          maxItems: 10
+          items:
+            type: string
         page:
           description: Pagination criteria.
           x-polymorphic-schema: true
@@ -40769,8 +40907,8 @@ components:
           - $ref: '#/components/schemas/CursorForwardPagination'
           - $ref: '#/components/schemas/CursorBackwardPagination'
       x-properties-added-in-version:
-      - propertyName: page
-        addedInVersion: '8.6'
+      - propertyName: includeVariables
+        addedInVersion: '8.11'
     UserTaskFilter:
       description: User task filter request.
       type: object
@@ -41202,6 +41340,7 @@ components:
       - tags
       - tenantId
       - userTaskKey
+      - variables
       properties:
         name:
           nullable: true
@@ -41388,6 +41527,38 @@ components:
           maxLength: 25
         tags:
           $ref: '#/components/schemas/TagSet'
+        variables:
+          description: 'The variables of this user task named in `includeVariables`,
+            one entry per name
+
+            the user task has, with the value visible to the user task (the innermost
+            scope wins).
+
+            An empty array when `includeVariables` is not set or is empty, or when
+            the user task
+
+            has none of the named variables. Only Search user tasks reads `includeVariables`:
+
+            Get user task always returns an empty array.
+
+
+            Each `value` is the stored preview of the variable, at most 8,191 characters
+            (4,000 on
+
+            Oracle), and `isTruncated` is `true` when the full value is longer. There
+            is no
+
+            `truncateValues` parameter. A truncated object or array is not valid JSON,
+            so do not
+
+            parse it; to get the full value, call Get variable (`GET /v2/variables/{variableKey}`)
+
+            with the `variableKey` of the entry.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/VariableSearchResult'
       x-properties-added-in-version:
       - propertyName: name
         addedInVersion: '8.8'
@@ -41442,6 +41613,8 @@ components:
       - propertyName: tags
         addedInVersion: '8.9'
       - propertyName: displayName
+        addedInVersion: '8.11'
+      - propertyName: variables
         addedInVersion: '8.11'
     UserTaskCompletionRequest:
       type: object
@@ -42457,8 +42630,10 @@ components:
           minLength: 1
           maxLength: 25
       x-properties-added-in-version:
-      - propertyName: rootProcessInstanceKey
-        addedInVersion: '8.9'
+      - propertyName: value
+        addedInVersion: '8.8'
+      - propertyName: isTruncated
+        addedInVersion: '8.8'
     VariableResult:
       description: Variable search response item.
       type: object
@@ -42543,6 +42718,16 @@ components:
           minLength: 1
           maxLength: 25
       x-properties-added-in-version:
+      - propertyName: name
+        addedInVersion: '8.8'
+      - propertyName: tenantId
+        addedInVersion: '8.8'
+      - propertyName: variableKey
+        addedInVersion: '8.8'
+      - propertyName: scopeKey
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
       - propertyName: rootProcessInstanceKey
         addedInVersion: '8.9'
     VariableResultBase:
@@ -42625,6 +42810,16 @@ components:
           minLength: 1
           maxLength: 25
       x-properties-added-in-version:
+      - propertyName: name
+        addedInVersion: '8.8'
+      - propertyName: tenantId
+        addedInVersion: '8.8'
+      - propertyName: variableKey
+        addedInVersion: '8.8'
+      - propertyName: scopeKey
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
       - propertyName: rootProcessInstanceKey
         addedInVersion: '8.9'
     VariableValueFilterProperty:
@@ -47695,21 +47890,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/NameExactMatch'
           - $ref: '#/components/schemas/AdvancedStringFilter'
-        isLatestVersion:
-          description: 'Whether to only return the latest version of each process
-            definition.
-
-            When using this filter, pagination functionality is limited, you can only
-            paginate forward using `after` and `limit`.
-
-            The response contains no `startCursor` in the `page`, and requests ignore
-            the `from` and `before` in the `page`.
-
-            When using this filter, sorting is limited to `processDefinitionId` and
-            `tenantId` fields only.
-
-            '
-          type: boolean
         resourceName:
           description: Resource name of this process definition.
           type: string
@@ -47776,6 +47956,37 @@ components:
           - DRAINING
           - DELETED
           - SUSPENDED
+        isLatestVersion:
+          description: 'Whether to only return the latest version of each process
+            definition.
+
+            When using this filter, pagination functionality is limited, you can only
+            paginate forward using `after` and `limit`.
+
+            The response contains no `startCursor` in the `page`, and requests ignore
+            the `from` and `before` in the `page`.
+
+            When using this filter, sorting is limited to `processDefinitionId` and
+            `tenantId` fields only.
+
+            '
+          type: boolean
+        $or:
+          description: "Defines a list of alternative filter groups combined using\
+            \ OR logic. Each object in the array is evaluated independently, and the\
+            \ filter matches if any one of them is satisfied.\nEach group must contain\
+            \ at least one field.\n\nTop-level fields and the `$or` clause are combined\
+            \ using AND logic, meaning (top-level filters) AND (any of the `$or` filters)\
+            \ must match.\n\nWhen used together with `isLatestVersion`, the filters\
+            \ are applied first and the latest version is then picked among the matching\
+            \ process definitions.\n<br>\n<em>Example:</em>\n\n```json\n{\n  \"isLatestVersion\"\
+            : true,\n  \"$or\": [\n    { \"processDefinitionId\": { \"$like\": \"\
+            *invoice*\" } },\n    { \"name\": { \"$like\": \"*invoice*\" } }\n  ]\n\
+            }\n```\nThis matches process definitions whose <code>processDefinitionId</code>\
+            \ or <code>name</code> contains <em>invoice</em>.\n"
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcessDefinitionFilterFields'
       title: ProcessDefinitionSearchQueryFilter
     ProcessDefinitionElementStatisticsQueryFilter:
       description: The process definition statistics search filters.

@@ -26,6 +26,7 @@ from ..models.user_task_state_enum import UserTaskStateEnum
 
 if TYPE_CHECKING:
     from ..models.user_task_result_custom_headers import UserTaskResultCustomHeaders
+    from ..models.variable_search_result import VariableSearchResult
 
 
 T = TypeVar("T", bound="UserTaskResult")
@@ -75,6 +76,18 @@ class UserTaskResult:
         form_key (None | str): The key of the form. Example: 2251799813684365.
         tags (list[str]): List of tags. Tags need to start with a letter; then alphanumerics, `_`, `-`, `:`, or `.`;
             length ≤ 100. Example: ['high-touch', 'remediation'].
+        variables (list[VariableSearchResult]): The variables of this user task named in `includeVariables`, one entry
+            per name
+            the user task has, with the value visible to the user task (the innermost scope wins).
+            An empty array when `includeVariables` is not set or is empty, or when the user task
+            has none of the named variables. Only Search user tasks reads `includeVariables`:
+            Get user task always returns an empty array.
+
+            Each `value` is the stored preview of the variable, at most 8,191 characters (4,000 on
+            Oracle), and `isTruncated` is `true` when the full value is longer. There is no
+            `truncateValues` parameter. A truncated object or array is not valid JSON, so do not
+            parse it; to get the full value, call Get variable (`GET /v2/variables/{variableKey}`)
+            with the `variableKey` of the entry.
     """
 
     name: None | str
@@ -103,6 +116,7 @@ class UserTaskResult:
     business_id: None | BusinessId
     form_key: None | FormKey
     tags: list[str]
+    variables: list[VariableSearchResult]
     priority: int = 50
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
@@ -183,6 +197,11 @@ class UserTaskResult:
 
         tags = self.tags
 
+        variables: list[dict[str, Any]] = []
+        for variables_item_data in self.variables:
+            variables_item = variables_item_data.to_dict()
+            variables.append(variables_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -214,6 +233,7 @@ class UserTaskResult:
                 "businessId": business_id,
                 "formKey": form_key,
                 "tags": tags,
+                "variables": variables,
             }
         )
 
@@ -223,6 +243,9 @@ class UserTaskResult:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.user_task_result_custom_headers import (
             UserTaskResultCustomHeaders,  # noqa: PLC0415
+        )
+        from ..models.variable_search_result import (
+            VariableSearchResult,  # noqa: PLC0415
         )
 
         d = RequiredFields(src_dict, cls.__name__)
@@ -386,6 +409,13 @@ class UserTaskResult:
 
         tags = cast(list[str], d.pop_required("tags"))
 
+        variables: list[VariableSearchResult] = []
+        _variables = d.pop_required("variables")
+        for variables_item_data in _variables:
+            variables_item = VariableSearchResult.from_dict(variables_item_data)
+
+            variables.append(variables_item)
+
         user_task_result = cls(
             name=name,
             display_name=display_name,
@@ -414,6 +444,7 @@ class UserTaskResult:
             business_id=business_id,
             form_key=form_key,
             tags=tags,
+            variables=variables,
         )
 
         user_task_result.additional_properties = d

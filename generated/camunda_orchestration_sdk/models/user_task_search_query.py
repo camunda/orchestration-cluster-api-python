@@ -28,12 +28,22 @@ class UserTaskSearchQuery:
     Attributes:
         sort (list[UserTaskSearchQuerySortRequest] | Unset): Sort field criteria.
         filter_ (UserTaskSearchQueryFilter | Unset): The user task search filters.
+        include_variables (list[str] | Unset): The names of the variables to return with each user task. It never
+            filters
+            user tasks: every user task that matches the filter is returned, each with the named
+            variables it has, so a user task that has only some or none of them is still returned.
+            An empty array returns an empty `variables` array for every user task. A name repeated
+            in the array still counts toward the limit, and its variable is returned once.
+
+            When this is set, the request is rejected with a 400 `INVALID_ARGUMENT` if it names
+            more than 10 variables or if `page.limit` is greater than 100.
         page (CursorBasedBackwardPagination | CursorBasedForwardPagination | LimitBasedPagination |
             OffsetBasedPagination | Unset): Pagination criteria.
     """
 
     sort: list[UserTaskSearchQuerySortRequest] | Unset = UNSET
     filter_: UserTaskSearchQueryFilter | Unset = UNSET
+    include_variables: list[str] | Unset = UNSET
     page: (
         CursorBasedBackwardPagination
         | CursorBasedForwardPagination
@@ -64,6 +74,10 @@ class UserTaskSearchQuery:
         if not isinstance(self.filter_, Unset):
             filter_ = self.filter_.to_dict()
 
+        include_variables: list[str] | Unset = UNSET
+        if not isinstance(self.include_variables, Unset):
+            include_variables = self.include_variables
+
         page: dict[str, Any] | Unset
         if isinstance(self.page, Unset):
             page = UNSET
@@ -83,6 +97,8 @@ class UserTaskSearchQuery:
             field_dict["sort"] = sort
         if filter_ is not UNSET:
             field_dict["filter"] = filter_
+        if include_variables is not UNSET:
+            field_dict["includeVariables"] = include_variables
         if page is not UNSET:
             field_dict["page"] = page
 
@@ -125,6 +141,8 @@ class UserTaskSearchQuery:
             filter_ = UNSET
         else:
             filter_ = UserTaskSearchQueryFilter.from_dict(_filter_)
+
+        include_variables = cast(list[str], d.pop("includeVariables", UNSET))
 
         def _parse_page(
             data: object,
@@ -180,6 +198,7 @@ class UserTaskSearchQuery:
         user_task_search_query = cls(
             sort=sort,
             filter_=filter_,
+            include_variables=include_variables,
             page=page,
         )
 

@@ -19,6 +19,7 @@ from ..types import str_any_dict_factory
 from attrs import field as _attrs_field
 from ..models.user_task_state_enum import UserTaskStateEnum
 from ..models.user_task_result_custom_headers import UserTaskResultCustomHeaders
+from ..models.variable_search_result import VariableSearchResult
 
 T = TypeVar("T", bound="UserTaskResult")
 
@@ -50,6 +51,7 @@ class UserTaskResult:
     business_id: None | BusinessId
     form_key: None | FormKey
     tags: list[str]
+    variables: list[VariableSearchResult]
     priority: int = 50
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory

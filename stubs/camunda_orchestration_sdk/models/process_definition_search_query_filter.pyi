@@ -10,13 +10,13 @@ from ..models.process_definition_search_query_filter_state import (
 )
 from ..types import UNSET, Unset, str_any_dict_factory
 from ..models.advanced_string_filter import AdvancedStringFilter
+from ..models.process_definition_filter_fields import ProcessDefinitionFilterFields
 
 T = TypeVar("T", bound="ProcessDefinitionSearchQueryFilter")
 
 @_attrs_define
 class ProcessDefinitionSearchQueryFilter:
     name: AdvancedStringFilter | str | Unset = UNSET
-    is_latest_version: bool | Unset = UNSET
     resource_name: str | Unset = UNSET
     version: int | Unset = UNSET
     version_tag: str | Unset = UNSET
@@ -25,6 +25,8 @@ class ProcessDefinitionSearchQueryFilter:
     process_definition_key: ProcessDefinitionKey | Unset = UNSET
     has_start_form: bool | Unset = UNSET
     state: ProcessDefinitionSearchQueryFilterState | Unset = UNSET
+    is_latest_version: bool | Unset = UNSET
+    or_: list[ProcessDefinitionFilterFields] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )

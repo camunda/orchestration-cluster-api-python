@@ -1056,6 +1056,8 @@ from .process_definition_element_statistics_query_result import (
     ProcessDefinitionElementStatisticsQueryResult,
 )
 from .process_definition_filter import ProcessDefinitionFilter
+from .process_definition_filter_fields import ProcessDefinitionFilterFields
+from .process_definition_filter_fields_state import ProcessDefinitionFilterFieldsState
 from .process_definition_filter_state import ProcessDefinitionFilterState
 from .process_definition_instance_statistics_query import (
     ProcessDefinitionInstanceStatisticsQuery,
@@ -2179,6 +2181,8 @@ __all__: list[str] = [
     "ProcessDefinitionElementStatisticsQueryFilter",
     "ProcessDefinitionElementStatisticsQueryResult",
     "ProcessDefinitionFilter",
+    "ProcessDefinitionFilterFields",
+    "ProcessDefinitionFilterFieldsState",
     "ProcessDefinitionFilterState",
     "ProcessDefinitionInstanceStatisticsQuery",
     "ProcessDefinitionInstanceStatisticsQueryPage",

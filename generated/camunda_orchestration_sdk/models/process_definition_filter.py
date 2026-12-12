@@ -12,6 +12,7 @@ from ..types import UNSET, Unset, str_any_dict_factory
 
 if TYPE_CHECKING:
     from ..models.advanced_string_filter import AdvancedStringFilter
+    from ..models.process_definition_filter_fields import ProcessDefinitionFilterFields
 
 
 T = TypeVar("T", bound="ProcessDefinitionFilter")
@@ -23,11 +24,6 @@ class ProcessDefinitionFilter:
 
     Attributes:
         name (AdvancedStringFilter | str | Unset): Name of this process definition.
-        is_latest_version (bool | Unset): Whether to only return the latest version of each process definition.
-            When using this filter, pagination functionality is limited, you can only paginate forward using `after` and
-            `limit`.
-            The response contains no `startCursor` in the `page`, and requests ignore the `from` and `before` in the `page`.
-            When using this filter, sorting is limited to `processDefinitionId` and `tenantId` fields only.
         resource_name (str | Unset): Resource name of this process definition.
         version (int | Unset): Version of this process definition.
         version_tag (str | Unset): Version tag of this process definition.
@@ -44,10 +40,38 @@ class ProcessDefinitionFilter:
             retained in secondary storage.
             Set to `SUSPENDED` to return only definitions that are suspended: no new process instances can be created from
             them.
+        is_latest_version (bool | Unset): Whether to only return the latest version of each process definition.
+            When using this filter, pagination functionality is limited, you can only paginate forward using `after` and
+            `limit`.
+            The response contains no `startCursor` in the `page`, and requests ignore the `from` and `before` in the `page`.
+            When using this filter, sorting is limited to `processDefinitionId` and `tenantId` fields only.
+        or_ (list[ProcessDefinitionFilterFields] | Unset): Defines a list of alternative filter groups combined using OR
+            logic. Each object in the array is evaluated independently, and the filter matches if any one of them is
+            satisfied.
+            Each group must contain at least one field.
+
+            Top-level fields and the `$or` clause are combined using AND logic, meaning (top-level filters) AND (any of the
+            `$or` filters) must match.
+
+            When used together with `isLatestVersion`, the filters are applied first and the latest version is then picked
+            among the matching process definitions.
+            <br>
+            <em>Example:</em>
+
+            ```json
+            {
+              "isLatestVersion": true,
+              "$or": [
+                { "processDefinitionId": { "$like": "*invoice*" } },
+                { "name": { "$like": "*invoice*" } }
+              ]
+            }
+            ```
+            This matches process definitions whose <code>processDefinitionId</code> or <code>name</code> contains
+            <em>invoice</em>.
     """
 
     name: AdvancedStringFilter | str | Unset = UNSET
-    is_latest_version: bool | Unset = UNSET
     resource_name: str | Unset = UNSET
     version: int | Unset = UNSET
     version_tag: str | Unset = UNSET
@@ -56,6 +80,8 @@ class ProcessDefinitionFilter:
     process_definition_key: ProcessDefinitionKey | Unset = UNSET
     has_start_form: bool | Unset = UNSET
     state: ProcessDefinitionFilterState | Unset = UNSET
+    is_latest_version: bool | Unset = UNSET
+    or_: list[ProcessDefinitionFilterFields] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )
@@ -72,8 +98,6 @@ class ProcessDefinitionFilter:
             name = self.name.to_dict()
         else:
             name = self.name
-
-        is_latest_version = self.is_latest_version
 
         resource_name = self.resource_name
 
@@ -99,13 +123,20 @@ class ProcessDefinitionFilter:
         if not isinstance(self.state, Unset):
             state = self.state.value
 
+        is_latest_version = self.is_latest_version
+
+        or_: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.or_, Unset):
+            or_ = []
+            for or_item_data in self.or_:
+                or_item = or_item_data.to_dict()
+                or_.append(or_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
         if name is not UNSET:
             field_dict["name"] = name
-        if is_latest_version is not UNSET:
-            field_dict["isLatestVersion"] = is_latest_version
         if resource_name is not UNSET:
             field_dict["resourceName"] = resource_name
         if version is not UNSET:
@@ -122,6 +153,10 @@ class ProcessDefinitionFilter:
             field_dict["hasStartForm"] = has_start_form
         if state is not UNSET:
             field_dict["state"] = state
+        if is_latest_version is not UNSET:
+            field_dict["isLatestVersion"] = is_latest_version
+        if or_ is not UNSET:
+            field_dict["$or"] = or_
 
         return field_dict
 
@@ -129,6 +164,9 @@ class ProcessDefinitionFilter:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.advanced_string_filter import (
             AdvancedStringFilter,  # noqa: PLC0415
+        )
+        from ..models.process_definition_filter_fields import (
+            ProcessDefinitionFilterFields,  # noqa: PLC0415
         )
 
         d = dict(src_dict)
@@ -149,8 +187,6 @@ class ProcessDefinitionFilter:
             return cast(AdvancedStringFilter | str | Unset, data)
 
         name = _parse_name(d.pop("name", UNSET))
-
-        is_latest_version = d.pop("isLatestVersion", UNSET)
 
         resource_name = d.pop("resourceName", UNSET)
 
@@ -198,9 +234,19 @@ class ProcessDefinitionFilter:
         else:
             state = ProcessDefinitionFilterState(_state)
 
+        is_latest_version = d.pop("isLatestVersion", UNSET)
+
+        _or_ = d.pop("$or", UNSET)
+        or_: list[ProcessDefinitionFilterFields] | Unset = UNSET
+        if _or_ is not UNSET:
+            or_ = []
+            for or_item_data in _or_:
+                or_item = ProcessDefinitionFilterFields.from_dict(or_item_data)
+
+                or_.append(or_item)
+
         process_definition_filter = cls(
             name=name,
-            is_latest_version=is_latest_version,
             resource_name=resource_name,
             version=version,
             version_tag=version_tag,
@@ -209,6 +255,8 @@ class ProcessDefinitionFilter:
             process_definition_key=process_definition_key,
             has_start_form=has_start_form,
             state=state,
+            is_latest_version=is_latest_version,
+            or_=or_,
         )
 
         process_definition_filter.additional_properties = d
