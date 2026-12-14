@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -126,9 +127,12 @@ def _sample(schema: dict[str, Any], schemas: dict[str, Any], depth: int = 0) -> 
     if "example" in schema:
         return schema["example"]
     if kind == "string":
-        return {"date-time": "2025-01-01T00:00:00.000Z", "date": "2025-01-01"}.get(
-            schema.get("format", ""), "x"
-        )
+        formatted = {"date-time": "2025-01-01T00:00:00.000Z", "date": "2025-01-01"}
+        if schema.get("format") in formatted:
+            return formatted[schema["format"]]
+        pattern = schema.get("pattern")
+        candidates = ["x", "1", "a1", "x-1"]
+        return next(c for c in candidates if not pattern or re.search(pattern, c))
     if kind in ("integer", "number"):
         return schema.get("minimum", 1)
     if kind == "boolean":
@@ -226,9 +230,12 @@ def _cases() -> list[Any]:
             continue
         variants = {class_name(v, schemas) for v in map(_ref_name, union["oneOf"]) if v}
         union_sites = [site for site in sites if site[1] == variants]
-        if union_name not in decoded or len(variants) < 2:
-            continue  # never decoded (a request body only), or nothing to choose between
-        assert union_sites, (
+        if len(variants) < 2:
+            continue  # nothing to choose between
+        # A union inlined into a property is no longer referenced by name, but its parse
+        # site is still found by its variants. Only a referenced union must have one: an
+        # unreferenced one may be a request body, which the SDK never decodes.
+        assert union_sites or union_name not in decoded, (
             f"no generated parse site decodes {union_name} ({sorted(variants)})"
         )
         for value, variant in _discriminator_values(union).items():
