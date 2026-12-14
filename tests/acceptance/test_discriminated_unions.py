@@ -27,7 +27,6 @@ import pytest
 import yaml
 
 from camunda_orchestration_sdk import models
-from camunda_orchestration_sdk.api.probe import create_probe
 from camunda_orchestration_sdk.api.recovery import restore, restore_as_cluster_admin
 from camunda_orchestration_sdk.client import Client
 
@@ -315,10 +314,14 @@ def test_restore_operation_with_an_unknown_value_still_decodes() -> None:
 
 
 def test_error_probe_result_is_not_read_as_unsupported() -> None:
+    # Imported here: a stable line without the probe API skips this test only.
+    create_probe = pytest.importorskip(
+        "camunda_orchestration_sdk.api.probe.create_probe"
+    )
     payload = {"outcome": "ERROR", "worker": "w", "message": "boom"}
     parsed = create_probe._parse_response(
         client=Client(base_url="http://localhost"),
         response=httpx.Response(200, json=payload),
     )
-    assert isinstance(parsed, models.ErrorProbeResult)
+    assert type(parsed).__name__ == "ErrorProbeResult"
     assert parsed.message == "boom"
