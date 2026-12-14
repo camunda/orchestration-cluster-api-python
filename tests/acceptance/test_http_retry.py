@@ -375,7 +375,9 @@ def test_seeded_jitter_stays_within_equal_jitter_bounds() -> None:
 
 @pytest.mark.parametrize("code", [429, 503])
 @pytest.mark.parametrize("budget", [1, 3])
-def test_consistency_call_attempts_bounded_by_budget_sync(code: int, budget: int) -> None:
+def test_consistency_call_attempts_bounded_by_budget_sync(
+    code: int, budget: int
+) -> None:
     from camunda_orchestration_sdk.runtime.eventual import ConsistencyOptions
     from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
 
