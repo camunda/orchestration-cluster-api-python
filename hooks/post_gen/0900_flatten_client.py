@@ -833,7 +833,13 @@ def generate_flat_client(
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
         def _invoke():
-            return {method_name}_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return {method_name}_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
         def _on_retry(status: int) -> None:
             if status == 429:
                 self._bp.record_backpressure()
@@ -841,7 +847,6 @@ def generate_flat_client(
             self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
                 def _invoke_bounded():
                     return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
@@ -852,9 +857,6 @@ def generate_flat_client(
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
@@ -863,8 +865,6 @@ def generate_flat_client(
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 """)
                 else:
                     sync_methods.append(f"""
@@ -877,17 +877,21 @@ def generate_flat_client(
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return {method_name}_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
         try:
-            _result = call_with_retry_sync(lambda: {method_name}_sync(**_kwargs), {attempts_expr}, self._clock, self._random, _on_not_applied)
+            _result = call_with_retry_sync(_invoke_once, {attempts_expr}, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 """)
 
             if async_func:
@@ -1006,7 +1010,13 @@ def generate_flat_client(
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
         async def _invoke():
-            return await {method_name}_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await {method_name}_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
         def _on_retry(status: int) -> None:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
@@ -1014,7 +1024,6 @@ def generate_flat_client(
             await self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
                 async def _invoke_bounded():
                     return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
@@ -1025,9 +1034,6 @@ def generate_flat_client(
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
@@ -1036,8 +1042,6 @@ def generate_flat_client(
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 """)
                 else:
                     async_methods.append(f"""
@@ -1051,8 +1055,12 @@ def generate_flat_client(
         async def _on_not_applied(_exc: BaseException) -> None:
             await self._bp.record_backpressure()
         async def _invoke_once():
-            return await {method_name}_asyncio(**_kwargs)
-        _bp_permit = await self._bp.acquire()
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await {method_name}_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
         try:
             _result = await call_with_retry_async(_invoke_once, {attempts_expr}, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
@@ -1061,8 +1069,6 @@ def generate_flat_client(
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 """)
 
     # Add semantic type import for TYPE_CHECKING block

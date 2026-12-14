@@ -220,6 +220,57 @@ def test_every_gated_operation_has_exactly_one_retry_layer() -> None:
             ), cmd
 
 
+def test_every_gated_operation_takes_a_permit_per_attempt() -> None:
+    """Class guard: the backpressure permit is acquired inside the per-attempt closure
+    passed to the retry helper, never in the method body around the retry loop, so a
+    cap reduced mid-retry also gates the retries (and no permit is held across backoff)."""
+    offenders: list[str] = []
+    for name, fn in _client_methods().items():
+        nested = [
+            n
+            for n in ast.walk(fn)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n is not fn
+        ]
+        inside = {id(a) for f in nested for a in ast.walk(f)}
+        for n in ast.walk(fn):
+            if (
+                isinstance(n, ast.Attribute)
+                and n.attr == "acquire"
+                and id(n) not in inside
+            ):
+                offenders.append(name)
+                break
+    assert offenders == []
+
+
+def test_sync_retry_takes_one_permit_per_attempt() -> None:
+    """Each HTTP attempt acquires and releases its own permit (none held over backoff)."""
+    script = _Script("/process-instances", [503, 503, 200])
+    client = CamundaClient(
+        configuration=_config(3),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    events: list[str] = []
+    bp: Any = client._bp  # pyright: ignore[reportPrivateUsage]
+    orig_acquire, orig_release = bp.acquire, bp.release
+
+    def acquire() -> Any:
+        events.append("acquire")
+        return orig_acquire()
+
+    def release(permit: Any) -> None:
+        events.append("release")
+        orig_release(permit)
+
+    bp.acquire, bp.release = acquire, release
+    client.create_process_instance(
+        data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+    )
+    assert script.hits == 3
+    assert events == ["acquire", "release"] * 3
+
+
 # --- job commands -------------------------------------------------------------------
 
 
