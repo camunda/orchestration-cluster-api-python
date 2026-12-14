@@ -1204,10 +1204,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return activate_ad_hoc_sub_process_activities_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: activate_ad_hoc_sub_process_activities_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -1221,8 +1228,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_agent_definition(
         self,
@@ -1276,7 +1281,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_agent_definition_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_agent_definition_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -1287,7 +1298,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -1317,9 +1327,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -1336,8 +1343,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_agent_definitions(
         self,
@@ -1388,7 +1393,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_agent_definitions_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_agent_definitions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -1399,7 +1410,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -1429,9 +1439,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -1448,8 +1455,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_agent_instance(
         self, *, data: AgentInstanceCreationRequest, **kwargs: Any
@@ -1532,10 +1537,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_agent_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_agent_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -1549,8 +1561,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_agent_instance(
         self,
@@ -1603,7 +1613,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_agent_instance_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_agent_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -1614,7 +1630,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -1644,9 +1659,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -1663,8 +1675,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_agent_instance_history(
         self,
@@ -1722,7 +1732,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_agent_instance_history_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_agent_instance_history_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -1733,7 +1749,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -1763,9 +1778,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -1782,8 +1794,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_agent_instances(
         self,
@@ -1835,7 +1845,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_agent_instances_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_agent_instances_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -1846,7 +1862,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -1876,9 +1891,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -1895,8 +1907,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_agent_instance(
         self,
@@ -1981,10 +1991,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_agent_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_agent_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -1998,8 +2015,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_audit_log(
         self,
@@ -2048,7 +2063,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_audit_log_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_audit_log_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -2059,7 +2080,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -2089,9 +2109,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -2108,8 +2125,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_audit_logs(
         self,
@@ -2161,7 +2176,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_audit_logs_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_audit_logs_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -2172,7 +2193,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -2202,9 +2222,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -2221,8 +2238,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_authentication(self, **kwargs: Any) -> CamundaUserResult:
         """Get current user
@@ -2266,10 +2281,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_authentication_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_authentication_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -2283,8 +2305,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_own_authorizations(
         self,
@@ -2344,7 +2364,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_own_authorizations_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_own_authorizations_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -2355,7 +2381,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -2385,9 +2410,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -2404,8 +2426,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_authorization(
         self,
@@ -2468,10 +2488,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_authorization_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_authorization_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -2485,8 +2512,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_authorization(
         self, authorization_key: AuthorizationKey, **kwargs: Any
@@ -2534,10 +2559,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_authorization_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_authorization_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -2551,8 +2583,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_authorization(
         self,
@@ -2603,7 +2633,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_authorization_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_authorization_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -2614,7 +2650,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -2644,9 +2679,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -2663,8 +2695,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_authorizations(
         self,
@@ -2718,7 +2748,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_authorizations_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_authorizations_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -2729,7 +2765,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -2759,9 +2794,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -2778,8 +2810,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_authorization(
         self,
@@ -2843,10 +2873,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_authorization_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_authorization_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -2860,8 +2897,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_history_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete history backup
@@ -2910,10 +2945,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_history_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_history_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -2927,8 +2969,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -2995,10 +3035,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_history_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_history_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3012,8 +3059,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_runtime_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete runtime backup
@@ -3058,10 +3103,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_runtime_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_runtime_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3075,8 +3127,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3142,10 +3192,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3159,8 +3216,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_state(self, **kwargs: Any) -> None:
         """Delete runtime backup state
@@ -3204,10 +3259,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_runtime_backup_state_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_runtime_backup_state_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3221,8 +3283,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3281,10 +3341,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3298,8 +3365,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_history_backup(self, backup_id: int, **kwargs: Any) -> HistoryBackupInfo:
         """Get history backup
@@ -3350,10 +3415,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_history_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_history_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3367,8 +3439,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3438,10 +3508,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_history_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_history_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3455,8 +3532,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_runtime_backup(self, backup_id: int, **kwargs: Any) -> BackupInfo:
         """Get runtime backup
@@ -3507,10 +3582,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_runtime_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_runtime_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3524,8 +3606,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3595,10 +3675,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3612,8 +3699,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Get runtime backup state
@@ -3668,10 +3753,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_runtime_backup_state_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_runtime_backup_state_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3685,8 +3777,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -3754,10 +3844,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3771,8 +3868,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def list_history_backups(
         self,
@@ -3831,10 +3926,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return list_history_backups_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: list_history_backups_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3848,8 +3950,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def list_history_backups_as_cluster_admin(
         self,
@@ -3924,10 +4024,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return list_history_backups_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: list_history_backups_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -3941,8 +4048,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def list_runtime_backups(
         self, *, prefix: str | Unset = UNSET, **kwargs: Any
@@ -3994,10 +4099,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return list_runtime_backups_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: list_runtime_backups_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4011,8 +4123,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def list_runtime_backups_as_cluster_admin(
         self,
@@ -4088,10 +4198,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return list_runtime_backups_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: list_runtime_backups_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4105,8 +4222,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def sync_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Force-write runtime backup state
@@ -4153,10 +4268,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return sync_runtime_backup_state_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: sync_runtime_backup_state_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4170,8 +4292,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def sync_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -4234,10 +4354,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4251,8 +4378,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def take_history_backup(
         self, *, data: TakeHistoryBackupRequest, **kwargs: Any
@@ -4314,10 +4439,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return take_history_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: take_history_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4331,8 +4463,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def take_history_backup_as_cluster_admin(
         self,
@@ -4410,10 +4540,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return take_history_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: take_history_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4427,8 +4564,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def take_runtime_backup(
         self, *, data: TakeRuntimeBackupRequest | Unset = UNSET, **kwargs: Any
@@ -4488,10 +4623,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return take_runtime_backup_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: take_runtime_backup_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4505,8 +4647,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def take_runtime_backup_as_cluster_admin(
         self,
@@ -4594,10 +4734,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return take_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: take_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4611,8 +4758,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def cancel_batch_operation(
         self,
@@ -4667,10 +4812,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return cancel_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: cancel_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4684,8 +4836,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_batch_operation(
         self,
@@ -4737,7 +4887,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_batch_operation_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -4748,7 +4904,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -4778,9 +4933,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -4797,8 +4949,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_batch_operation(
         self,
@@ -4854,10 +5004,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -4871,8 +5028,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_batch_operation_items(
         self,
@@ -4925,7 +5080,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_batch_operation_items_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_batch_operation_items_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -4936,7 +5097,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -4966,9 +5126,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -4985,8 +5142,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_batch_operations(
         self,
@@ -5038,7 +5193,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_batch_operations_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_batch_operations_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -5049,7 +5210,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -5079,9 +5239,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -5098,8 +5255,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def suspend_batch_operation(
         self,
@@ -5155,10 +5310,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return suspend_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: suspend_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5172,8 +5334,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_cases(
         self,
@@ -5232,7 +5392,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_cases_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_cases_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -5243,7 +5409,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -5273,9 +5438,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -5292,8 +5454,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def add_clock(self, *, data: ClockAddRequest, **kwargs: Any) -> ClockResult:
         """Add time to internal clock
@@ -5351,10 +5511,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return add_clock_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: add_clock_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5368,8 +5535,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_clock(self, **kwargs: Any) -> ClockResult:
         """Get internal clock
@@ -5416,10 +5581,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_clock_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_clock_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5433,8 +5605,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def pin_clock(self, *, data: ClockPinRequest, **kwargs: Any) -> None:
         """Pin internal clock (alpha)
@@ -5485,10 +5655,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return pin_clock_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: pin_clock_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5502,8 +5679,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def reset_clock(self, **kwargs: Any) -> None:
         """Reset internal clock (alpha)
@@ -5547,10 +5722,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return reset_clock_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: reset_clock_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5564,8 +5746,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def cancel_cluster_rebalance(self, **kwargs: Any) -> RebalanceCancellationResponse:
         """Stop the running rebalance
@@ -5622,10 +5802,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return cancel_cluster_rebalance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: cancel_cluster_rebalance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5639,8 +5826,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_cluster_rebalance(self, **kwargs: Any) -> ClusterBalanceResponse:
         """Report the cluster's current leadership balance
@@ -5697,10 +5882,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_cluster_rebalance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_cluster_rebalance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5714,8 +5906,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_cluster_status(self, **kwargs: Any) -> ClusterStatusResponse:
         """Get the status of the whole cluster
@@ -5758,10 +5948,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_cluster_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_cluster_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5775,8 +5972,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_cluster_topology(self, **kwargs: Any) -> ClusterTopologyResponse:
         """Get the topology of the whole cluster
@@ -5828,10 +6023,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_cluster_topology_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_cluster_topology_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5845,8 +6047,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_cluster_upgrade_status(self, **kwargs: Any) -> ClusterUpgradeStatusResponse:
         """Get the upgrade-readiness status of the whole cluster
@@ -5888,10 +6088,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_cluster_upgrade_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_cluster_upgrade_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5905,8 +6112,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_status(self, **kwargs: Any) -> None:
         """Get physical tenant status
@@ -5941,10 +6146,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -5958,8 +6170,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_topology(self, **kwargs: Any) -> TopologyResponse:
         """Get cluster topology
@@ -5997,10 +6207,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_topology_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_topology_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6014,8 +6231,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def trigger_cluster_rebalance(
         self,
@@ -6093,10 +6308,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return trigger_cluster_rebalance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: trigger_cluster_rebalance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6110,8 +6332,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_global_cluster_variable(
         self, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -6164,10 +6384,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_global_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_global_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6181,8 +6408,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_tenant_cluster_variable(
         self, tenant_id: TenantId, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -6238,10 +6463,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_tenant_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_tenant_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6255,8 +6487,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_global_cluster_variable(self, name: str, **kwargs: Any) -> None:
         """Delete a global-scoped cluster variable
@@ -6301,10 +6531,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_global_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_global_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6318,8 +6555,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_tenant_cluster_variable(
         self, tenant_id: TenantId, name: str, **kwargs: Any
@@ -6370,10 +6605,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_tenant_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_tenant_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6387,8 +6629,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_global_cluster_variable(
         self, name: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -6436,7 +6676,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_global_cluster_variable_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_global_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -6447,7 +6693,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -6477,9 +6722,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -6496,8 +6738,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_tenant_cluster_variable(
         self,
@@ -6554,7 +6794,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_tenant_cluster_variable_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_tenant_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -6565,7 +6811,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -6595,9 +6840,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -6614,8 +6856,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_cluster_variables(
         self,
@@ -6670,7 +6910,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_cluster_variables_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_cluster_variables_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -6681,7 +6927,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -6711,9 +6956,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -6730,8 +6972,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_global_cluster_variable(
         self, name: str, *, data: UpdateClusterVariableRequest, **kwargs: Any
@@ -6787,10 +7027,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_global_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_global_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6804,8 +7051,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_tenant_cluster_variable(
         self,
@@ -6868,10 +7113,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_tenant_cluster_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_tenant_cluster_variable_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6885,8 +7137,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def evaluate_conditionals(
         self, *, data: ConditionalEvaluationInstruction, **kwargs: Any
@@ -6952,10 +7202,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return evaluate_conditionals_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: evaluate_conditionals_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -6969,8 +7226,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def evaluate_decision(
         self, *, data: DecisionEvaluationByID | DecisionEvaluationByKey, **kwargs: Any
@@ -7049,10 +7304,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return evaluate_decision_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: evaluate_decision_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -7066,8 +7328,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_decision_definition(
         self,
@@ -7121,7 +7381,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_decision_definition_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_decision_definition_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7132,7 +7398,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7162,9 +7427,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7181,8 +7443,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_decision_definition_xml(
         self,
@@ -7236,7 +7496,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_decision_definition_xml_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_decision_definition_xml_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7247,7 +7513,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7277,9 +7542,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7296,8 +7558,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_decision_definitions(
         self,
@@ -7351,7 +7611,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_decision_definitions_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_decision_definitions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7362,7 +7628,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7392,9 +7657,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7411,8 +7673,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_decision_instance(
         self,
@@ -7466,10 +7726,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_decision_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_decision_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -7483,8 +7750,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_decision_instances_batch_operation(
         self, *, data: DecisionInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -7538,10 +7803,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_decision_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_decision_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -7555,8 +7827,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_decision_instance(
         self,
@@ -7613,7 +7883,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_decision_instance_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_decision_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7624,7 +7900,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7654,9 +7929,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7673,8 +7945,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_decision_instances(
         self,
@@ -7728,7 +7998,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_decision_instances_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_decision_instances_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7739,7 +8015,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7769,9 +8044,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7788,8 +8060,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_decision_requirements(
         self,
@@ -7843,7 +8113,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_decision_requirements_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_decision_requirements_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7854,7 +8130,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7884,9 +8159,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -7903,8 +8175,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_decision_requirements_xml(
         self,
@@ -7958,7 +8228,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_decision_requirements_xml_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_decision_requirements_xml_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -7969,7 +8245,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -7999,9 +8274,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -8018,8 +8290,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_decision_requirements(
         self,
@@ -8073,7 +8343,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_decision_requirements_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_decision_requirements_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -8084,7 +8360,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -8114,9 +8389,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -8133,8 +8405,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_document(
         self,
@@ -8193,14 +8463,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_document_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_document_sync(**_kwargs),
-                1,
-                self._clock,
-                self._random,
-                _on_not_applied,
+                _invoke_once, 1, self._clock, self._random, _on_not_applied
             )
             self._bp.record_healthy_hint()
             return _result
@@ -8208,8 +8481,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_document_link(
         self,
@@ -8265,10 +8536,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_document_link_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_document_link_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -8282,8 +8560,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_documents(
         self, *, data: CreateDocumentsData, store_id: str | Unset = UNSET, **kwargs: Any
@@ -8359,14 +8635,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_documents_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_documents_sync(**_kwargs),
-                1,
-                self._clock,
-                self._random,
-                _on_not_applied,
+                _invoke_once, 1, self._clock, self._random, _on_not_applied
             )
             self._bp.record_healthy_hint()
             return _result
@@ -8374,8 +8653,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_document(
         self, document_id: DocumentId, *, store_id: str | Unset = UNSET, **kwargs: Any
@@ -8420,10 +8697,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_document_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_document_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -8437,8 +8721,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_document(
         self,
@@ -8491,10 +8773,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_document_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_document_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -8508,8 +8797,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_element_instance_variables(
         self,
@@ -8574,10 +8861,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_element_instance_variables_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_element_instance_variables_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -8591,8 +8885,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_element_instance(
         self,
@@ -8646,7 +8938,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_element_instance_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_element_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -8657,7 +8955,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -8687,9 +8984,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -8706,8 +9000,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_element_instance_incidents(
         self,
@@ -8778,7 +9070,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_element_instance_incidents_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_element_instance_incidents_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -8789,7 +9087,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -8819,9 +9116,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -8838,8 +9132,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_element_instance_wait_states(
         self,
@@ -8902,7 +9194,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_element_instance_wait_states_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_element_instance_wait_states_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -8913,7 +9211,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -8943,9 +9240,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -8962,8 +9256,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_element_instances(
         self,
@@ -9017,7 +9309,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_element_instances_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_element_instances_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -9028,7 +9326,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -9058,9 +9355,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -9077,8 +9371,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_cluster_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status of the whole cluster
@@ -9130,10 +9422,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_cluster_exporting_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_cluster_exporting_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9147,8 +9446,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status
@@ -9199,10 +9496,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_exporting_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_exporting_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9216,8 +9520,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def pause_cluster_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -9271,10 +9573,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return pause_cluster_exporting_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: pause_cluster_exporting_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9288,8 +9597,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def pause_exporting(self, *, soft: bool | Unset = UNSET, **kwargs: Any) -> None:
         """Pause exporting
@@ -9339,10 +9646,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return pause_exporting_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: pause_exporting_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9356,8 +9670,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_cluster_exporting(self, **kwargs: Any) -> None:
         """Resume exporting across the whole cluster
@@ -9402,10 +9714,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_cluster_exporting_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_cluster_exporting_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9419,8 +9738,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_exporting(self, **kwargs: Any) -> None:
         """Resume exporting
@@ -9458,10 +9775,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_exporting_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_exporting_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9475,8 +9799,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def evaluate_expression(
         self, *, data: ExpressionEvaluationRequest, **kwargs: Any
@@ -9538,10 +9860,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return evaluate_expression_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: evaluate_expression_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9555,8 +9884,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_form_by_key(
         self,
@@ -9605,7 +9932,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_form_by_key_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_form_by_key_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -9616,7 +9949,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -9646,9 +9978,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -9665,8 +9994,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_global_task_listener(
         self, *, data: CreateGlobalTaskListenerRequest, **kwargs: Any
@@ -9721,10 +10048,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_global_task_listener_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_global_task_listener_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9738,8 +10072,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_global_task_listener(self, id: str, **kwargs: Any) -> None:
         """Delete global user task listener
@@ -9784,10 +10116,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_global_task_listener_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_global_task_listener_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -9801,8 +10140,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_global_task_listener(
         self, id: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -9848,7 +10185,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_global_task_listener_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_global_task_listener_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -9859,7 +10202,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -9889,9 +10231,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -9908,8 +10247,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_global_task_listeners(
         self,
@@ -9963,7 +10300,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_global_task_listeners_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_global_task_listeners_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -9974,7 +10317,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -10004,9 +10346,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -10023,8 +10362,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_global_task_listener(
         self, id: str, *, data: UpdateGlobalTaskListenerRequest, **kwargs: Any
@@ -10080,10 +10417,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_global_task_listener_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_global_task_listener_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10097,8 +10441,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_client_to_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -10155,10 +10497,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_client_to_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_client_to_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10172,8 +10521,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_mapping_rule_to_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -10224,10 +10571,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_mapping_rule_to_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_mapping_rule_to_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10241,8 +10595,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_user_to_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -10292,10 +10644,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_user_to_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_user_to_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10309,8 +10668,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_group(
         self, *, data: GroupCreateRequest | Unset = UNSET, **kwargs: Any
@@ -10374,10 +10731,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10391,8 +10755,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_group(self, group_id: GroupId, **kwargs: Any) -> None:
         """Delete group
@@ -10433,10 +10795,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -10450,8 +10819,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_group(
         self,
@@ -10499,7 +10866,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_group_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -10510,7 +10883,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -10540,9 +10912,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -10559,8 +10928,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_clients_for_group(
         self,
@@ -10617,7 +10984,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_clients_for_group_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_clients_for_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -10628,7 +11001,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -10658,9 +11030,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -10677,8 +11046,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_groups(
         self,
@@ -10730,7 +11097,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_groups_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_groups_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -10741,7 +11114,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -10771,9 +11143,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -10790,8 +11159,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_group(
         self,
@@ -10849,7 +11216,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_mapping_rules_for_group_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_mapping_rules_for_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -10860,7 +11233,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -10890,9 +11262,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -10909,8 +11278,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_roles_for_group(
         self,
@@ -10968,7 +11335,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_roles_for_group_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_roles_for_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -10979,7 +11352,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11009,9 +11381,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11028,8 +11397,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_users_for_group(
         self,
@@ -11086,7 +11453,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_users_for_group_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_users_for_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -11097,7 +11470,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11127,9 +11499,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11146,8 +11515,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_client_from_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -11204,10 +11571,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_client_from_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_client_from_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -11221,8 +11595,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_mapping_rule_from_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -11272,10 +11644,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_mapping_rule_from_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_mapping_rule_from_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -11289,8 +11668,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_user_from_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -11342,10 +11719,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_user_from_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_user_from_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -11359,8 +11743,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_group(
         self, group_id: GroupId, *, data: GroupUpdateRequest, **kwargs: Any
@@ -11408,10 +11790,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -11425,8 +11814,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_incident(
         self,
@@ -11475,7 +11862,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_incident_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_incident_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -11486,7 +11879,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11516,9 +11908,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11535,8 +11924,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics_by_definition(
         self,
@@ -11596,7 +11983,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_statistics_by_definition_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_statistics_by_definition_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -11607,7 +12000,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11637,9 +12029,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11656,8 +12045,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics_by_error(
         self,
@@ -11712,7 +12099,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_statistics_by_error_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_statistics_by_error_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -11723,7 +12116,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11753,9 +12145,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11772,8 +12161,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resolve_incident(
         self,
@@ -11823,10 +12210,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resolve_incident_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resolve_incident_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -11840,8 +12234,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_incidents(
         self,
@@ -11893,7 +12285,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_incidents_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_incidents_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -11904,7 +12302,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -11934,9 +12331,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -11953,8 +12347,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def activate_jobs(
         self, *, data: JobActivationRequest, **kwargs: Any
@@ -12023,14 +12415,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return activate_jobs_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: activate_jobs_sync(**_kwargs),
-                1,
-                self._clock,
-                self._random,
-                _on_not_applied,
+                _invoke_once, 1, self._clock, self._random, _on_not_applied
             )
             self._bp.record_healthy_hint()
             return _result
@@ -12038,8 +12433,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def complete_job(
         self,
@@ -12197,7 +12590,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_global_job_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_global_job_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12208,7 +12607,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12238,9 +12636,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12257,8 +12652,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_job_error_statistics(
         self,
@@ -12318,7 +12711,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_job_error_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_job_error_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12329,7 +12728,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12359,9 +12757,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12378,8 +12773,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_job_time_series_statistics(
         self,
@@ -12441,7 +12834,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_job_time_series_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_job_time_series_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12452,7 +12851,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12482,9 +12880,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12501,8 +12896,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_job_type_statistics(
         self,
@@ -12556,7 +12949,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_job_type_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_job_type_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12567,7 +12966,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12597,9 +12995,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12616,8 +13011,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_job_worker_statistics(
         self,
@@ -12677,7 +13070,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_job_worker_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_job_worker_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12688,7 +13087,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12718,9 +13116,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12737,8 +13132,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_jobs(
         self,
@@ -12790,7 +13183,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_jobs_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_jobs_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -12801,7 +13200,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -12831,9 +13229,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -12850,8 +13245,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def throw_job_error(
         self, job_key: JobKey, *, data: JobErrorRequest, **kwargs: Any
@@ -12950,10 +13343,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_job_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_job_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -12967,8 +13367,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_jobs_batch_operation(
         self, *, data: JobBatchUpdateRequest, **kwargs: Any
@@ -13029,10 +13427,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_jobs_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_jobs_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13046,8 +13451,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_license(self, **kwargs: Any) -> LicenseResponse:
         """Get license status
@@ -13084,10 +13487,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_license_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_license_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13101,8 +13511,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_mapping_rule(
         self, *, data: MappingRuleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -13157,10 +13565,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_mapping_rule_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13174,8 +13589,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_mapping_rule(
         self, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -13220,10 +13633,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_mapping_rule_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13237,8 +13657,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_mapping_rule(
         self,
@@ -13285,7 +13703,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_mapping_rule_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -13296,7 +13720,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -13326,9 +13749,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -13345,8 +13765,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_mapping_rule(
         self,
@@ -13400,7 +13818,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_mapping_rule_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -13411,7 +13835,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -13441,9 +13864,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -13460,8 +13880,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_mapping_rule(
         self,
@@ -13519,10 +13937,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_mapping_rule_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13536,8 +13961,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def correlate_message(
         self, *, data: MessageCorrelationRequest, **kwargs: Any
@@ -13602,10 +14025,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return correlate_message_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: correlate_message_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13619,8 +14049,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def publish_message(
         self, *, data: MessagePublicationRequest, **kwargs: Any
@@ -13684,10 +14112,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return publish_message_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: publish_message_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -13701,8 +14136,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_correlated_message_subscriptions(
         self,
@@ -13756,7 +14189,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_correlated_message_subscriptions_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_correlated_message_subscriptions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -13767,7 +14206,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -13797,9 +14235,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -13816,8 +14251,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_message_subscriptions(
         self,
@@ -13883,7 +14316,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_message_subscriptions_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_message_subscriptions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -13894,7 +14333,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -13924,9 +14362,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -13943,8 +14378,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def activate_probes(
         self, *, data: ProbeActivationRequest, **kwargs: Any
@@ -14026,10 +14459,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return activate_probes_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: activate_probes_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -14043,8 +14483,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def answer_probe(
         self,
@@ -14110,10 +14548,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return answer_probe_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: answer_probe_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -14127,8 +14572,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_probe(
         self, *, data: ProbeCreationRequest, **kwargs: Any
@@ -14213,10 +14656,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_probe_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_probe_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -14230,8 +14680,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition(
         self,
@@ -14287,7 +14735,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14298,7 +14752,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14328,9 +14781,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14347,8 +14797,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition_instance_statistics(
         self,
@@ -14402,7 +14850,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_instance_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_instance_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14413,7 +14867,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14443,9 +14896,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14462,8 +14912,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition_instance_version_statistics(
         self,
@@ -14524,7 +14972,15 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_instance_version_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_instance_version_statistics_sync(
+                    **_kwargs
+                )
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14535,7 +14991,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14565,9 +15020,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14584,8 +15036,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition_message_subscription_statistics(
         self,
@@ -14641,9 +15091,15 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_message_subscription_statistics_sync(
-                **_kwargs
-            )
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_message_subscription_statistics_sync(
+                    **_kwargs
+                )
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14654,7 +15110,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14684,9 +15139,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14703,8 +15155,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition_statistics(
         self,
@@ -14765,7 +15215,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14776,7 +15232,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14806,9 +15261,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14825,8 +15277,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_definition_xml(
         self,
@@ -14882,7 +15332,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_definition_xml_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_definition_xml_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -14893,7 +15349,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -14923,9 +15378,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -14942,8 +15394,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_start_process_form(
         self,
@@ -15001,7 +15451,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_start_process_form_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_start_process_form_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -15012,7 +15468,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -15042,9 +15497,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -15061,8 +15513,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_process_definitions(
         self,
@@ -15138,10 +15588,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_process_definitions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_process_definitions_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15155,8 +15612,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_process_definition_variable_names(
         self,
@@ -15218,7 +15673,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_process_definition_variable_names_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_process_definition_variable_names_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -15229,7 +15690,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -15259,9 +15719,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -15278,8 +15735,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_process_definitions(
         self,
@@ -15333,7 +15788,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_process_definitions_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_process_definitions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -15344,7 +15805,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -15374,9 +15834,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -15393,8 +15850,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def suspend_process_definitions(
         self,
@@ -15473,10 +15928,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return suspend_process_definitions_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: suspend_process_definitions_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15490,8 +15952,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_process_instance_business_id(
         self,
@@ -15556,10 +16016,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_process_instance_business_id_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_process_instance_business_id_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15573,8 +16040,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def cancel_process_instance(
         self,
@@ -15639,10 +16104,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return cancel_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: cancel_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15656,8 +16128,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def cancel_process_instances_batch_operation(
         self, *, data: ProcessInstanceCancellationBatchOperationRequest, **kwargs: Any
@@ -15715,10 +16185,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return cancel_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: cancel_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15732,8 +16209,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_process_instance(
         self,
@@ -15846,10 +16321,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15863,8 +16345,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_process_instance(
         self,
@@ -15919,10 +16399,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -15936,8 +16423,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_process_instances_batch_operation(
         self, *, data: ProcessInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -15992,10 +16477,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -16009,8 +16501,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance(
         self,
@@ -16064,7 +16554,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -16075,7 +16571,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -16105,9 +16600,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -16124,8 +16616,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_call_hierarchy(
         self,
@@ -16183,7 +16673,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_call_hierarchy_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_call_hierarchy_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -16194,7 +16690,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -16224,9 +16719,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -16243,8 +16735,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_sequence_flows(
         self,
@@ -16301,7 +16791,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_sequence_flows_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_sequence_flows_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -16312,7 +16808,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -16342,9 +16837,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -16361,8 +16853,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_statistics(
         self,
@@ -16419,7 +16909,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -16430,7 +16926,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -16460,9 +16955,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -16479,8 +16971,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_process_instance_wait_state_statistics(
         self,
@@ -16536,7 +17026,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_process_instance_wait_state_statistics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_process_instance_wait_state_statistics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -16547,7 +17043,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -16577,9 +17072,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -16596,8 +17088,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def migrate_process_instance(
         self,
@@ -16672,10 +17162,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return migrate_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: migrate_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -16689,8 +17186,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def migrate_process_instances_batch_operation(
         self, *, data: ProcessInstanceMigrationBatchOperationRequest, **kwargs: Any
@@ -16753,10 +17248,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return migrate_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: migrate_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -16770,8 +17272,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def modify_process_instance(
         self,
@@ -16830,10 +17330,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return modify_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: modify_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -16847,8 +17354,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def modify_process_instances_batch_operation(
         self, *, data: ProcessInstanceModificationBatchOperationRequest, **kwargs: Any
@@ -16913,10 +17418,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return modify_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: modify_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -16930,8 +17442,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resolve_incidents_batch_operation(
         self,
@@ -16989,10 +17499,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resolve_incidents_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resolve_incidents_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17006,8 +17523,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resolve_process_instance_incidents(
         self, process_instance_key: ProcessInstanceKey, **kwargs: Any
@@ -17060,10 +17575,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resolve_process_instance_incidents_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resolve_process_instance_incidents_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17077,8 +17599,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_process_instance(
         self,
@@ -17135,10 +17655,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17152,8 +17679,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resume_process_instances_batch_operation(
         self, *, data: ProcessInstanceResumptionBatchOperationRequest, **kwargs: Any
@@ -17212,10 +17737,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resume_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resume_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17229,8 +17761,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_process_instance_incidents(
         self,
@@ -17300,7 +17830,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_process_instance_incidents_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_process_instance_incidents_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -17311,7 +17847,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -17341,9 +17876,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -17360,8 +17892,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_process_instances(
         self,
@@ -17426,7 +17956,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_process_instances_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_process_instances_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -17437,7 +17973,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -17467,9 +18002,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -17486,8 +18018,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def suspend_process_instance(
         self,
@@ -17544,10 +18074,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return suspend_process_instance_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: suspend_process_instance_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17561,8 +18098,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def suspend_process_instances_batch_operation(
         self, *, data: ProcessInstanceSuspensionBatchOperationRequest, **kwargs: Any
@@ -17621,10 +18156,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return suspend_process_instances_batch_operation_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: suspend_process_instances_batch_operation_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17638,8 +18180,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def change_cluster_mode(
         self, *, mode: Mode, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -17702,10 +18242,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return change_cluster_mode_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: change_cluster_mode_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17719,8 +18266,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def change_cluster_mode_as_cluster_admin(
         self,
@@ -17794,10 +18339,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return change_cluster_mode_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: change_cluster_mode_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17811,8 +18363,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_restore_status(self, **kwargs: Any) -> RestoreStatusResponse:
         """Get the status of the restore that is currently in progress
@@ -17854,10 +18404,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_restore_status_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_restore_status_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17871,8 +18428,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def restore(
         self, *, data: RestoreRequest, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -17936,10 +18491,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return restore_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: restore_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -17953,8 +18515,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def restore_as_cluster_admin(
         self,
@@ -18041,10 +18601,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return restore_as_cluster_admin_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: restore_as_cluster_admin_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18058,8 +18625,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_deployment(
         self, *, data: CreateDeploymentData, **kwargs: Any
@@ -18139,14 +18704,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_deployment_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_deployment_sync(**_kwargs),
-                1,
-                self._clock,
-                self._random,
-                _on_not_applied,
+                _invoke_once, 1, self._clock, self._random, _on_not_applied
             )
             self._bp.record_healthy_hint()
             return _result
@@ -18154,8 +18722,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_resource(
         self,
@@ -18230,10 +18796,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_resource_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_resource_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18247,8 +18820,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_resource(
         self,
@@ -18299,7 +18870,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_resource_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_resource_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -18310,7 +18887,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -18340,9 +18916,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -18359,8 +18932,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_resource_content(
         self,
@@ -18414,7 +18985,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_resource_content_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_resource_content_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -18425,7 +19002,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -18455,9 +19031,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -18474,8 +19047,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_resource_content_binary(
         self,
@@ -18528,7 +19099,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_resource_content_binary_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_resource_content_binary_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -18539,7 +19116,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -18569,9 +19145,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -18588,8 +19161,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_resources(
         self,
@@ -18646,7 +19217,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_resources_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_resources_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -18657,7 +19234,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -18687,9 +19263,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -18706,8 +19279,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_role_to_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -18762,10 +19333,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_role_to_client_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_role_to_client_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18779,8 +19357,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_role_to_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -18830,10 +19406,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_role_to_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_role_to_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18847,8 +19430,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_role_to_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -18899,10 +19480,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_role_to_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_role_to_mapping_rule_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18916,8 +19504,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_role_to_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -18967,10 +19553,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_role_to_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_role_to_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -18984,8 +19577,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_role(
         self, *, data: RoleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -19034,10 +19625,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_role_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -19051,8 +19649,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_role(self, role_id: RoleId, **kwargs: Any) -> None:
         """Delete role
@@ -19093,10 +19689,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_role_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -19110,8 +19713,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_role(
         self,
@@ -19159,7 +19760,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_role_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19170,7 +19777,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19200,9 +19806,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19219,8 +19822,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_clients_for_role(
         self,
@@ -19277,7 +19878,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_clients_for_role_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_clients_for_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19288,7 +19895,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19318,9 +19924,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19337,8 +19940,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_groups_for_role(
         self,
@@ -19394,7 +19995,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_groups_for_role_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_groups_for_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19405,7 +20012,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19435,9 +20041,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19454,8 +20057,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_role(
         self,
@@ -19513,7 +20114,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_mapping_rules_for_role_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_mapping_rules_for_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19524,7 +20131,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19554,9 +20160,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19573,8 +20176,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_roles(
         self,
@@ -19626,7 +20227,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_roles_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_roles_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19637,7 +20244,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19667,9 +20273,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19686,8 +20289,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_users_for_role(
         self,
@@ -19742,7 +20343,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_users_for_role_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_users_for_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -19753,7 +20360,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -19783,9 +20389,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -19802,8 +20405,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_role_from_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -19859,10 +20460,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_role_from_client_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_role_from_client_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -19876,8 +20484,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_role_from_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -19928,10 +20534,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_role_from_group_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_role_from_group_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -19945,8 +20558,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_role_from_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -19996,10 +20607,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_role_from_mapping_rule_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_role_from_mapping_rule_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20013,8 +20631,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_role_from_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -20065,10 +20681,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_role_from_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_role_from_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20082,8 +20705,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_role(
         self, role_id: RoleId, *, data: RoleUpdateRequest, **kwargs: Any
@@ -20131,10 +20752,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_role_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_role_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20148,8 +20776,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def list_secrets(
         self, *, data: SecretListRequest | Unset = UNSET, **kwargs: Any
@@ -20221,10 +20847,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return list_secrets_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: list_secrets_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20238,8 +20871,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def resolve_secrets(
         self, *, data: SecretResolveRequest, **kwargs: Any
@@ -20316,10 +20947,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return resolve_secrets_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: resolve_secrets_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20333,8 +20971,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_admin_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -20388,10 +21024,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_admin_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_admin_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20405,8 +21048,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def broadcast_signal(
         self, *, data: SignalBroadcastRequest, **kwargs: Any
@@ -20465,10 +21106,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return broadcast_signal_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: broadcast_signal_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20482,8 +21130,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_system_configuration(self, **kwargs: Any) -> SystemConfigurationResponse:
         """System configuration (alpha)
@@ -20527,10 +21173,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_system_configuration_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: get_system_configuration_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20544,8 +21197,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_usage_metrics(
         self,
@@ -20602,7 +21253,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_usage_metrics_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_usage_metrics_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -20613,7 +21270,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -20643,9 +21299,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -20662,8 +21315,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_client_to_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -20719,10 +21370,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_client_to_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_client_to_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20736,8 +21394,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_group_to_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -20788,10 +21444,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_group_to_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_group_to_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20805,8 +21468,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_mapping_rule_to_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -20856,10 +21517,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_mapping_rule_to_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_mapping_rule_to_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20873,8 +21541,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_role_to_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -20924,10 +21590,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_role_to_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_role_to_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -20941,8 +21614,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_user_to_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -20991,10 +21662,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_user_to_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_user_to_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -21008,8 +21686,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_tenant(
         self, *, data: TenantCreateRequest, **kwargs: Any
@@ -21061,10 +21737,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -21078,8 +21761,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_tenant(self, tenant_id: TenantId, **kwargs: Any) -> None:
         """Delete tenant
@@ -21121,10 +21802,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -21138,8 +21826,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_tenant(
         self,
@@ -21188,7 +21874,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21199,7 +21891,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21229,9 +21920,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21248,8 +21936,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_clients_for_tenant(
         self,
@@ -21301,7 +21987,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_clients_for_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_clients_for_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21312,7 +22004,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21342,9 +22033,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21361,8 +22049,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_group_ids_for_tenant(
         self,
@@ -21415,7 +22101,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_group_ids_for_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_group_ids_for_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21426,7 +22118,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21456,9 +22147,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21475,8 +22163,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_mapping_rules_for_tenant(
         self,
@@ -21529,7 +22215,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_mapping_rules_for_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_mapping_rules_for_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21540,7 +22232,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21570,9 +22261,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21589,8 +22277,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_roles_for_tenant(
         self,
@@ -21643,7 +22329,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_roles_for_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_roles_for_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21654,7 +22346,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21684,9 +22375,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21703,8 +22391,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_tenants(
         self,
@@ -21757,7 +22443,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_tenants_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_tenants_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21768,7 +22460,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21798,9 +22489,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21817,8 +22505,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_users_for_tenant(
         self,
@@ -21870,7 +22556,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_users_for_tenant_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_users_for_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -21881,7 +22573,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -21911,9 +22602,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -21930,8 +22618,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_client_from_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -21987,10 +22673,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_client_from_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_client_from_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22004,8 +22697,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_group_from_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -22057,10 +22748,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_group_from_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_group_from_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22074,8 +22772,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_mapping_rule_from_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -22125,10 +22821,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_mapping_rule_from_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_mapping_rule_from_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22142,8 +22845,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_role_from_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -22195,10 +22896,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_role_from_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_role_from_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22212,8 +22920,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_user_from_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -22264,10 +22970,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_user_from_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_user_from_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22281,8 +22994,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_tenant(
         self, tenant_id: TenantId, *, data: TenantUpdateRequest, **kwargs: Any
@@ -22330,10 +23041,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_tenant_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_tenant_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22347,8 +23065,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def create_user(self, *, data: UserRequest, **kwargs: Any) -> UserCreateResult:
         """Create user
@@ -22400,10 +23116,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return create_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: create_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22417,8 +23140,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def delete_user(self, username: Username, **kwargs: Any) -> None:
         """Delete user
@@ -22459,10 +23180,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return delete_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: delete_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22476,8 +23204,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_user(
         self,
@@ -22525,7 +23251,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_user_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -22536,7 +23268,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -22566,9 +23297,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -22585,8 +23313,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_users(
         self,
@@ -22638,7 +23364,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_users_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_users_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -22649,7 +23381,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -22679,9 +23410,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -22698,8 +23426,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_user(
         self, username: Username, *, data: UserUpdateRequest, **kwargs: Any
@@ -22750,10 +23476,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_user_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_user_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22767,8 +23500,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def assign_user_task(
         self,
@@ -22826,10 +23557,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return assign_user_task_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: assign_user_task_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -22843,8 +23581,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def complete_user_task(
         self,
@@ -22950,7 +23686,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_user_task_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_user_task_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -22961,7 +23703,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -22991,9 +23732,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23010,8 +23748,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_user_task_form(
         self,
@@ -23064,7 +23800,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_user_task_form_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_user_task_form_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23075,7 +23817,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23105,9 +23846,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23124,8 +23862,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def lookup_user_task(
         self,
@@ -23198,10 +23934,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return lookup_user_task_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: lookup_user_task_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -23215,8 +23958,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_user_task_audit_logs(
         self,
@@ -23271,7 +24012,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_user_task_audit_logs_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_user_task_audit_logs_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23282,7 +24029,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23312,9 +24058,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23331,8 +24074,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_user_task_effective_variables(
         self,
@@ -23394,7 +24135,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_user_task_effective_variables_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_user_task_effective_variables_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23405,7 +24152,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23435,9 +24181,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23454,8 +24197,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_user_task_variables(
         self,
@@ -23517,7 +24258,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_user_task_variables_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_user_task_variables_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23528,7 +24275,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23558,9 +24304,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23577,8 +24320,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_user_tasks(
         self,
@@ -23630,7 +24371,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_user_tasks_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_user_tasks_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23641,7 +24388,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23671,9 +24417,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23690,8 +24433,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def unassign_user_task(self, user_task_key: UserTaskKey, **kwargs: Any) -> None:
         """Unassign user task
@@ -23737,10 +24478,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return unassign_user_task_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: unassign_user_task_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -23754,8 +24502,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def update_user_task(
         self,
@@ -23815,10 +24561,17 @@ class CamundaClient:
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
 
-        _bp_permit = self._bp.acquire()
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                return update_user_task_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
+
         try:
             _result = call_with_retry_sync(
-                lambda: update_user_task_sync(**_kwargs),
+                _invoke_once,
                 resolve_max_attempts(
                     self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
                 ),
@@ -23832,8 +24585,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_variable(
         self,
@@ -23888,7 +24639,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_variable_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_variable_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -23899,7 +24656,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -23929,9 +24685,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -23948,8 +24701,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def get_variable_history_item(
         self,
@@ -24009,7 +24760,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return get_variable_history_item_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return get_variable_history_item_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -24020,7 +24777,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -24050,9 +24806,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -24069,8 +24822,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_variable_history(
         self,
@@ -24144,7 +24895,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_variable_history_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_variable_history_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -24155,7 +24912,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -24185,9 +24941,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -24204,8 +24957,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
     def search_variables(
         self,
@@ -24265,7 +25016,13 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _invoke():
-            return search_variables_sync(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                return search_variables_sync(**_kwargs)
+            finally:
+                self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -24276,7 +25033,6 @@ class CamundaClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = self._bp.acquire()
             try:
 
                 def _invoke_bounded():
@@ -24306,9 +25062,6 @@ class CamundaClient:
                 if is_backpressure_error(_exc):
                     self._bp.record_backpressure()
                 raise
-            finally:
-                self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
                 _invoke,
@@ -24325,8 +25078,6 @@ class CamundaClient:
             if is_backpressure_error(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 
 
 class CamundaAsyncClient:
@@ -24757,9 +25508,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -24776,8 +25531,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_agent_definition(
         self,
@@ -24831,7 +25584,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_agent_definition_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_agent_definition_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -24842,7 +25601,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -24872,9 +25630,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -24891,8 +25646,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_agent_definitions(
         self,
@@ -24943,7 +25696,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_agent_definitions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_agent_definitions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -24954,7 +25713,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -24984,9 +25742,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25003,8 +25758,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_agent_instance(
         self, *, data: AgentInstanceCreationRequest, **kwargs: Any
@@ -25088,9 +25841,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_agent_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_agent_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -25107,8 +25864,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_agent_instance(
         self,
@@ -25161,7 +25916,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_agent_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_agent_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25172,7 +25933,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25202,9 +25962,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25221,8 +25978,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_agent_instance_history(
         self,
@@ -25280,7 +26035,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_agent_instance_history_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_agent_instance_history_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25291,7 +26052,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25321,9 +26081,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25340,8 +26097,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_agent_instances(
         self,
@@ -25393,7 +26148,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_agent_instances_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_agent_instances_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25404,7 +26165,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25434,9 +26194,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25453,8 +26210,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_agent_instance(
         self,
@@ -25540,9 +26295,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_agent_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_agent_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -25559,8 +26318,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_audit_log(
         self,
@@ -25609,7 +26366,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_audit_log_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_audit_log_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25620,7 +26383,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25650,9 +26412,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25669,8 +26428,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_audit_logs(
         self,
@@ -25724,7 +26481,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_audit_logs_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_audit_logs_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25735,7 +26498,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25765,9 +26527,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25784,8 +26543,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_authentication(self, **kwargs: Any) -> CamundaUserResult:
         """Get current user
@@ -25830,9 +26587,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_authentication_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_authentication_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -25849,8 +26610,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_own_authorizations(
         self,
@@ -25910,7 +26669,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_own_authorizations_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_own_authorizations_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -25921,7 +26686,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -25951,9 +26715,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -25970,8 +26731,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_authorization(
         self,
@@ -26035,9 +26794,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_authorization_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_authorization_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26054,8 +26817,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_authorization(
         self, authorization_key: AuthorizationKey, **kwargs: Any
@@ -26104,9 +26865,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_authorization_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_authorization_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26123,8 +26888,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_authorization(
         self,
@@ -26177,7 +26940,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_authorization_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_authorization_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -26188,7 +26957,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -26218,9 +26986,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -26237,8 +27002,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_authorizations(
         self,
@@ -26292,7 +27055,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_authorizations_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_authorizations_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -26303,7 +27072,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -26333,9 +27101,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -26352,8 +27117,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_authorization(
         self,
@@ -26418,9 +27181,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_authorization_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_authorization_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26437,8 +27204,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_history_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete history backup
@@ -26490,9 +27255,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_history_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_history_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26509,8 +27278,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -26578,9 +27345,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26597,8 +27368,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup(self, backup_id: int, **kwargs: Any) -> None:
         """Delete runtime backup
@@ -26646,9 +27415,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_runtime_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_runtime_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26665,8 +27438,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -26733,9 +27504,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26752,8 +27527,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_state(self, **kwargs: Any) -> None:
         """Delete runtime backup state
@@ -26798,9 +27571,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_runtime_backup_state_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_runtime_backup_state_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26817,8 +27594,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -26878,9 +27653,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_runtime_backup_state_as_cluster_admin_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26897,8 +27678,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_history_backup(
         self, backup_id: int, **kwargs: Any
@@ -26952,9 +27731,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_history_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_history_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -26971,8 +27754,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_history_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -27043,9 +27824,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27062,8 +27847,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup(self, backup_id: int, **kwargs: Any) -> BackupInfo:
         """Get runtime backup
@@ -27115,9 +27898,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_runtime_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_runtime_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27134,8 +27921,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_as_cluster_admin(
         self, backup_id: int, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -27206,9 +27991,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27225,8 +28014,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Get runtime backup state
@@ -27282,9 +28069,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_runtime_backup_state_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_runtime_backup_state_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27301,8 +28092,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -27371,9 +28160,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_runtime_backup_state_as_cluster_admin_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27390,8 +28185,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def list_history_backups(
         self,
@@ -27453,9 +28246,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await list_history_backups_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await list_history_backups_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27472,8 +28269,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def list_history_backups_as_cluster_admin(
         self,
@@ -27549,9 +28344,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27568,8 +28367,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def list_runtime_backups(
         self, *, prefix: str | Unset = UNSET, **kwargs: Any
@@ -27624,9 +28421,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await list_runtime_backups_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await list_runtime_backups_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27643,8 +28444,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def list_runtime_backups_as_cluster_admin(
         self,
@@ -27721,9 +28520,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27740,8 +28543,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def sync_runtime_backup_state(self, **kwargs: Any) -> RuntimeBackupState:
         """Force-write runtime backup state
@@ -27789,9 +28590,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await sync_runtime_backup_state_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await sync_runtime_backup_state_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27808,8 +28613,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def sync_runtime_backup_state_as_cluster_admin(
         self, *, physical_tenant_id: str | Unset = UNSET, **kwargs: Any
@@ -27873,9 +28676,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await sync_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await sync_runtime_backup_state_as_cluster_admin_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27892,8 +28701,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def take_history_backup(
         self, *, data: TakeHistoryBackupRequest, **kwargs: Any
@@ -27958,9 +28765,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await take_history_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await take_history_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -27977,8 +28788,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def take_history_backup_as_cluster_admin(
         self,
@@ -28057,9 +28866,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28076,8 +28889,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def take_runtime_backup(
         self, *, data: TakeRuntimeBackupRequest | Unset = UNSET, **kwargs: Any
@@ -28140,9 +28951,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await take_runtime_backup_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await take_runtime_backup_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28159,8 +28974,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def take_runtime_backup_as_cluster_admin(
         self,
@@ -28249,9 +29062,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28268,8 +29085,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def cancel_batch_operation(
         self,
@@ -28325,9 +29140,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await cancel_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await cancel_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28344,8 +29163,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_batch_operation(
         self,
@@ -28397,7 +29214,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -28408,7 +29231,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -28438,9 +29260,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -28457,8 +29276,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_batch_operation(
         self,
@@ -28515,9 +29332,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28534,8 +29355,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_batch_operation_items(
         self,
@@ -28588,7 +29407,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_batch_operation_items_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_batch_operation_items_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -28599,7 +29424,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -28629,9 +29453,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -28648,8 +29469,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_batch_operations(
         self,
@@ -28701,7 +29520,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_batch_operations_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_batch_operations_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -28712,7 +29537,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -28742,9 +29566,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -28761,8 +29582,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def suspend_batch_operation(
         self,
@@ -28819,9 +29638,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await suspend_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await suspend_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -28838,8 +29661,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_cases(
         self,
@@ -28898,7 +29719,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_cases_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_cases_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -28909,7 +29736,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -28939,9 +29765,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -28958,8 +29781,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def add_clock(self, *, data: ClockAddRequest, **kwargs: Any) -> ClockResult:
         """Add time to internal clock
@@ -29018,9 +29839,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await add_clock_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await add_clock_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29037,8 +29862,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_clock(self, **kwargs: Any) -> ClockResult:
         """Get internal clock
@@ -29086,9 +29909,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_clock_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_clock_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29105,8 +29932,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def pin_clock(self, *, data: ClockPinRequest, **kwargs: Any) -> None:
         """Pin internal clock (alpha)
@@ -29158,9 +29983,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await pin_clock_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await pin_clock_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29177,8 +30006,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def reset_clock(self, **kwargs: Any) -> None:
         """Reset internal clock (alpha)
@@ -29223,9 +30050,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await reset_clock_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await reset_clock_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29242,8 +30073,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def cancel_cluster_rebalance(
         self, **kwargs: Any
@@ -29303,9 +30132,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await cancel_cluster_rebalance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await cancel_cluster_rebalance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29322,8 +30155,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_cluster_rebalance(self, **kwargs: Any) -> ClusterBalanceResponse:
         """Report the cluster's current leadership balance
@@ -29381,9 +30212,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_cluster_rebalance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_cluster_rebalance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29400,8 +30235,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_cluster_status(self, **kwargs: Any) -> ClusterStatusResponse:
         """Get the status of the whole cluster
@@ -29447,9 +30280,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_cluster_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_cluster_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29466,8 +30303,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_cluster_topology(self, **kwargs: Any) -> ClusterTopologyResponse:
         """Get the topology of the whole cluster
@@ -29522,9 +30357,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_cluster_topology_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_cluster_topology_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29541,8 +30380,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_cluster_upgrade_status(
         self, **kwargs: Any
@@ -29587,9 +30424,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_cluster_upgrade_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_cluster_upgrade_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29606,8 +30447,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_status(self, **kwargs: Any) -> None:
         """Get physical tenant status
@@ -29643,9 +30482,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29662,8 +30505,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_topology(self, **kwargs: Any) -> TopologyResponse:
         """Get cluster topology
@@ -29702,9 +30543,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_topology_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_topology_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29721,8 +30566,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def trigger_cluster_rebalance(
         self,
@@ -29801,9 +30644,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await trigger_cluster_rebalance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await trigger_cluster_rebalance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29820,8 +30667,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_global_cluster_variable(
         self, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -29875,9 +30720,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_global_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_global_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29894,8 +30743,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_tenant_cluster_variable(
         self, tenant_id: TenantId, *, data: CreateClusterVariableRequest, **kwargs: Any
@@ -29952,9 +30799,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_tenant_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_tenant_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -29971,8 +30822,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_global_cluster_variable(self, name: str, **kwargs: Any) -> None:
         """Delete a global-scoped cluster variable
@@ -30018,9 +30867,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_global_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_global_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30037,8 +30890,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_tenant_cluster_variable(
         self, tenant_id: TenantId, name: str, **kwargs: Any
@@ -30090,9 +30941,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_tenant_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_tenant_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30109,8 +30964,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_global_cluster_variable(
         self, name: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -30158,7 +31011,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_global_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_global_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -30169,7 +31028,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -30199,9 +31057,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -30218,8 +31073,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_tenant_cluster_variable(
         self,
@@ -30276,7 +31129,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_tenant_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_tenant_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -30287,7 +31146,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -30317,9 +31175,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -30336,8 +31191,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_cluster_variables(
         self,
@@ -30392,7 +31245,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_cluster_variables_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_cluster_variables_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -30403,7 +31262,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -30433,9 +31291,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -30452,8 +31307,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_global_cluster_variable(
         self, name: str, *, data: UpdateClusterVariableRequest, **kwargs: Any
@@ -30510,9 +31363,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_global_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_global_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30529,8 +31386,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_tenant_cluster_variable(
         self,
@@ -30594,9 +31449,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_tenant_cluster_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_tenant_cluster_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30613,8 +31472,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def evaluate_conditionals(
         self, *, data: ConditionalEvaluationInstruction, **kwargs: Any
@@ -30681,9 +31538,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await evaluate_conditionals_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await evaluate_conditionals_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30700,8 +31561,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def evaluate_decision(
         self, *, data: DecisionEvaluationByID | DecisionEvaluationByKey, **kwargs: Any
@@ -30781,9 +31640,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await evaluate_decision_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await evaluate_decision_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -30800,8 +31663,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_decision_definition(
         self,
@@ -30855,7 +31716,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_decision_definition_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_decision_definition_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -30866,7 +31733,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -30896,9 +31762,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -30915,8 +31778,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_decision_definition_xml(
         self,
@@ -30970,7 +31831,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_decision_definition_xml_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_decision_definition_xml_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -30981,7 +31848,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31011,9 +31877,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31030,8 +31893,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_decision_definitions(
         self,
@@ -31085,7 +31946,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_decision_definitions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_decision_definitions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31096,7 +31963,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31126,9 +31992,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31145,8 +32008,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_decision_instance(
         self,
@@ -31201,9 +32062,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_decision_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_decision_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -31220,8 +32085,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_decision_instances_batch_operation(
         self, *, data: DecisionInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -31276,9 +32139,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_decision_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_decision_instances_batch_operation_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -31295,8 +32164,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_decision_instance(
         self,
@@ -31353,7 +32220,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_decision_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_decision_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31364,7 +32237,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31394,9 +32266,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31413,8 +32282,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_decision_instances(
         self,
@@ -31468,7 +32335,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_decision_instances_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_decision_instances_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31479,7 +32352,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31509,9 +32381,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31528,8 +32397,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_decision_requirements(
         self,
@@ -31583,7 +32450,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_decision_requirements_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_decision_requirements_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31594,7 +32467,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31624,9 +32496,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31643,8 +32512,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_decision_requirements_xml(
         self,
@@ -31698,7 +32565,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_decision_requirements_xml_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_decision_requirements_xml_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31709,7 +32582,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31739,9 +32611,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31758,8 +32627,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_decision_requirements(
         self,
@@ -31813,7 +32680,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_decision_requirements_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_decision_requirements_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -31824,7 +32697,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -31854,9 +32726,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -31873,8 +32742,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_document(
         self,
@@ -31934,9 +32801,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_document_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_document_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once, 1, self._clock, self._random, _on_not_applied
@@ -31947,8 +32818,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_document_link(
         self,
@@ -32007,9 +32876,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_document_link_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_document_link_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32026,8 +32899,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_documents(
         self, *, data: CreateDocumentsData, store_id: str | Unset = UNSET, **kwargs: Any
@@ -32104,9 +32975,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_documents_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_documents_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once, 1, self._clock, self._random, _on_not_applied
@@ -32117,8 +32992,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_document(
         self, document_id: DocumentId, *, store_id: str | Unset = UNSET, **kwargs: Any
@@ -32164,9 +33037,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_document_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_document_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32183,8 +33060,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_document(
         self,
@@ -32238,9 +33113,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_document_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_document_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32257,8 +33136,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_element_instance_variables(
         self,
@@ -32324,9 +33201,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_element_instance_variables_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_element_instance_variables_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32343,8 +33224,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_element_instance(
         self,
@@ -32398,7 +33277,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_element_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_element_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -32409,7 +33294,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -32439,9 +33323,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -32458,8 +33339,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_element_instance_incidents(
         self,
@@ -32530,7 +33409,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_element_instance_incidents_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_element_instance_incidents_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -32541,7 +33426,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -32571,9 +33455,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -32590,8 +33471,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_element_instance_wait_states(
         self,
@@ -32654,7 +33533,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_element_instance_wait_states_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_element_instance_wait_states_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -32665,7 +33550,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -32695,9 +33579,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -32714,8 +33595,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_element_instances(
         self,
@@ -32769,7 +33648,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_element_instances_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_element_instances_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -32780,7 +33665,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -32810,9 +33694,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -32829,8 +33710,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_cluster_exporting_status(
         self, **kwargs: Any
@@ -32885,9 +33764,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_cluster_exporting_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_cluster_exporting_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32904,8 +33787,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_exporting_status(self, **kwargs: Any) -> ExportingStatusResponse:
         """Get exporting status
@@ -32957,9 +33838,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_exporting_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_exporting_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -32976,8 +33861,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def pause_cluster_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -33032,9 +33915,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await pause_cluster_exporting_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await pause_cluster_exporting_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33051,8 +33938,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def pause_exporting(
         self, *, soft: bool | Unset = UNSET, **kwargs: Any
@@ -33105,9 +33990,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await pause_exporting_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await pause_exporting_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33124,8 +34013,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_cluster_exporting(self, **kwargs: Any) -> None:
         """Resume exporting across the whole cluster
@@ -33171,9 +34058,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_cluster_exporting_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_cluster_exporting_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33190,8 +34081,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_exporting(self, **kwargs: Any) -> None:
         """Resume exporting
@@ -33230,9 +34119,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_exporting_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_exporting_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33249,8 +34142,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def evaluate_expression(
         self, *, data: ExpressionEvaluationRequest, **kwargs: Any
@@ -33315,9 +34206,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await evaluate_expression_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await evaluate_expression_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33334,8 +34229,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_form_by_key(
         self,
@@ -33384,7 +34277,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_form_by_key_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_form_by_key_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -33395,7 +34294,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -33425,9 +34323,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -33444,8 +34339,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_global_task_listener(
         self, *, data: CreateGlobalTaskListenerRequest, **kwargs: Any
@@ -33501,9 +34394,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_global_task_listener_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_global_task_listener_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33520,8 +34417,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_global_task_listener(self, id: str, **kwargs: Any) -> None:
         """Delete global user task listener
@@ -33567,9 +34462,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_global_task_listener_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_global_task_listener_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33586,8 +34485,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_global_task_listener(
         self, id: str, *, consistency: ConsistencyOptions | None = None, **kwargs: Any
@@ -33633,7 +34530,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_global_task_listener_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_global_task_listener_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -33644,7 +34547,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -33674,9 +34576,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -33693,8 +34592,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_global_task_listeners(
         self,
@@ -33748,7 +34645,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_global_task_listeners_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_global_task_listeners_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -33759,7 +34662,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -33789,9 +34691,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -33808,8 +34707,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_global_task_listener(
         self, id: str, *, data: UpdateGlobalTaskListenerRequest, **kwargs: Any
@@ -33866,9 +34763,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_global_task_listener_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_global_task_listener_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33885,8 +34786,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_client_to_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -33944,9 +34843,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_client_to_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_client_to_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -33963,8 +34866,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_mapping_rule_to_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -34016,9 +34917,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_mapping_rule_to_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_mapping_rule_to_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -34035,8 +34940,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_user_to_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -34089,9 +34992,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_user_to_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_user_to_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -34108,8 +35015,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_group(
         self, *, data: GroupCreateRequest | Unset = UNSET, **kwargs: Any
@@ -34174,9 +35079,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -34193,8 +35102,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_group(self, group_id: GroupId, **kwargs: Any) -> None:
         """Delete group
@@ -34236,9 +35143,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -34255,8 +35166,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_group(
         self,
@@ -34304,7 +35213,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34315,7 +35230,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34345,9 +35259,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34364,8 +35275,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_clients_for_group(
         self,
@@ -34422,7 +35331,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_clients_for_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_clients_for_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34433,7 +35348,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34463,9 +35377,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34482,8 +35393,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_groups(
         self,
@@ -34535,7 +35444,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_groups_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_groups_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34546,7 +35461,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34576,9 +35490,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34595,8 +35506,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_group(
         self,
@@ -34654,7 +35563,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_mapping_rules_for_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_mapping_rules_for_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34665,7 +35580,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34695,9 +35609,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34714,8 +35625,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_roles_for_group(
         self,
@@ -34773,7 +35682,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_roles_for_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_roles_for_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34784,7 +35699,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34814,9 +35728,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34833,8 +35744,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_users_for_group(
         self,
@@ -34891,7 +35800,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_users_for_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_users_for_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -34902,7 +35817,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -34932,9 +35846,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -34951,8 +35862,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_client_from_group(
         self, group_id: GroupId, client_id: ClientId, **kwargs: Any
@@ -35010,9 +35919,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_client_from_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_client_from_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -35029,8 +35942,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_mapping_rule_from_group(
         self, group_id: GroupId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -35081,9 +35992,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -35100,8 +36015,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_user_from_group(
         self, group_id: GroupId, username: Username, **kwargs: Any
@@ -35154,9 +36067,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_user_from_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_user_from_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -35173,8 +36090,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_group(
         self, group_id: GroupId, *, data: GroupUpdateRequest, **kwargs: Any
@@ -35223,9 +36138,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -35242,8 +36161,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_incident(
         self,
@@ -35292,7 +36209,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_incident_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_incident_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -35303,7 +36226,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -35333,9 +36255,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -35352,8 +36271,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics_by_definition(
         self,
@@ -35413,9 +36330,15 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_statistics_by_definition_asyncio(
-                **_kwargs
-            )
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_statistics_by_definition_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -35426,7 +36349,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -35456,9 +36378,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -35475,8 +36394,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics_by_error(
         self,
@@ -35531,7 +36448,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_statistics_by_error_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_statistics_by_error_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -35542,7 +36465,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -35572,9 +36494,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -35591,8 +36510,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resolve_incident(
         self,
@@ -35643,9 +36560,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resolve_incident_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resolve_incident_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -35662,8 +36583,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_incidents(
         self,
@@ -35715,7 +36634,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_incidents_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_incidents_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -35726,7 +36651,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -35756,9 +36680,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -35775,8 +36696,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def activate_jobs(
         self, *, data: JobActivationRequest, **kwargs: Any
@@ -35846,9 +36765,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await activate_jobs_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await activate_jobs_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once, 1, self._clock, self._random, _on_not_applied
@@ -35859,8 +36782,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def complete_job(
         self,
@@ -36018,7 +36939,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_global_job_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_global_job_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36029,7 +36956,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36059,9 +36985,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36078,8 +37001,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_job_error_statistics(
         self,
@@ -36139,7 +37060,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_job_error_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_job_error_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36150,7 +37077,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36180,9 +37106,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36199,8 +37122,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_job_time_series_statistics(
         self,
@@ -36262,7 +37183,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_job_time_series_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_job_time_series_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36273,7 +37200,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36303,9 +37229,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36322,8 +37245,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_job_type_statistics(
         self,
@@ -36377,7 +37298,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_job_type_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_job_type_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36388,7 +37315,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36418,9 +37344,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36437,8 +37360,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_job_worker_statistics(
         self,
@@ -36498,7 +37419,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_job_worker_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_job_worker_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36509,7 +37436,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36539,9 +37465,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36558,8 +37481,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_jobs(
         self,
@@ -36611,7 +37532,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_jobs_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_jobs_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -36622,7 +37549,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -36652,9 +37578,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -36671,8 +37594,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def throw_job_error(
         self, job_key: JobKey, *, data: JobErrorRequest, **kwargs: Any
@@ -36772,9 +37693,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_job_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_job_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -36791,8 +37716,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_jobs_batch_operation(
         self, *, data: JobBatchUpdateRequest, **kwargs: Any
@@ -36854,9 +37777,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_jobs_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_jobs_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -36873,8 +37800,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_license(self, **kwargs: Any) -> LicenseResponse:
         """Get license status
@@ -36912,9 +37837,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_license_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_license_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -36931,8 +37860,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_mapping_rule(
         self, *, data: MappingRuleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -36988,9 +37915,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37007,8 +37938,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_mapping_rule(
         self, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -37054,9 +37983,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37073,8 +38006,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_mapping_rule(
         self,
@@ -37123,7 +38054,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -37134,7 +38071,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -37164,9 +38100,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -37183,8 +38116,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_mapping_rule(
         self,
@@ -37238,7 +38169,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -37249,7 +38186,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -37279,9 +38215,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -37298,8 +38231,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_mapping_rule(
         self,
@@ -37358,9 +38289,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37377,8 +38312,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def correlate_message(
         self, *, data: MessageCorrelationRequest, **kwargs: Any
@@ -37444,9 +38377,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await correlate_message_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await correlate_message_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37463,8 +38400,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def publish_message(
         self, *, data: MessagePublicationRequest, **kwargs: Any
@@ -37529,9 +38464,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await publish_message_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await publish_message_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37548,8 +38487,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_correlated_message_subscriptions(
         self,
@@ -37603,7 +38540,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_correlated_message_subscriptions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_correlated_message_subscriptions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -37614,7 +38557,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -37644,9 +38586,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -37663,8 +38602,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_message_subscriptions(
         self,
@@ -37730,7 +38667,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_message_subscriptions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_message_subscriptions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -37741,7 +38684,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -37771,9 +38713,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -37790,8 +38729,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def activate_probes(
         self, *, data: ProbeActivationRequest, **kwargs: Any
@@ -37874,9 +38811,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await activate_probes_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await activate_probes_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37893,8 +38834,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def answer_probe(
         self,
@@ -37961,9 +38900,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await answer_probe_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await answer_probe_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -37980,8 +38923,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_probe(
         self, *, data: ProbeCreationRequest, **kwargs: Any
@@ -38067,9 +39008,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_probe_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_probe_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -38086,8 +39031,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition(
         self,
@@ -38143,7 +39086,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38154,7 +39103,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38184,9 +39132,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38203,8 +39148,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition_instance_statistics(
         self,
@@ -38258,7 +39201,15 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_instance_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_instance_statistics_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38269,7 +39220,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38299,9 +39249,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38318,8 +39265,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition_instance_version_statistics(
         self,
@@ -38380,9 +39325,15 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_instance_version_statistics_asyncio(
-                **_kwargs
-            )
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_instance_version_statistics_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38393,7 +39344,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38423,9 +39373,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38442,8 +39389,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition_message_subscription_statistics(
         self,
@@ -38499,9 +39444,15 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_message_subscription_statistics_asyncio(
-                **_kwargs
-            )
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_message_subscription_statistics_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38512,7 +39463,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38542,9 +39492,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38561,8 +39508,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition_statistics(
         self,
@@ -38623,7 +39568,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38634,7 +39585,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38664,9 +39614,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38683,8 +39630,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_definition_xml(
         self,
@@ -38740,7 +39685,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_definition_xml_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_definition_xml_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38751,7 +39702,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38781,9 +39731,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38800,8 +39747,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_start_process_form(
         self,
@@ -38859,7 +39804,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_start_process_form_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_start_process_form_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -38870,7 +39821,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -38900,9 +39850,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -38919,8 +39866,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_process_definitions(
         self,
@@ -38997,9 +39942,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_process_definitions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_process_definitions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39016,8 +39965,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_process_definition_variable_names(
         self,
@@ -39079,7 +40026,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_process_definition_variable_names_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_process_definition_variable_names_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -39090,7 +40043,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -39120,9 +40072,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -39139,8 +40088,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_process_definitions(
         self,
@@ -39194,7 +40141,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_process_definitions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_process_definitions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -39205,7 +40158,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -39235,9 +40187,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -39254,8 +40203,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def suspend_process_definitions(
         self,
@@ -39335,9 +40282,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await suspend_process_definitions_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await suspend_process_definitions_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39354,8 +40305,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_process_instance_business_id(
         self,
@@ -39421,9 +40370,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_process_instance_business_id_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_process_instance_business_id_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39440,8 +40393,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def cancel_process_instance(
         self,
@@ -39507,9 +40458,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await cancel_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await cancel_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39526,8 +40481,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def cancel_process_instances_batch_operation(
         self, *, data: ProcessInstanceCancellationBatchOperationRequest, **kwargs: Any
@@ -39586,9 +40539,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39605,8 +40562,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_process_instance(
         self,
@@ -39720,9 +40675,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39739,8 +40698,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_process_instance(
         self,
@@ -39796,9 +40753,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39815,8 +40776,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_process_instances_batch_operation(
         self, *, data: ProcessInstanceDeletionBatchOperationRequest, **kwargs: Any
@@ -39872,9 +40831,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_process_instances_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -39891,8 +40854,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance(
         self,
@@ -39946,7 +40907,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -39957,7 +40924,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -39987,9 +40953,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -40006,8 +40969,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_call_hierarchy(
         self,
@@ -40065,7 +41026,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_call_hierarchy_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_call_hierarchy_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -40076,7 +41043,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -40106,9 +41072,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -40125,8 +41088,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_sequence_flows(
         self,
@@ -40183,7 +41144,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_sequence_flows_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_sequence_flows_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -40194,7 +41161,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -40224,9 +41190,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -40243,8 +41206,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_statistics(
         self,
@@ -40301,7 +41262,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_statistics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -40312,7 +41279,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -40342,9 +41308,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -40361,8 +41324,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_process_instance_wait_state_statistics(
         self,
@@ -40418,7 +41379,15 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_process_instance_wait_state_statistics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_process_instance_wait_state_statistics_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -40429,7 +41398,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -40459,9 +41427,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -40478,8 +41443,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def migrate_process_instance(
         self,
@@ -40555,9 +41518,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await migrate_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await migrate_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40574,8 +41541,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def migrate_process_instances_batch_operation(
         self, *, data: ProcessInstanceMigrationBatchOperationRequest, **kwargs: Any
@@ -40639,9 +41604,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await migrate_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await migrate_process_instances_batch_operation_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40658,8 +41629,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def modify_process_instance(
         self,
@@ -40719,9 +41688,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await modify_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await modify_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40738,8 +41711,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def modify_process_instances_batch_operation(
         self, *, data: ProcessInstanceModificationBatchOperationRequest, **kwargs: Any
@@ -40805,9 +41776,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await modify_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await modify_process_instances_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40824,8 +41799,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resolve_incidents_batch_operation(
         self,
@@ -40884,9 +41857,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resolve_incidents_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resolve_incidents_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40903,8 +41880,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resolve_process_instance_incidents(
         self, process_instance_key: ProcessInstanceKey, **kwargs: Any
@@ -40958,9 +41933,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resolve_process_instance_incidents_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resolve_process_instance_incidents_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -40977,8 +41956,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_process_instance(
         self,
@@ -41036,9 +42013,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41055,8 +42036,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resume_process_instances_batch_operation(
         self, *, data: ProcessInstanceResumptionBatchOperationRequest, **kwargs: Any
@@ -41116,9 +42095,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resume_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resume_process_instances_batch_operation_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41135,8 +42118,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_process_instance_incidents(
         self,
@@ -41206,7 +42187,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_process_instance_incidents_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_process_instance_incidents_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -41217,7 +42204,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -41247,9 +42233,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -41266,8 +42249,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_process_instances(
         self,
@@ -41332,7 +42313,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_process_instances_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_process_instances_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -41343,7 +42330,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -41373,9 +42359,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -41392,8 +42375,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def suspend_process_instance(
         self,
@@ -41451,9 +42432,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await suspend_process_instance_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await suspend_process_instance_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41470,8 +42455,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def suspend_process_instances_batch_operation(
         self, *, data: ProcessInstanceSuspensionBatchOperationRequest, **kwargs: Any
@@ -41531,9 +42514,15 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await suspend_process_instances_batch_operation_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await suspend_process_instances_batch_operation_asyncio(
+                    **_kwargs
+                )
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41550,8 +42539,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def change_cluster_mode(
         self, *, mode: Mode, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -41617,9 +42604,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await change_cluster_mode_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await change_cluster_mode_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41636,8 +42627,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def change_cluster_mode_as_cluster_admin(
         self,
@@ -41712,9 +42701,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41731,8 +42724,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_restore_status(self, **kwargs: Any) -> RestoreStatusResponse:
         """Get the status of the restore that is currently in progress
@@ -41777,9 +42768,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_restore_status_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_restore_status_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41796,8 +42791,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def restore(
         self, *, data: RestoreRequest, dry_run: bool | Unset = UNSET, **kwargs: Any
@@ -41862,9 +42855,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await restore_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await restore_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41881,8 +42878,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def restore_as_cluster_admin(
         self,
@@ -41970,9 +42965,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await restore_as_cluster_admin_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await restore_as_cluster_admin_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -41989,8 +42988,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_deployment(
         self, *, data: CreateDeploymentData, **kwargs: Any
@@ -42071,9 +43068,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_deployment_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_deployment_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once, 1, self._clock, self._random, _on_not_applied
@@ -42084,8 +43085,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_resource(
         self,
@@ -42161,9 +43160,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_resource_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_resource_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -42180,8 +43183,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_resource(
         self,
@@ -42232,7 +43233,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_resource_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_resource_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -42243,7 +43250,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -42273,9 +43279,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -42292,8 +43295,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_resource_content(
         self,
@@ -42349,7 +43350,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_resource_content_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_resource_content_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -42360,7 +43367,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -42390,9 +43396,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -42409,8 +43412,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_resource_content_binary(
         self,
@@ -42463,7 +43464,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_resource_content_binary_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_resource_content_binary_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -42474,7 +43481,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -42504,9 +43510,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -42523,8 +43526,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_resources(
         self,
@@ -42581,7 +43582,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_resources_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_resources_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -42592,7 +43599,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -42622,9 +43628,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -42641,8 +43644,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_role_to_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -42700,9 +43701,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_role_to_client_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_role_to_client_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -42719,8 +43724,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_role_to_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -42773,9 +43776,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_role_to_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_role_to_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -42792,8 +43799,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_role_to_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -42845,9 +43850,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_role_to_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_role_to_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -42864,8 +43873,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_role_to_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -42916,9 +43923,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_role_to_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_role_to_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -42935,8 +43946,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_role(
         self, *, data: RoleCreateRequest | Unset = UNSET, **kwargs: Any
@@ -42986,9 +43995,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -43005,8 +44018,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_role(self, role_id: RoleId, **kwargs: Any) -> None:
         """Delete role
@@ -43048,9 +44059,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -43067,8 +44082,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_role(
         self,
@@ -43116,7 +44129,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43127,7 +44146,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43157,9 +44175,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43176,8 +44191,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_clients_for_role(
         self,
@@ -43234,7 +44247,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_clients_for_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_clients_for_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43245,7 +44264,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43275,9 +44293,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43294,8 +44309,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_groups_for_role(
         self,
@@ -43353,7 +44366,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_groups_for_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_groups_for_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43364,7 +44383,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43394,9 +44412,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43413,8 +44428,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_role(
         self,
@@ -43472,7 +44485,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_mapping_rules_for_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_mapping_rules_for_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43483,7 +44502,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43513,9 +44531,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43532,8 +44547,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_roles(
         self,
@@ -43585,7 +44598,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_roles_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_roles_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43596,7 +44615,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43626,9 +44644,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43645,8 +44660,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_users_for_role(
         self,
@@ -43703,7 +44716,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_users_for_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_users_for_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -43714,7 +44733,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -43744,9 +44762,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -43763,8 +44778,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_client(
         self, role_id: RoleId, client_id: ClientId, **kwargs: Any
@@ -43821,9 +44834,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_role_from_client_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_role_from_client_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -43840,8 +44857,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_group(
         self, role_id: RoleId, group_id: GroupId, **kwargs: Any
@@ -43893,9 +44908,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_role_from_group_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_role_from_group_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -43912,8 +44931,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_mapping_rule(
         self, role_id: RoleId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -43964,9 +44981,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -43983,8 +45004,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_user(
         self, role_id: RoleId, username: Username, **kwargs: Any
@@ -44036,9 +45055,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_role_from_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_role_from_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44055,8 +45078,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_role(
         self, role_id: RoleId, *, data: RoleUpdateRequest, **kwargs: Any
@@ -44105,9 +45126,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_role_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_role_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44124,8 +45149,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def list_secrets(
         self, *, data: SecretListRequest | Unset = UNSET, **kwargs: Any
@@ -44198,9 +45221,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await list_secrets_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await list_secrets_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44217,8 +45244,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def resolve_secrets(
         self, *, data: SecretResolveRequest, **kwargs: Any
@@ -44296,9 +45321,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await resolve_secrets_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await resolve_secrets_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44315,8 +45344,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_admin_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -44371,9 +45398,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_admin_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_admin_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44390,8 +45421,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def broadcast_signal(
         self, *, data: SignalBroadcastRequest, **kwargs: Any
@@ -44451,9 +45480,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await broadcast_signal_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await broadcast_signal_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44470,8 +45503,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_system_configuration(
         self, **kwargs: Any
@@ -44518,9 +45549,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await get_system_configuration_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_system_configuration_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44537,8 +45572,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_usage_metrics(
         self,
@@ -44595,7 +45628,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_usage_metrics_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_usage_metrics_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -44606,7 +45645,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -44636,9 +45674,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -44655,8 +45690,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_client_to_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -44713,9 +45746,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_client_to_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_client_to_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44732,8 +45769,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_group_to_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -44785,9 +45820,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_group_to_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_group_to_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44804,8 +45843,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_mapping_rule_to_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -44856,9 +45893,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44875,8 +45916,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_role_to_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -44929,9 +45968,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_role_to_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_role_to_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -44948,8 +45991,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_user_to_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -45001,9 +46042,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_user_to_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_user_to_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -45020,8 +46065,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_tenant(
         self, *, data: TenantCreateRequest, **kwargs: Any
@@ -45074,9 +46117,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -45093,8 +46140,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_tenant(self, tenant_id: TenantId, **kwargs: Any) -> None:
         """Delete tenant
@@ -45137,9 +46182,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -45156,8 +46205,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_tenant(
         self,
@@ -45206,7 +46253,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45217,7 +46270,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45247,9 +46299,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45266,8 +46315,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_clients_for_tenant(
         self,
@@ -45319,7 +46366,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_clients_for_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_clients_for_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45330,7 +46383,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45360,9 +46412,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45379,8 +46428,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_group_ids_for_tenant(
         self,
@@ -45433,7 +46480,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_group_ids_for_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_group_ids_for_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45444,7 +46497,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45474,9 +46526,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45493,8 +46542,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_mapping_rules_for_tenant(
         self,
@@ -45547,7 +46594,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_mapping_rules_for_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_mapping_rules_for_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45558,7 +46611,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45588,9 +46640,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45607,8 +46656,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_roles_for_tenant(
         self,
@@ -45661,7 +46708,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_roles_for_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_roles_for_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45672,7 +46725,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45702,9 +46754,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45721,8 +46770,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_tenants(
         self,
@@ -45775,7 +46822,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_tenants_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_tenants_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45786,7 +46839,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45816,9 +46868,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45835,8 +46884,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_users_for_tenant(
         self,
@@ -45888,7 +46935,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_users_for_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_users_for_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -45899,7 +46952,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -45929,9 +46981,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -45948,8 +46997,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_client_from_tenant(
         self, tenant_id: TenantId, client_id: ClientId, **kwargs: Any
@@ -46006,9 +47053,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_client_from_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_client_from_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46025,8 +47076,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_group_from_tenant(
         self, tenant_id: TenantId, group_id: GroupId, **kwargs: Any
@@ -46079,9 +47128,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_group_from_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_group_from_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46098,8 +47151,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_mapping_rule_from_tenant(
         self, tenant_id: TenantId, mapping_rule_id: MappingRuleId, **kwargs: Any
@@ -46150,9 +47201,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46169,8 +47224,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_role_from_tenant(
         self, tenant_id: TenantId, role_id: RoleId, **kwargs: Any
@@ -46223,9 +47276,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_role_from_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_role_from_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46242,8 +47299,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_user_from_tenant(
         self, tenant_id: TenantId, username: Username, **kwargs: Any
@@ -46295,9 +47350,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_user_from_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_user_from_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46314,8 +47373,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_tenant(
         self, tenant_id: TenantId, *, data: TenantUpdateRequest, **kwargs: Any
@@ -46364,9 +47421,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_tenant_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_tenant_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46383,8 +47444,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def create_user(
         self, *, data: UserRequest, **kwargs: Any
@@ -46439,9 +47498,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await create_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await create_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46458,8 +47521,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def delete_user(self, username: Username, **kwargs: Any) -> None:
         """Delete user
@@ -46501,9 +47562,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await delete_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await delete_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46520,8 +47585,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_user(
         self,
@@ -46569,7 +47632,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -46580,7 +47649,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -46610,9 +47678,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -46629,8 +47694,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_users(
         self,
@@ -46682,7 +47745,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_users_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_users_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -46693,7 +47762,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -46723,9 +47791,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -46742,8 +47807,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_user(
         self, username: Username, *, data: UserUpdateRequest, **kwargs: Any
@@ -46795,9 +47858,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_user_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_user_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46814,8 +47881,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def assign_user_task(
         self,
@@ -46874,9 +47939,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await assign_user_task_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await assign_user_task_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -46893,8 +47962,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def complete_user_task(
         self,
@@ -47002,7 +48069,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_user_task_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_user_task_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47013,7 +48086,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47043,9 +48115,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47062,8 +48131,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_user_task_form(
         self,
@@ -47118,7 +48185,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_user_task_form_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_user_task_form_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47129,7 +48202,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47159,9 +48231,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47178,8 +48247,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def lookup_user_task(
         self,
@@ -47253,9 +48320,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await lookup_user_task_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await lookup_user_task_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -47272,8 +48343,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_user_task_audit_logs(
         self,
@@ -47328,7 +48397,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_user_task_audit_logs_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_user_task_audit_logs_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47339,7 +48414,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47369,9 +48443,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47388,8 +48459,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_user_task_effective_variables(
         self,
@@ -47451,7 +48520,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_user_task_effective_variables_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_user_task_effective_variables_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47462,7 +48537,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47492,9 +48566,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47511,8 +48582,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_user_task_variables(
         self,
@@ -47574,7 +48643,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_user_task_variables_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_user_task_variables_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47585,7 +48660,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47615,9 +48689,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47634,8 +48705,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_user_tasks(
         self,
@@ -47689,7 +48758,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_user_tasks_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_user_tasks_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47700,7 +48775,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47730,9 +48804,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -47749,8 +48820,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def unassign_user_task(
         self, user_task_key: UserTaskKey, **kwargs: Any
@@ -47801,9 +48870,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await unassign_user_task_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await unassign_user_task_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -47820,8 +48893,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def update_user_task(
         self,
@@ -47882,9 +48953,13 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         async def _invoke_once():
-            return await update_user_task_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await update_user_task_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke_once,
@@ -47901,8 +48976,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_variable(
         self,
@@ -47957,7 +49030,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_variable_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_variable_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -47968,7 +49047,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -47998,9 +49076,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -48017,8 +49092,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def get_variable_history_item(
         self,
@@ -48078,7 +49151,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await get_variable_history_item_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await get_variable_history_item_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -48089,7 +49168,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -48119,9 +49197,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -48138,8 +49213,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_variable_history(
         self,
@@ -48213,7 +49286,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_variable_history_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_variable_history_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -48224,7 +49303,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -48254,9 +49332,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -48273,8 +49348,6 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 
     async def search_variables(
         self,
@@ -48334,7 +49407,13 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _invoke():
-            return await search_variables_asyncio(**_kwargs)
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                return await search_variables_asyncio(**_kwargs)
+            finally:
+                await self._bp.release(_bp_permit)
 
         def _on_retry(status: int) -> None:
             if status == 429:
@@ -48345,7 +49424,6 @@ class CamundaAsyncClient:
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
-            _bp_permit = await self._bp.acquire()
             try:
 
                 async def _invoke_bounded():
@@ -48375,9 +49453,6 @@ class CamundaAsyncClient:
                 if is_backpressure_error(_exc):
                     await self._bp.record_backpressure()
                 raise
-            finally:
-                await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
                 _invoke,
@@ -48394,5 +49469,3 @@ class CamundaAsyncClient:
             if is_backpressure_error(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
