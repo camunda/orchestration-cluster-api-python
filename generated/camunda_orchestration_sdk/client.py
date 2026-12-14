@@ -53,7 +53,12 @@ from .runtime.backpressure import (
     AsyncBackpressureManager,
     is_backpressure_error,
 )
-from .runtime.eventual import ConsistencyOptions, eventual_poll, eventual_poll_async
+from .runtime.eventual import (
+    ConsistencyOptions,
+    EventualConsistencyTimeoutError,
+    eventual_poll,
+    eventual_poll_async,
+)
 from .runtime.typed_variables import VariableMap
 from .runtime.clock import Clock, live_clock
 from .runtime.random_source import RandomSource, live_random
@@ -1279,12 +1284,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_agent_definition",
+                    )
+                _attempt_no[0] += 1
                 return get_agent_definition_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -1297,7 +1316,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -1391,12 +1409,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_definitions",
+                    )
+                _attempt_no[0] += 1
                 return search_agent_definitions_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -1409,7 +1441,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -1611,12 +1642,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_agent_instance",
+                    )
+                _attempt_no[0] += 1
                 return get_agent_instance_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -1629,7 +1674,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -1730,12 +1774,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_instance_history",
+                    )
+                _attempt_no[0] += 1
                 return search_agent_instance_history_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -1748,7 +1806,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -1843,12 +1900,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_instances",
+                    )
+                _attempt_no[0] += 1
                 return search_agent_instances_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -1861,7 +1932,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -2061,12 +2131,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_audit_log",
+                    )
+                _attempt_no[0] += 1
                 return get_audit_log_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -2079,7 +2163,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -2174,12 +2257,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_audit_logs",
+                    )
+                _attempt_no[0] += 1
                 return search_audit_logs_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -2192,7 +2289,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -2362,12 +2458,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_own_authorizations",
+                    )
+                _attempt_no[0] += 1
                 return search_own_authorizations_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -2380,7 +2490,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -2631,12 +2740,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_authorization",
+                    )
+                _attempt_no[0] += 1
                 return get_authorization_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -2649,7 +2772,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -2746,12 +2868,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_authorizations",
+                    )
+                _attempt_no[0] += 1
                 return search_authorizations_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -2764,7 +2900,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -4885,12 +5020,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_batch_operation",
+                    )
+                _attempt_no[0] += 1
                 return get_batch_operation_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -4903,7 +5052,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -5078,12 +5226,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_batch_operation_items",
+                    )
+                _attempt_no[0] += 1
                 return search_batch_operation_items_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -5096,7 +5258,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -5191,12 +5352,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_batch_operations",
+                    )
+                _attempt_no[0] += 1
                 return search_batch_operations_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -5209,7 +5384,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -5390,12 +5564,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_cases",
+                    )
+                _attempt_no[0] += 1
                 return search_cases_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -5408,7 +5596,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -6674,12 +6861,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_cluster_variable",
+                    )
+                _attempt_no[0] += 1
                 return get_global_cluster_variable_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -6692,7 +6893,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -6792,12 +6992,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_tenant_cluster_variable",
+                    )
+                _attempt_no[0] += 1
                 return get_tenant_cluster_variable_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -6810,7 +7024,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -6908,12 +7121,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_cluster_variables",
+                    )
+                _attempt_no[0] += 1
                 return search_cluster_variables_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -6926,7 +7153,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -7379,12 +7605,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_definition",
+                    )
+                _attempt_no[0] += 1
                 return get_decision_definition_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -7397,7 +7637,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -7494,12 +7733,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_definition_xml",
+                    )
+                _attempt_no[0] += 1
                 return get_decision_definition_xml_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -7512,7 +7765,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -7609,12 +7861,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_definitions",
+                    )
+                _attempt_no[0] += 1
                 return search_decision_definitions_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -7627,7 +7893,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -7881,12 +8146,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_instance",
+                    )
+                _attempt_no[0] += 1
                 return get_decision_instance_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -7899,7 +8178,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -7996,12 +8274,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_instances",
+                    )
+                _attempt_no[0] += 1
                 return search_decision_instances_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -8014,7 +8306,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -8111,12 +8402,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_requirements",
+                    )
+                _attempt_no[0] += 1
                 return get_decision_requirements_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -8129,7 +8434,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -8226,12 +8530,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_requirements_xml",
+                    )
+                _attempt_no[0] += 1
                 return get_decision_requirements_xml_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -8244,7 +8562,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -8341,12 +8658,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_requirements",
+                    )
+                _attempt_no[0] += 1
                 return search_decision_requirements_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -8359,7 +8690,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -8936,12 +9266,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_element_instance",
+                    )
+                _attempt_no[0] += 1
                 return get_element_instance_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -8954,7 +9298,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -9068,12 +9411,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instance_incidents",
+                    )
+                _attempt_no[0] += 1
                 return search_element_instance_incidents_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -9086,7 +9443,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -9192,12 +9548,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instance_wait_states",
+                    )
+                _attempt_no[0] += 1
                 return search_element_instance_wait_states_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -9210,7 +9580,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -9307,12 +9676,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instances",
+                    )
+                _attempt_no[0] += 1
                 return search_element_instances_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -9325,7 +9708,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -9930,12 +10312,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_form_by_key",
+                    )
+                _attempt_no[0] += 1
                 return get_form_by_key_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -9948,7 +10344,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -10183,12 +10578,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_task_listener",
+                    )
+                _attempt_no[0] += 1
                 return get_global_task_listener_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -10201,7 +10610,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -10298,12 +10706,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_global_task_listeners",
+                    )
+                _attempt_no[0] += 1
                 return search_global_task_listeners_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -10316,7 +10738,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -10864,12 +11285,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_group",
+                    )
+                _attempt_no[0] += 1
                 return get_group_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -10882,7 +11317,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -10982,12 +11416,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_group",
+                    )
+                _attempt_no[0] += 1
                 return search_clients_for_group_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11000,7 +11448,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11095,12 +11542,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_groups",
+                    )
+                _attempt_no[0] += 1
                 return search_groups_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11113,7 +11574,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11214,12 +11674,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_group",
+                    )
+                _attempt_no[0] += 1
                 return search_mapping_rules_for_group_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11232,7 +11706,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11333,12 +11806,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles_for_group",
+                    )
+                _attempt_no[0] += 1
                 return search_roles_for_group_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11351,7 +11838,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11451,12 +11937,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_group",
+                    )
+                _attempt_no[0] += 1
                 return search_users_for_group_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11469,7 +11969,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11860,12 +12359,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_incident",
+                    )
+                _attempt_no[0] += 1
                 return get_incident_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11878,7 +12391,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -11981,12 +12493,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics_by_definition",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_statistics_by_definition_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -11999,7 +12525,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12097,12 +12622,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics_by_error",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_statistics_by_error_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12115,7 +12654,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12283,12 +12821,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_incidents",
+                    )
+                _attempt_no[0] += 1
                 return search_incidents_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12301,7 +12853,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12588,12 +13139,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_job_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_global_job_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12606,7 +13171,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12709,12 +13273,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_error_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_job_error_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12727,7 +13305,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12832,12 +13409,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_time_series_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_job_time_series_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12850,7 +13441,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -12947,12 +13537,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_type_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_job_type_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -12965,7 +13569,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -13068,12 +13671,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_worker_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_job_worker_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -13086,7 +13703,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -13181,12 +13797,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_jobs",
+                    )
+                _attempt_no[0] += 1
                 return search_jobs_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -13199,7 +13829,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -13701,12 +14330,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_mapping_rule",
+                    )
+                _attempt_no[0] += 1
                 return get_mapping_rule_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -13719,7 +14362,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -13816,12 +14458,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rule",
+                    )
+                _attempt_no[0] += 1
                 return search_mapping_rule_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -13834,7 +14490,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -14187,12 +14842,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_correlated_message_subscriptions",
+                    )
+                _attempt_no[0] += 1
                 return search_correlated_message_subscriptions_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -14205,7 +14874,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -14314,12 +14982,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_message_subscriptions",
+                    )
+                _attempt_no[0] += 1
                 return search_message_subscriptions_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -14332,7 +15014,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -14733,12 +15414,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -14751,7 +15446,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -14848,12 +15542,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_instance_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_instance_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -14866,7 +15574,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -14970,12 +15677,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_instance_version_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_instance_version_statistics_sync(
                     **_kwargs
                 )
@@ -14990,7 +15711,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15089,12 +15809,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_message_subscription_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_message_subscription_statistics_sync(
                     **_kwargs
                 )
@@ -15109,7 +15843,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15213,12 +15946,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -15231,7 +15978,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15330,12 +16076,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_xml",
+                    )
+                _attempt_no[0] += 1
                 return get_process_definition_xml_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -15348,7 +16108,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15449,12 +16208,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_start_process_form",
+                    )
+                _attempt_no[0] += 1
                 return get_start_process_form_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -15467,7 +16240,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15671,12 +16443,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_definition_variable_names",
+                    )
+                _attempt_no[0] += 1
                 return search_process_definition_variable_names_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -15689,7 +16475,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -15786,12 +16571,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_definitions",
+                    )
+                _attempt_no[0] += 1
                 return search_process_definitions_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -15804,7 +16603,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -16552,12 +17350,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -16570,7 +17382,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -16671,12 +17482,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_call_hierarchy",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_call_hierarchy_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -16689,7 +17514,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -16789,12 +17613,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_sequence_flows",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_sequence_flows_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -16807,7 +17645,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -16907,12 +17744,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -16925,7 +17776,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -17024,12 +17874,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_wait_state_statistics",
+                    )
+                _attempt_no[0] += 1
                 return get_process_instance_wait_state_statistics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -17042,7 +17906,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -17828,12 +18691,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_instance_incidents",
+                    )
+                _attempt_no[0] += 1
                 return search_process_instance_incidents_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -17846,7 +18723,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -17954,12 +18830,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_instances",
+                    )
+                _attempt_no[0] += 1
                 return search_process_instances_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -17972,7 +18862,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -18868,12 +19757,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource",
+                    )
+                _attempt_no[0] += 1
                 return get_resource_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -18886,7 +19789,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -18983,12 +19885,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource_content",
+                    )
+                _attempt_no[0] += 1
                 return get_resource_content_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -19001,7 +19917,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -19097,12 +20012,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource_content_binary",
+                    )
+                _attempt_no[0] += 1
                 return get_resource_content_binary_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -19115,7 +20044,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -19215,12 +20143,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_resources",
+                    )
+                _attempt_no[0] += 1
                 return search_resources_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -19233,7 +20175,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -19758,12 +20699,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_role",
+                    )
+                _attempt_no[0] += 1
                 return get_role_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -19776,7 +20731,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -19876,12 +20830,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_role",
+                    )
+                _attempt_no[0] += 1
                 return search_clients_for_role_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -19894,7 +20862,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -19993,12 +20960,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_groups_for_role",
+                    )
+                _attempt_no[0] += 1
                 return search_groups_for_role_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -20011,7 +20992,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -20112,12 +21092,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_role",
+                    )
+                _attempt_no[0] += 1
                 return search_mapping_rules_for_role_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -20130,7 +21124,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -20225,12 +21218,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles",
+                    )
+                _attempt_no[0] += 1
                 return search_roles_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -20243,7 +21250,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -20341,12 +21347,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_role",
+                    )
+                _attempt_no[0] += 1
                 return search_users_for_role_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -20359,7 +21379,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -21251,12 +22270,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_usage_metrics",
+                    )
+                _attempt_no[0] += 1
                 return get_usage_metrics_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -21269,7 +22302,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -21872,12 +22904,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_tenant",
+                    )
+                _attempt_no[0] += 1
                 return get_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -21890,7 +22936,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -21985,12 +23030,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return search_clients_for_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22003,7 +23062,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -22099,12 +23157,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_group_ids_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return search_group_ids_for_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22117,7 +23189,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -22213,12 +23284,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return search_mapping_rules_for_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22231,7 +23316,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -22327,12 +23411,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return search_roles_for_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22345,7 +23443,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -22441,12 +23538,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_tenants",
+                    )
+                _attempt_no[0] += 1
                 return search_tenants_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22459,7 +23570,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -22554,12 +23664,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return search_users_for_tenant_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -22572,7 +23696,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -23249,12 +24372,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user",
+                    )
+                _attempt_no[0] += 1
                 return get_user_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -23267,7 +24404,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -23362,12 +24498,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users",
+                    )
+                _attempt_no[0] += 1
                 return search_users_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -23380,7 +24530,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -23684,12 +24833,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user_task",
+                    )
+                _attempt_no[0] += 1
                 return get_user_task_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -23702,7 +24865,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -23798,12 +24960,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user_task_form",
+                    )
+                _attempt_no[0] += 1
                 return get_user_task_form_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -23816,7 +24992,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24010,12 +25185,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_audit_logs",
+                    )
+                _attempt_no[0] += 1
                 return search_user_task_audit_logs_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24028,7 +25217,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24133,12 +25321,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_effective_variables",
+                    )
+                _attempt_no[0] += 1
                 return search_user_task_effective_variables_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24151,7 +25353,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24256,12 +25457,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_variables",
+                    )
+                _attempt_no[0] += 1
                 return search_user_task_variables_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24274,7 +25489,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24369,12 +25583,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_tasks",
+                    )
+                _attempt_no[0] += 1
                 return search_user_tasks_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24387,7 +25615,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24637,12 +25864,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_variable",
+                    )
+                _attempt_no[0] += 1
                 return get_variable_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24655,7 +25896,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24758,12 +25998,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_variable_history_item",
+                    )
+                _attempt_no[0] += 1
                 return get_variable_history_item_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24776,7 +26030,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -24893,12 +26146,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_variable_history",
+                    )
+                _attempt_no[0] += 1
                 return search_variable_history_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -24911,7 +26178,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -25014,12 +26280,26 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_variables",
+                    )
+                _attempt_no[0] += 1
                 return search_variables_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -25032,7 +26312,6 @@ class CamundaClient:
             self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 def _invoke_bounded():
@@ -25582,12 +26861,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_agent_definition",
+                    )
+                _attempt_no[0] += 1
                 return await get_agent_definition_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -25600,7 +26893,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -25694,12 +26986,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_definitions",
+                    )
+                _attempt_no[0] += 1
                 return await search_agent_definitions_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -25712,7 +27018,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -25914,12 +27219,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_agent_instance",
+                    )
+                _attempt_no[0] += 1
                 return await get_agent_instance_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -25932,7 +27251,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26033,12 +27351,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_instance_history",
+                    )
+                _attempt_no[0] += 1
                 return await search_agent_instance_history_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26051,7 +27383,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26146,12 +27477,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_agent_instances",
+                    )
+                _attempt_no[0] += 1
                 return await search_agent_instances_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26164,7 +27509,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26364,12 +27708,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_audit_log",
+                    )
+                _attempt_no[0] += 1
                 return await get_audit_log_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26382,7 +27740,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26479,12 +27836,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_audit_logs",
+                    )
+                _attempt_no[0] += 1
                 return await search_audit_logs_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26497,7 +27868,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26667,12 +28037,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_own_authorizations",
+                    )
+                _attempt_no[0] += 1
                 return await search_own_authorizations_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26685,7 +28069,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -26938,12 +28321,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_authorization",
+                    )
+                _attempt_no[0] += 1
                 return await get_authorization_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -26956,7 +28353,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -27053,12 +28449,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_authorizations",
+                    )
+                _attempt_no[0] += 1
                 return await search_authorizations_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -27071,7 +28481,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -29212,12 +30621,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_batch_operation",
+                    )
+                _attempt_no[0] += 1
                 return await get_batch_operation_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -29230,7 +30653,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -29405,12 +30827,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_batch_operation_items",
+                    )
+                _attempt_no[0] += 1
                 return await search_batch_operation_items_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -29423,7 +30859,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -29518,12 +30953,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_batch_operations",
+                    )
+                _attempt_no[0] += 1
                 return await search_batch_operations_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -29536,7 +30985,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -29717,12 +31165,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_cases",
+                    )
+                _attempt_no[0] += 1
                 return await search_cases_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -29735,7 +31197,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31009,12 +32470,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_cluster_variable",
+                    )
+                _attempt_no[0] += 1
                 return await get_global_cluster_variable_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31027,7 +32502,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31127,12 +32601,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_tenant_cluster_variable",
+                    )
+                _attempt_no[0] += 1
                 return await get_tenant_cluster_variable_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31145,7 +32633,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31243,12 +32730,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_cluster_variables",
+                    )
+                _attempt_no[0] += 1
                 return await search_cluster_variables_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31261,7 +32762,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31714,12 +33214,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_definition",
+                    )
+                _attempt_no[0] += 1
                 return await get_decision_definition_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31732,7 +33246,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31829,12 +33342,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_definition_xml",
+                    )
+                _attempt_no[0] += 1
                 return await get_decision_definition_xml_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31847,7 +33374,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -31944,12 +33470,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_definitions",
+                    )
+                _attempt_no[0] += 1
                 return await search_decision_definitions_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -31962,7 +33502,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -32218,12 +33757,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_instance",
+                    )
+                _attempt_no[0] += 1
                 return await get_decision_instance_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -32236,7 +33789,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -32333,12 +33885,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_instances",
+                    )
+                _attempt_no[0] += 1
                 return await search_decision_instances_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -32351,7 +33917,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -32448,12 +34013,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_requirements",
+                    )
+                _attempt_no[0] += 1
                 return await get_decision_requirements_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -32466,7 +34045,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -32563,12 +34141,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_decision_requirements_xml",
+                    )
+                _attempt_no[0] += 1
                 return await get_decision_requirements_xml_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -32581,7 +34173,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -32678,12 +34269,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_decision_requirements",
+                    )
+                _attempt_no[0] += 1
                 return await search_decision_requirements_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -32696,7 +34301,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -33275,12 +34879,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_element_instance",
+                    )
+                _attempt_no[0] += 1
                 return await get_element_instance_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -33293,7 +34911,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -33407,12 +35024,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instance_incidents",
+                    )
+                _attempt_no[0] += 1
                 return await search_element_instance_incidents_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -33425,7 +35056,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -33531,12 +35161,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instance_wait_states",
+                    )
+                _attempt_no[0] += 1
                 return await search_element_instance_wait_states_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -33549,7 +35193,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -33646,12 +35289,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_element_instances",
+                    )
+                _attempt_no[0] += 1
                 return await search_element_instances_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -33664,7 +35321,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -34275,12 +35931,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_form_by_key",
+                    )
+                _attempt_no[0] += 1
                 return await get_form_by_key_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -34293,7 +35963,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -34528,12 +36197,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_task_listener",
+                    )
+                _attempt_no[0] += 1
                 return await get_global_task_listener_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -34546,7 +36229,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -34643,12 +36325,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_global_task_listeners",
+                    )
+                _attempt_no[0] += 1
                 return await search_global_task_listeners_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -34661,7 +36357,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35211,12 +36906,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_group",
+                    )
+                _attempt_no[0] += 1
                 return await get_group_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35229,7 +36938,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35329,12 +37037,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_group",
+                    )
+                _attempt_no[0] += 1
                 return await search_clients_for_group_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35347,7 +37069,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35442,12 +37163,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_groups",
+                    )
+                _attempt_no[0] += 1
                 return await search_groups_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35460,7 +37195,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35561,12 +37295,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_group",
+                    )
+                _attempt_no[0] += 1
                 return await search_mapping_rules_for_group_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35579,7 +37327,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35680,12 +37427,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles_for_group",
+                    )
+                _attempt_no[0] += 1
                 return await search_roles_for_group_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35698,7 +37459,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -35798,12 +37558,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_group",
+                    )
+                _attempt_no[0] += 1
                 return await search_users_for_group_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -35816,7 +37590,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -36207,12 +37980,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_incident",
+                    )
+                _attempt_no[0] += 1
                 return await get_incident_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -36225,7 +38012,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -36328,12 +38114,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics_by_definition",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_statistics_by_definition_asyncio(
                     **_kwargs
                 )
@@ -36348,7 +38148,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -36446,12 +38245,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics_by_error",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_statistics_by_error_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -36464,7 +38277,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -36632,12 +38444,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_incidents",
+                    )
+                _attempt_no[0] += 1
                 return await search_incidents_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -36650,7 +38476,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -36937,12 +38762,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_global_job_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_global_job_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -36955,7 +38794,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -37058,12 +38896,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_error_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_job_error_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -37076,7 +38928,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -37181,12 +39032,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_time_series_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_job_time_series_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -37199,7 +39064,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -37296,12 +39160,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_type_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_job_type_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -37314,7 +39192,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -37417,12 +39294,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_job_worker_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_job_worker_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -37435,7 +39326,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -37530,12 +39420,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_jobs",
+                    )
+                _attempt_no[0] += 1
                 return await search_jobs_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -37548,7 +39452,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -38052,12 +39955,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_mapping_rule",
+                    )
+                _attempt_no[0] += 1
                 return await get_mapping_rule_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -38070,7 +39987,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -38167,12 +40083,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rule",
+                    )
+                _attempt_no[0] += 1
                 return await search_mapping_rule_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -38185,7 +40115,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -38538,12 +40467,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_correlated_message_subscriptions",
+                    )
+                _attempt_no[0] += 1
                 return await search_correlated_message_subscriptions_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -38556,7 +40499,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -38665,12 +40607,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_message_subscriptions",
+                    )
+                _attempt_no[0] += 1
                 return await search_message_subscriptions_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -38683,7 +40639,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39084,12 +41039,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -39102,7 +41071,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39199,12 +41167,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_instance_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_instance_statistics_asyncio(
                     **_kwargs
                 )
@@ -39219,7 +41201,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39323,12 +41304,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_instance_version_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_instance_version_statistics_asyncio(
                     **_kwargs
                 )
@@ -39343,7 +41338,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39442,12 +41436,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_message_subscription_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_message_subscription_statistics_asyncio(
                     **_kwargs
                 )
@@ -39462,7 +41470,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39566,12 +41573,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -39584,7 +41605,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39683,12 +41703,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_definition_xml",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_definition_xml_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -39701,7 +41735,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -39802,12 +41835,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_start_process_form",
+                    )
+                _attempt_no[0] += 1
                 return await get_start_process_form_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -39820,7 +41867,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -40024,12 +42070,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_definition_variable_names",
+                    )
+                _attempt_no[0] += 1
                 return await search_process_definition_variable_names_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -40042,7 +42102,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -40139,12 +42198,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_definitions",
+                    )
+                _attempt_no[0] += 1
                 return await search_process_definitions_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -40157,7 +42230,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -40905,12 +42977,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -40923,7 +43009,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -41024,12 +43109,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_call_hierarchy",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_call_hierarchy_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -41042,7 +43141,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -41142,12 +43240,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_sequence_flows",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_sequence_flows_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -41160,7 +43272,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -41260,12 +43371,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_statistics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -41278,7 +43403,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -41377,12 +43501,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_process_instance_wait_state_statistics",
+                    )
+                _attempt_no[0] += 1
                 return await get_process_instance_wait_state_statistics_asyncio(
                     **_kwargs
                 )
@@ -41397,7 +43535,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -42185,12 +44322,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_instance_incidents",
+                    )
+                _attempt_no[0] += 1
                 return await search_process_instance_incidents_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -42203,7 +44354,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -42311,12 +44461,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_process_instances",
+                    )
+                _attempt_no[0] += 1
                 return await search_process_instances_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -42329,7 +44493,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -43231,12 +45394,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource",
+                    )
+                _attempt_no[0] += 1
                 return await get_resource_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -43249,7 +45426,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -43348,12 +45524,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource_content",
+                    )
+                _attempt_no[0] += 1
                 return await get_resource_content_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -43366,7 +45556,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -43462,12 +45651,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_resource_content_binary",
+                    )
+                _attempt_no[0] += 1
                 return await get_resource_content_binary_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -43480,7 +45683,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -43580,12 +45782,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_resources",
+                    )
+                _attempt_no[0] += 1
                 return await search_resources_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -43598,7 +45814,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44127,12 +46342,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_role",
+                    )
+                _attempt_no[0] += 1
                 return await get_role_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44145,7 +46374,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44245,12 +46473,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_role",
+                    )
+                _attempt_no[0] += 1
                 return await search_clients_for_role_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44263,7 +46505,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44364,12 +46605,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_groups_for_role",
+                    )
+                _attempt_no[0] += 1
                 return await search_groups_for_role_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44382,7 +46637,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44483,12 +46737,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_role",
+                    )
+                _attempt_no[0] += 1
                 return await search_mapping_rules_for_role_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44501,7 +46769,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44596,12 +46863,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles",
+                    )
+                _attempt_no[0] += 1
                 return await search_roles_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44614,7 +46895,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -44714,12 +46994,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_role",
+                    )
+                _attempt_no[0] += 1
                 return await search_users_for_role_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -44732,7 +47026,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -45626,12 +47919,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_usage_metrics",
+                    )
+                _attempt_no[0] += 1
                 return await get_usage_metrics_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -45644,7 +47951,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46251,12 +48557,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await get_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46269,7 +48589,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46364,12 +48683,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_clients_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await search_clients_for_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46382,7 +48715,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46478,12 +48810,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_group_ids_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await search_group_ids_for_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46496,7 +48842,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46592,12 +48937,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_mapping_rules_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await search_mapping_rules_for_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46610,7 +48969,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46706,12 +49064,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_roles_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await search_roles_for_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46724,7 +49096,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46820,12 +49191,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_tenants",
+                    )
+                _attempt_no[0] += 1
                 return await search_tenants_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46838,7 +49223,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -46933,12 +49317,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users_for_tenant",
+                    )
+                _attempt_no[0] += 1
                 return await search_users_for_tenant_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -46951,7 +49349,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -47630,12 +50027,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user",
+                    )
+                _attempt_no[0] += 1
                 return await get_user_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -47648,7 +50059,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -47743,12 +50153,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_users",
+                    )
+                _attempt_no[0] += 1
                 return await search_users_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -47761,7 +50185,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48067,12 +50490,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user_task",
+                    )
+                _attempt_no[0] += 1
                 return await get_user_task_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48085,7 +50522,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48183,12 +50619,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_user_task_form",
+                    )
+                _attempt_no[0] += 1
                 return await get_user_task_form_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48201,7 +50651,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48395,12 +50844,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_audit_logs",
+                    )
+                _attempt_no[0] += 1
                 return await search_user_task_audit_logs_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48413,7 +50876,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48518,12 +50980,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_effective_variables",
+                    )
+                _attempt_no[0] += 1
                 return await search_user_task_effective_variables_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48536,7 +51012,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48641,12 +51116,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_task_variables",
+                    )
+                _attempt_no[0] += 1
                 return await search_user_task_variables_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48659,7 +51148,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -48756,12 +51244,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_user_tasks",
+                    )
+                _attempt_no[0] += 1
                 return await search_user_tasks_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -48774,7 +51276,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -49028,12 +51529,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_variable",
+                    )
+                _attempt_no[0] += 1
                 return await get_variable_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -49046,7 +51561,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -49149,12 +51663,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_variable_history_item",
+                    )
+                _attempt_no[0] += 1
                 return await get_variable_history_item_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -49167,7 +51695,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -49284,12 +51811,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_variable_history",
+                    )
+                _attempt_no[0] += 1
                 return await search_variable_history_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -49302,7 +51843,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
@@ -49405,12 +51945,26 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="search_variables",
+                    )
+                _attempt_no[0] += 1
                 return await search_variables_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -49423,7 +51977,6 @@ class CamundaAsyncClient:
             await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
 
                 async def _invoke_bounded():
