@@ -161,6 +161,9 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     # HTTP connection pool
     CAMUNDA_HTTP_MAX_CONNECTIONS: str
 
+    # HTTP retry budget
+    CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: str
+
     # Application user agent (appended to the SDK User-Agent token)
     CAMUNDA_USER_AGENT: str
 
@@ -211,6 +214,8 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
     # HTTP connection pool
     "CAMUNDA_HTTP_MAX_CONNECTIONS",
+    # HTTP retry budget
+    "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
     # Application user agent
     "CAMUNDA_USER_AGENT",
     # mTLS
@@ -474,6 +479,17 @@ class CamundaSdkConfiguration(BaseModel):
         description=(
             "Safety margin in milliseconds before the job deadline at which within-lease "
             "retries stop. Default 2000."
+        ),
+    )
+
+    # HTTP retry budget
+    CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "Total attempts (first try included) for a call the server did not apply "
+            "(429, 503, connect failure) and for job commands (complete / fail / throw "
+            "error). Default 3."
         ),
     )
 

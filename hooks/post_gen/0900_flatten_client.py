@@ -831,9 +831,11 @@ def generate_flat_client(
                 raise
             finally:
                 self._bp.release(_bp_permit)
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(_invoke, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -852,9 +854,11 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
         _bp_permit = self._bp.acquire()
         try:
-            _result = {method_name}_sync(**_kwargs)
+            _result = call_with_retry_sync(lambda: {method_name}_sync(**_kwargs), resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -992,9 +996,11 @@ def generate_flat_client(
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(_invoke, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1013,9 +1019,13 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+        async def _invoke_once():
+            return await {method_name}_asyncio(**_kwargs)
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await {method_name}_asyncio(**_kwargs)
+            _result = await call_with_retry_async(_invoke_once, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1128,6 +1138,7 @@ def generate_flat_client(
     imports_content += "\nfrom .runtime.user_agent import asyncify_user_agent_hooks, ensure_user_agent_hook, inject_user_agent_hook"
     imports_content += "\nfrom .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled"
     imports_content += "\nfrom .runtime.http_limits import apply_http_max_connections"
+    imports_content += "\nfrom .runtime.http_retry import call_with_retry_async, call_with_retry_sync, resolve_max_attempts"
     imports_content += "\nfrom .runtime.logging import CamundaLogger, NullLogger, SdkLogger, create_logger"
     imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error"
     imports_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError, eventual_poll, eventual_poll_async"

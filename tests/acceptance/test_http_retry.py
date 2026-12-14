@@ -1,0 +1,370 @@
+"""Retry budget and slot release (issue #612).
+
+* Ordinary calls retry a NOT applied failure (429, bare 503, RESOURCE_EXHAUSTED, connect
+  failure) within ``CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS`` total attempts; a possibly
+  applied failure (504, ...) is not retried.
+* Job commands have exactly one retry layer (the worker's), bounded by the same budget.
+* After a final unknown outcome the worker releases the slot once and sends no fail_job.
+* Activation errors back off: base 2 s, x2 per consecutive error, cap 60 s, equal
+  jitter, reset after a successful poll.
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+from typing import Any, Callable
+from unittest.mock import MagicMock
+
+import httpx
+import pytest
+
+from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient, errors
+from camunda_orchestration_sdk.models.activated_job_result import ActivatedJobResult
+from camunda_orchestration_sdk.models.process_creation_by_id import ProcessCreationById
+from camunda_orchestration_sdk.runtime.clock import ManualClock
+from camunda_orchestration_sdk.runtime.configuration_resolver import (
+    CamundaSdkConfigPartial,
+)
+from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+from camunda_orchestration_sdk.runtime.job_worker import (
+    JobError,
+    JobFailure,
+    JobWorker,
+    WorkerConfig,
+)
+from camunda_orchestration_sdk.runtime.random_source import SeededRandom
+
+_CLIENT_PY = (
+    Path(__file__).resolve().parents[2]
+    / "generated"
+    / "camunda_orchestration_sdk"
+    / "client.py"
+)
+_JOB_COMMANDS = {"complete_job", "fail_job", "throw_job_error", "complete_user_task"}
+
+_CREATED = {
+    "processDefinitionId": "p",
+    "processDefinitionVersion": 1,
+    "tenantId": "<default>",
+    "variables": {},
+    "processDefinitionKey": "1",
+    "processInstanceKey": "2",
+    "tags": [],
+    "businessId": None,
+}
+
+
+def _problem(code: int) -> httpx.Response:
+    return httpx.Response(
+        code,
+        json={
+            "type": "about:blank",
+            "title": "x",
+            "status": code,
+            "detail": "x",
+            "instance": "/",
+        },
+    )
+
+
+class _Script:
+    """Answers ``path_suffix`` requests from a script; the last entry repeats."""
+
+    def __init__(self, suffix: str, script: list[int]) -> None:
+        self.suffix = suffix
+        self.script = script
+        self.hits = 0
+        self.paths: list[str] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.paths.append(request.url.path)
+        if not request.url.path.endswith(self.suffix):
+            return httpx.Response(204)
+        code = self.script[min(self.hits, len(self.script) - 1)]
+        self.hits += 1
+        if code == 200:
+            return httpx.Response(200, json=_CREATED)
+        return _problem(code)
+
+
+def _config(budget: int | None) -> CamundaSdkConfigPartial:
+    cfg: CamundaSdkConfigPartial = {"CAMUNDA_REST_ADDRESS": "http://api.local/v2"}
+    if budget is not None:
+        cfg["CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS"] = str(budget)
+    return cfg
+
+
+# --- ordinary calls -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("code", [429, 503])
+def test_create_retries_not_applied_within_budget_sync(code: int) -> None:
+    script = _Script("/process-instances", [code, code, 200])
+    client = CamundaClient(
+        configuration=_config(3),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    result = client.create_process_instance(
+        data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+    )
+    assert str(result.process_instance_key) == "2"
+    assert script.hits == 3
+
+
+@pytest.mark.asyncio
+async def test_create_retries_429_within_budget_async() -> None:
+    script = _Script("/process-instances", [429, 429, 200])
+    client = CamundaAsyncClient(
+        configuration=_config(3),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    result = await client.create_process_instance(
+        data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+    )
+    assert str(result.process_instance_key) == "2"
+    assert script.hits == 3
+
+
+@pytest.mark.parametrize("budget", [1, 2, 4])
+def test_ordinary_call_attempts_never_exceed_budget(budget: int) -> None:
+    script = _Script("/process-instances", [429])
+    client = CamundaClient(
+        configuration=_config(budget),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises(errors.ApiError):
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == budget
+
+
+def test_default_budget_is_three() -> None:
+    script = _Script("/process-instances", [429])
+    client = CamundaClient(
+        configuration=_config(None),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises(errors.ApiError):
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 3
+
+
+@pytest.mark.parametrize("code", [500, 502, 504, 400])
+def test_possibly_applied_or_rejected_call_is_not_retried(code: int) -> None:
+    script = _Script("/process-instances", [code, 200])
+    client = CamundaClient(
+        configuration=_config(3),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 1
+
+
+def _client_methods() -> dict[str, ast.AsyncFunctionDef | ast.FunctionDef]:
+    tree = ast.parse(_CLIENT_PY.read_text())
+    out: dict[str, ast.AsyncFunctionDef | ast.FunctionDef] = {}
+    for cls in tree.body:
+        if isinstance(cls, ast.ClassDef) and cls.name in (
+            "CamundaClient",
+            "CamundaAsyncClient",
+        ):
+            for fn in cls.body:
+                if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    out[f"{cls.name}.{fn.name}"] = fn
+    return out
+
+
+def _calls(fn: ast.AST) -> set[str]:
+    return {
+        n.func.id
+        for n in ast.walk(fn)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+    }
+
+
+def test_every_gated_operation_has_exactly_one_retry_layer() -> None:
+    """Class guard: every operation that takes a backpressure permit retries through the
+    shared helper, and job commands (retried by the worker) never do."""
+    methods = _client_methods()
+    gated = [
+        name
+        for name, fn in methods.items()
+        if any(
+            isinstance(n, ast.Attribute) and n.attr == "acquire" for n in ast.walk(fn)
+        )
+    ]
+    assert gated, "expected gated operations in the generated client"
+    missing = [
+        n
+        for n in gated
+        if not ({"call_with_retry_sync", "call_with_retry_async"} & _calls(methods[n]))
+    ]
+    assert missing == []
+    for cls in ("CamundaClient", "CamundaAsyncClient"):
+        for cmd in _JOB_COMMANDS:
+            fn = methods[f"{cls}.{cmd}"]
+            assert not (
+                {"call_with_retry_sync", "call_with_retry_async"} & _calls(fn)
+            ), cmd
+
+
+# --- job commands -------------------------------------------------------------------
+
+
+def _complete(job: Any) -> dict[str, Any]:
+    return {"ok": True}
+
+
+def _fail(job: Any) -> Any:
+    raise JobFailure("nope", retries=1)
+
+
+def _error(job: Any) -> Any:
+    raise JobError("E1", "bpmn error")
+
+
+_COMMANDS: dict[str, tuple[Callable[[Any], Any], str]] = {
+    "complete": (_complete, "/completion"),
+    "fail": (_fail, "/failure"),
+    "error": (_error, "/error"),
+}
+
+
+def _job() -> MagicMock:
+    job = MagicMock(spec=ActivatedJobResult)
+    job.job_key = "12345"
+    job.retries = 3
+    job.job_lease_token = None
+    job.deadline = None
+    return job
+
+
+def _worker(
+    script: _Script, callback: Callable[[Any], Any], budget: int | None
+) -> JobWorker:
+    client = CamundaAsyncClient(
+        configuration=_config(budget),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    return JobWorker(
+        client, callback, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", sorted(_COMMANDS))
+@pytest.mark.parametrize("budget", [1, 3, 4, None])
+async def test_job_command_attempts_never_exceed_budget(
+    command: str, budget: int | None
+) -> None:
+    callback, suffix = _COMMANDS[command]
+    script = _Script(suffix, [503])
+    worker = _worker(script, callback, budget)
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+    assert script.hits == (budget if budget is not None else 3)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", [503, 504])
+async def test_final_outcome_releases_slot_once_without_fail_job(code: int) -> None:
+    script = _Script("/completion", [code])
+    worker = _worker(script, _complete, 3)
+    worker.active_jobs = 1  # the slot reserved at activation
+    await worker._execute_job(_job())  # pyright: ignore[reportPrivateUsage]
+    assert script.hits == 3
+    assert worker.active_jobs == 0
+    assert not [p for p in script.paths if p.endswith("/failure")]
+
+
+# --- activation error backoff -------------------------------------------------------
+
+
+class _FixedRandom:
+    def __init__(self, value: float) -> None:
+        self.value = value
+
+    def next(self) -> float:
+        return self.value
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (1.0, [2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0]),
+        (0.0, [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0]),
+    ],
+)
+def test_activation_backoff_constants(value: float, expected: list[float]) -> None:
+    client = CamundaAsyncClient(
+        configuration=_config(None),
+        random=_FixedRandom(value),
+    )
+    worker = JobWorker(
+        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    got = [worker._activation_backoff_s(n) for n in range(1, 8)]  # pyright: ignore[reportPrivateUsage]
+    assert got == expected
+
+
+@pytest.mark.asyncio
+async def test_poll_loop_backs_off_on_errors_and_resets_after_success() -> None:
+    clock = ManualClock()
+    client = CamundaAsyncClient(
+        configuration=_config(None),
+        clock=clock,
+        random=_FixedRandom(1.0),
+    )
+    worker = JobWorker(
+        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    outcomes: list[Exception | None] = [
+        RuntimeError("1"),
+        RuntimeError("2"),
+        RuntimeError("3"),
+        None,
+        RuntimeError("4"),
+    ]
+
+    async def poll() -> list[Any]:
+        if not outcomes:
+            worker.running = False
+            return []
+        outcome = outcomes.pop(0)
+        if outcome is not None:
+            raise outcome
+        return []
+
+    setattr(worker, "_poll_for_jobs", poll)  # noqa: B010 — bypass the method type
+    worker.running = True
+    await worker.poll_loop()
+    sleeps = list(clock.sleeps)
+    # errors: 2, 4, 8; success: idle wait; error after the reset starts at 2 again.
+    assert sleeps[:3] == [2.0, 4.0, 8.0]
+    assert sleeps[3] < 1.0
+    assert sleeps[4] == 2.0
+
+
+def test_seeded_jitter_stays_within_equal_jitter_bounds() -> None:
+    client = CamundaAsyncClient(
+        configuration=_config(None),
+        random=SeededRandom(7),
+    )
+    worker = JobWorker(
+        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    for n, d in enumerate([2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0], start=1):
+        got = worker._activation_backoff_s(n)  # pyright: ignore[reportPrivateUsage]
+        assert d / 2 <= got <= d
