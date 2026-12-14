@@ -144,6 +144,14 @@ class ProcessInstanceModificationMoveInstruction:
         def _parse_source_element_instruction(
             data: object,
         ) -> SourceElementIdInstruction | SourceElementInstanceKeyInstruction:
+            if isinstance(data, dict):
+                payload = cast(dict[str, Any], data)
+                discriminator = payload.get("sourceType")
+                if discriminator == "byId":
+                    return SourceElementIdInstruction.from_dict(payload)
+                if discriminator == "byKey":
+                    return SourceElementInstanceKeyInstruction.from_dict(payload)
+
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
@@ -180,6 +188,16 @@ class ProcessInstanceModificationMoveInstruction:
             | Unset
             | UseSourceParentKeyInstruction
         ):
+            if isinstance(data, dict):
+                payload = cast(dict[str, Any], data)
+                discriminator = payload.get("ancestorScopeType")
+                if discriminator == "direct":
+                    return DirectAncestorKeyInstruction.from_dict(payload)
+                if discriminator == "inferred":
+                    return InferredAncestorKeyInstruction.from_dict(payload)
+                if discriminator == "sourceParent":
+                    return UseSourceParentKeyInstruction.from_dict(payload)
+
             if isinstance(data, Unset):
                 return data
             try:
