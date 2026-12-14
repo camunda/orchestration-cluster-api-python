@@ -368,3 +368,83 @@ def test_seeded_jitter_stays_within_equal_jitter_bounds() -> None:
     for n, d in enumerate([2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0], start=1):
         got = worker._activation_backoff_s(n)  # pyright: ignore[reportPrivateUsage]
         assert d / 2 <= got <= d
+
+
+# --- consistency-enabled calls keep the bounded HTTP retry (review of #614) ---------
+
+
+@pytest.mark.parametrize("code", [429, 503])
+@pytest.mark.parametrize("budget", [1, 3])
+def test_consistency_call_attempts_bounded_by_budget_sync(code: int, budget: int) -> None:
+    from camunda_orchestration_sdk.runtime.eventual import ConsistencyOptions
+    from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
+
+    script = _Script("/process-instances/1", [code])
+    client = CamundaClient(
+        configuration=_config(budget),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        client.get_process_instance(
+            ProcessInstanceKey("1"),
+            consistency=ConsistencyOptions(wait_up_to_ms=60_000),
+        )
+    assert script.hits == budget
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", [429, 503])
+@pytest.mark.parametrize("budget", [1, 3])
+async def test_consistency_call_attempts_bounded_by_budget_async(
+    code: int, budget: int
+) -> None:
+    from camunda_orchestration_sdk.runtime.eventual import ConsistencyOptions
+    from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
+
+    script = _Script("/process-instances/1", [code])
+    client = CamundaAsyncClient(
+        configuration=_config(budget),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        await client.get_process_instance(
+            ProcessInstanceKey("1"),
+            consistency=ConsistencyOptions(wait_up_to_ms=60_000),
+        )
+    assert script.hits == budget
+
+
+def test_every_eventual_poll_call_wraps_bounded_retry() -> None:
+    """Class guard: every consistency branch polls through the bounded HTTP retry."""
+    import re
+
+    src = _CLIENT_PY.read_text()
+    calls = re.findall(r"=\s*(?:await\s+)?eventual_poll(?:_async)?\(([^()]*)\)", src)
+    assert len(calls) >= 2
+    for args in calls:
+        assert "_invoke_bounded" in args and "retry_rate_limited=False" in args, args
+
+
+# --- worker-managed activation keeps its own retry policy (review of #614) ----------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", [429, 503])
+async def test_activate_jobs_makes_a_single_http_attempt(code: int) -> None:
+    from camunda_orchestration_sdk.models.job_activation_request import (
+        JobActivationRequest,
+    )
+
+    script = _Script("/jobs/activation", [code])
+    client = CamundaAsyncClient(
+        configuration=_config(5),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        await client.activate_jobs(
+            data=JobActivationRequest(type_="t", timeout=1000, max_jobs_to_activate=1)
+        )
+    assert script.hits == 1

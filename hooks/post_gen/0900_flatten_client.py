@@ -16,6 +16,11 @@ _BP_EXEMPT_METHODS: frozenset[str] = frozenset(
     {"complete_job", "fail_job", "throw_job_error", "complete_user_task"}
 )
 
+# Gated methods that get exactly ONE HTTP attempt (no ordinary retry layer). The job
+# worker owns the retry policy for job activation (activation-specific backoff and error
+# counting), so the client wrapper must not add a second, ordinary retry layer under it.
+_SINGLE_ATTEMPT_METHODS: frozenset[str] = frozenset({"activate_jobs"})
+
 
 def to_camel_case(snake_str: str) -> str:
     components = snake_str.split("_")
@@ -774,6 +779,11 @@ def generate_flat_client(
 
                 # Eventual consistency: add optional keyword-only consistency parameter
                 is_eventual = method_name in eventual_ops
+                attempts_expr = (
+                    "1"
+                    if method_name in _SINGLE_ATTEMPT_METHODS
+                    else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
+                )
                 if is_eventual:
                     # Insert consistency param before **kwargs, ensuring it is
                     # keyword-only by inserting a bare ``*`` marker if the
@@ -819,10 +829,14 @@ def generate_flat_client(
         def _on_retry(status: int) -> None:
             if status == 429:
                 self._bp.record_backpressure()
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
-                _result = eventual_poll("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
+                def _invoke_bounded():
+                    return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+                _result = eventual_poll("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
@@ -831,11 +845,9 @@ def generate_flat_client(
                 raise
             finally:
                 self._bp.release(_bp_permit)
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
         _bp_permit = self._bp.acquire()
         try:
-            _result = call_with_retry_sync(_invoke, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
+            _result = call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -858,7 +870,7 @@ def generate_flat_client(
             self._bp.record_backpressure()
         _bp_permit = self._bp.acquire()
         try:
-            _result = call_with_retry_sync(lambda: {method_name}_sync(**_kwargs), resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
+            _result = call_with_retry_sync(lambda: {method_name}_sync(**_kwargs), {attempts_expr}, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -944,6 +956,11 @@ def generate_flat_client(
 
                 # Eventual consistency: add optional keyword-only consistency parameter
                 is_eventual = method_name in eventual_ops
+                attempts_expr = (
+                    "1"
+                    if method_name in _SINGLE_ATTEMPT_METHODS
+                    else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
+                )
                 if is_eventual:
                     if arg_strs[-1].startswith("**"):
                         kwargs_param = arg_strs.pop()
@@ -984,10 +1001,14 @@ def generate_flat_client(
         def _on_retry(status: int) -> None:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
-                _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
+                async def _invoke_bounded():
+                    return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+                _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
@@ -996,11 +1017,9 @@ def generate_flat_client(
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await call_with_retry_async(_invoke, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
+            _result = await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1025,7 +1044,7 @@ def generate_flat_client(
             return await {method_name}_asyncio(**_kwargs)
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await call_with_retry_async(_invoke_once, resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS), self._clock, self._random, _on_not_applied)
+            _result = await call_with_retry_async(_invoke_once, {attempts_expr}, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
