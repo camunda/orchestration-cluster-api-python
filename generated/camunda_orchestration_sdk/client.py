@@ -1282,16 +1282,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_agent_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1301,10 +1317,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -1380,16 +1392,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_agent_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1399,10 +1427,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -1581,16 +1605,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_agent_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1600,10 +1640,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -1686,16 +1722,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_agent_instance_history",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1705,10 +1757,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -1785,16 +1833,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_agent_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1804,10 +1868,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -1984,11 +2044,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_audit_log", True, _invoke, consistency, _on_retry, self._clock
+                    "get_audit_log",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -1998,10 +2079,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -2078,16 +2155,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_audit_logs",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -2097,10 +2190,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -2247,16 +2336,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_own_authorizations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -2266,10 +2371,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -2492,16 +2593,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_authorization",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -2511,10 +2628,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -2593,16 +2706,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_authorizations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -2612,10 +2741,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -4598,16 +4723,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_batch_operation",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -4617,10 +4758,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -4772,16 +4909,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_batch_operation_items",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -4791,10 +4944,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -4871,16 +5020,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_batch_operations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -4890,10 +5055,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -5051,11 +5212,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "search_cases", False, _invoke, consistency, _on_retry, self._clock
+                    "search_cases",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -5065,10 +5247,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -6236,16 +6414,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_global_cluster_variable",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -6255,10 +6449,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -6340,16 +6530,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_tenant_cluster_variable",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -6359,10 +6565,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -6442,16 +6644,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_cluster_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -6461,10 +6679,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -6879,16 +7093,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_decision_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -6898,10 +7128,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -6980,16 +7206,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_decision_definition_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -6999,10 +7241,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7081,16 +7319,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_decision_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7100,10 +7354,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7329,16 +7579,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_decision_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7348,10 +7614,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7430,16 +7692,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_decision_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7449,10 +7727,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7531,16 +7805,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_decision_requirements",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7550,10 +7840,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7632,16 +7918,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_decision_requirements_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7651,10 +7953,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -7733,16 +8031,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_decision_requirements",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -7752,10 +8066,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -8296,16 +8606,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_element_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -8315,10 +8641,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -8414,16 +8736,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_element_instance_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -8433,10 +8771,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -8524,16 +8858,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_element_instance_wait_states",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -8543,10 +8893,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -8625,16 +8971,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_element_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -8644,10 +9006,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -9199,16 +9557,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_form_by_key",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -9218,10 +9592,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -9428,16 +9798,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_global_task_listener",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -9447,10 +9833,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -9529,16 +9911,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_global_task_listeners",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -9548,10 +9946,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10051,11 +10445,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_group", True, _invoke, consistency, _on_retry, self._clock
+                    "get_group",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10065,10 +10480,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10150,16 +10561,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_clients_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10169,10 +10596,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10249,11 +10672,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "search_groups", False, _invoke, consistency, _on_retry, self._clock
+                    "search_groups",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10263,10 +10707,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10349,16 +10789,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_mapping_rules_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10368,10 +10824,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10454,16 +10906,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_roles_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10473,10 +10941,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10558,16 +11022,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_users_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10577,10 +11057,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -10933,11 +11409,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_incident", True, _invoke, consistency, _on_retry, self._clock
+                    "get_incident",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -10947,10 +11444,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11035,16 +11528,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_definition",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11054,10 +11563,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11137,16 +11642,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_error",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11156,10 +11677,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11304,16 +11821,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11323,10 +11856,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11418,9 +11947,7 @@ class CamundaClient:
         try:
             _result = call_with_retry_sync(
                 lambda: activate_jobs_sync(**_kwargs),
-                resolve_max_attempts(
-                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
-                ),
+                1,
                 self._clock,
                 self._random,
                 _on_not_applied,
@@ -11596,16 +12123,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_global_job_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11615,10 +12158,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11703,16 +12242,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_job_error_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11722,10 +12277,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11812,16 +12363,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_job_time_series_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11831,10 +12398,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -11913,16 +12476,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_job_type_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -11932,10 +12511,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -12020,16 +12595,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_job_worker_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -12039,10 +12630,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -12119,11 +12706,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "search_jobs", False, _invoke, consistency, _on_retry, self._clock
+                    "search_jobs",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -12133,10 +12741,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -12595,16 +13199,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_mapping_rule",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -12614,10 +13234,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -12696,16 +13312,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_mapping_rule",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -12715,10 +13347,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13038,16 +13666,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_correlated_message_subscriptions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13057,10 +13701,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13151,16 +13791,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_message_subscriptions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13170,10 +13826,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13541,16 +14193,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13560,10 +14228,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13642,16 +14306,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition_instance_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13661,10 +14341,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13750,16 +14426,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition_instance_version_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13769,10 +14461,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13855,16 +14543,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition_message_subscription_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13874,10 +14578,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -13963,16 +14663,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -13982,10 +14698,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -14066,16 +14778,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_definition_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -14085,10 +14813,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -14171,16 +14895,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_start_process_form",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -14190,10 +14930,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -14374,16 +15110,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_process_definition_variable_names",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -14393,10 +15145,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -14475,16 +15223,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_process_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -14494,10 +15258,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -15192,16 +15952,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -15211,10 +15987,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -15297,16 +16069,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_call_hierarchy",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -15316,10 +16104,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -15401,16 +16185,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_sequence_flows",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -15420,10 +16220,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -15505,16 +16301,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -15524,10 +16336,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -15608,16 +16416,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_process_instance_wait_state_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -15627,10 +16451,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -16358,16 +17178,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_process_instance_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -16377,10 +17213,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -16470,16 +17302,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_process_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -16489,10 +17337,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -17331,11 +18175,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_resource", True, _invoke, consistency, _on_retry, self._clock
+                    "get_resource",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -17345,10 +18210,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -17427,16 +18288,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_resource_content",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -17446,10 +18323,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -17527,16 +18400,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_resource_content_binary",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -17546,10 +18435,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -17631,16 +18516,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_resources",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -17650,10 +18551,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18130,11 +19027,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_role", True, _invoke, consistency, _on_retry, self._clock
+                    "get_role",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18144,10 +19062,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18229,16 +19143,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_clients_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18248,10 +19178,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18332,16 +19258,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_groups_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18351,10 +19293,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18437,16 +19375,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_mapping_rules_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18456,10 +19410,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18536,11 +19486,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "search_roles", False, _invoke, consistency, _on_retry, self._clock
+                    "search_roles",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18550,10 +19521,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -18633,16 +19600,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_users_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -18652,10 +19635,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -19479,16 +20458,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_usage_metrics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -19498,10 +20493,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20051,11 +21042,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_tenant", True, _invoke, consistency, _on_retry, self._clock
+                    "get_tenant",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20065,10 +21077,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20145,16 +21153,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_clients_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20164,10 +21188,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20245,16 +21265,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_group_ids_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20264,10 +21300,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20345,16 +21377,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_mapping_rules_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20364,10 +21412,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20445,16 +21489,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_roles_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20464,10 +21524,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20545,16 +21601,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_tenants",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20564,10 +21636,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -20644,16 +21712,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_users_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -20663,10 +21747,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -21285,11 +22365,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_user", True, _invoke, consistency, _on_retry, self._clock
+                    "get_user",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -21299,10 +22400,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -21379,11 +22476,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "search_users", False, _invoke, consistency, _on_retry, self._clock
+                    "search_users",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -21393,10 +22511,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -21672,11 +22786,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_user_task", True, _invoke, consistency, _on_retry, self._clock
+                    "get_user_task",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -21686,10 +22821,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -21767,16 +22898,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_user_task_form",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -21786,10 +22933,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -21960,16 +23103,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_user_task_audit_logs",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -21979,10 +23138,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22069,16 +23224,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_user_task_effective_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22088,10 +23259,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22178,16 +23345,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_user_task_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22197,10 +23380,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22277,16 +23456,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_user_tasks",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22296,10 +23491,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22521,11 +23712,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
-                    "get_variable", True, _invoke, consistency, _on_retry, self._clock
+                    "get_variable",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22535,10 +23747,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22623,16 +23831,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "get_variable_history_item",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22642,10 +23866,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22744,16 +23964,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_variable_history",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22763,10 +23999,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -22851,16 +24083,32 @@ class CamundaClient:
             if status == 429:
                 self._bp.record_backpressure()
 
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = self._bp.acquire()
             try:
+
+                def _invoke_bounded():
+                    return call_with_retry_sync(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = eventual_poll(
                     "search_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 self._bp.record_healthy_hint()
                 return _result
@@ -22870,10 +24118,6 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
-
-        def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
-
         _bp_permit = self._bp.acquire()
         try:
             _result = call_with_retry_sync(
@@ -23403,16 +24647,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_agent_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -23422,10 +24682,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -23501,16 +24757,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_agent_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -23520,10 +24792,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -23705,16 +24973,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_agent_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -23724,10 +25008,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -23810,16 +25090,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_agent_instance_history",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -23829,10 +25125,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -23909,16 +25201,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_agent_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -23928,10 +25236,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -24111,11 +25415,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_audit_log", True, _invoke, consistency, _on_retry, self._clock
+                    "get_audit_log",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -24125,10 +25450,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -24207,16 +25528,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_audit_logs",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -24226,10 +25563,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -24379,16 +25712,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_own_authorizations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -24398,10 +25747,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -24632,16 +25977,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_authorization",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -24651,10 +26012,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -24733,16 +26090,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_authorizations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -24752,10 +26125,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -26824,16 +28193,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_batch_operation",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -26843,10 +28228,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -27001,16 +28382,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_batch_operation_items",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -27020,10 +28417,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -27100,16 +28493,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_batch_operations",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -27119,10 +28528,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -27283,11 +28688,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "search_cases", False, _invoke, consistency, _on_retry, self._clock
+                    "search_cases",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -27297,10 +28723,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -28524,16 +29946,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_global_cluster_variable",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -28543,10 +29981,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -28628,16 +30062,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_tenant_cluster_variable",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -28647,10 +30097,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -28730,16 +30176,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_cluster_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -28749,10 +30211,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29179,16 +30637,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_decision_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29198,10 +30672,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29280,16 +30750,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_decision_definition_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29299,10 +30785,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29381,16 +30863,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_decision_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29400,10 +30898,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29635,16 +31129,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_decision_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29654,10 +31164,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29736,16 +31242,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_decision_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29755,10 +31277,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29837,16 +31355,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_decision_requirements",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29856,10 +31390,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -29938,16 +31468,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_decision_requirements_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -29957,10 +31503,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -30039,16 +31581,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_decision_requirements",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -30058,10 +31616,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -30622,16 +32176,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_element_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -30641,10 +32211,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -30740,16 +32306,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_element_instance_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -30759,10 +32341,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -30850,16 +32428,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_element_instance_wait_states",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -30869,10 +32463,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -30951,16 +32541,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_element_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -30970,10 +32576,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -31552,16 +33154,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_form_by_key",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -31571,10 +33189,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -31787,16 +33401,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_global_task_listener",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -31806,10 +33436,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -31888,16 +33514,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_global_task_listeners",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -31907,10 +33549,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32430,11 +34068,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_group", True, _invoke, consistency, _on_retry, self._clock
+                    "get_group",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32444,10 +34103,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32529,16 +34184,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_clients_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32548,10 +34219,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32628,11 +34295,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "search_groups", False, _invoke, consistency, _on_retry, self._clock
+                    "search_groups",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32642,10 +34330,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32728,16 +34412,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32747,10 +34447,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32833,16 +34529,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_roles_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32852,10 +34564,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -32937,16 +34645,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_users_for_group",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -32956,10 +34680,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -33324,11 +35044,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_incident", True, _invoke, consistency, _on_retry, self._clock
+                    "get_incident",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -33338,10 +35079,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -33428,16 +35165,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_definition",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -33447,10 +35200,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -33530,16 +35279,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_error",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -33549,10 +35314,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -33700,16 +35461,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -33719,10 +35496,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -33816,13 +35589,7 @@ class CamundaAsyncClient:
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
-                _invoke_once,
-                resolve_max_attempts(
-                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
-                ),
-                self._clock,
-                self._random,
-                _on_not_applied,
+                _invoke_once, 1, self._clock, self._random, _on_not_applied
             )
             await self._bp.record_healthy_hint()
             return _result
@@ -33995,16 +35762,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_global_job_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34014,10 +35797,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -34102,16 +35881,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_job_error_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34121,10 +35916,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -34211,16 +36002,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_job_time_series_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34230,10 +36037,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -34312,16 +36115,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_job_type_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34331,10 +36150,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -34419,16 +36234,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_job_worker_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34438,10 +36269,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -34518,11 +36345,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "search_jobs", False, _invoke, consistency, _on_retry, self._clock
+                    "search_jobs",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -34532,10 +36380,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -35011,16 +36855,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_mapping_rule",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -35030,10 +36890,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -35112,16 +36968,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_mapping_rule",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -35131,10 +37003,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -35463,16 +37331,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_correlated_message_subscriptions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -35482,10 +37366,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -35576,16 +37456,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_message_subscriptions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -35595,10 +37491,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -35975,16 +37867,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -35994,10 +37902,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36076,16 +37980,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36095,10 +38015,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36186,16 +38102,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_version_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36205,10 +38137,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36291,16 +38219,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition_message_subscription_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36310,10 +38254,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36399,16 +38339,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition_statistics",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36418,10 +38374,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36502,16 +38454,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_definition_xml",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36521,10 +38489,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36607,16 +38571,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_start_process_form",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36626,10 +38606,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36813,16 +38789,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_process_definition_variable_names",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36832,10 +38824,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -36914,16 +38902,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_process_definitions",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -36933,10 +38937,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -37652,16 +39652,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -37671,10 +39687,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -37757,16 +39769,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_call_hierarchy",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -37776,10 +39804,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -37861,16 +39885,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_sequence_flows",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -37880,10 +39920,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -37965,16 +40001,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -37984,10 +40036,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -38068,16 +40116,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_process_instance_wait_state_statistics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -38087,10 +40151,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -38842,16 +40902,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_process_instance_incidents",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -38861,10 +40937,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -38954,16 +41026,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_process_instances",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -38973,10 +41061,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -39846,11 +41930,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_resource", True, _invoke, consistency, _on_retry, self._clock
+                    "get_resource",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -39860,10 +41965,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -39944,16 +42045,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_resource_content",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -39963,10 +42080,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40044,16 +42157,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_resource_content_binary",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40063,10 +42192,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40148,16 +42273,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_resources",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40167,10 +42308,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40669,11 +42806,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_role", True, _invoke, consistency, _on_retry, self._clock
+                    "get_role",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40683,10 +42841,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40768,16 +42922,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_clients_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40787,10 +42957,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40873,16 +43039,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_groups_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40892,10 +43074,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -40978,16 +43156,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -40997,10 +43191,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -41077,11 +43267,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "search_roles", False, _invoke, consistency, _on_retry, self._clock
+                    "search_roles",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -41091,10 +43302,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -41176,16 +43383,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_users_for_role",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -41195,10 +43418,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -42054,16 +44273,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_usage_metrics",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -42073,10 +44308,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -42651,11 +44882,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_tenant", True, _invoke, consistency, _on_retry, self._clock
+                    "get_tenant",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -42665,10 +44917,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -42745,16 +44993,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_clients_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -42764,10 +45028,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -42845,16 +45105,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_group_ids_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -42864,10 +45140,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -42945,16 +45217,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -42964,10 +45252,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -43045,16 +45329,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_roles_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -43064,10 +45364,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -43145,16 +45441,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_tenants",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -43164,10 +45476,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -43244,16 +45552,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_users_for_tenant",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -43263,10 +45587,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -43911,11 +46231,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_user", True, _invoke, consistency, _on_retry, self._clock
+                    "get_user",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -43925,10 +46266,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44005,11 +46342,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "search_users", False, _invoke, consistency, _on_retry, self._clock
+                    "search_users",
+                    False,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44019,10 +46377,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44306,11 +46660,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_user_task", True, _invoke, consistency, _on_retry, self._clock
+                    "get_user_task",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44320,10 +46695,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44403,16 +46774,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_user_task_form",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44422,10 +46809,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44599,16 +46982,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_user_task_audit_logs",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44618,10 +47017,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44708,16 +47103,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_user_task_effective_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44727,10 +47138,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44817,16 +47224,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_user_task_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44836,10 +47259,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -44918,16 +47337,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_user_tasks",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -44937,10 +47372,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -45172,11 +47603,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
-                    "get_variable", True, _invoke, consistency, _on_retry, self._clock
+                    "get_variable",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -45186,10 +47638,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -45274,16 +47722,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "get_variable_history_item",
                     True,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -45293,10 +47757,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -45395,16 +47855,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_variable_history",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -45414,10 +47890,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
@@ -45502,16 +47974,32 @@ class CamundaAsyncClient:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
 
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _bp_permit = await self._bp.acquire()
             try:
+
+                async def _invoke_bounded():
+                    return await call_with_retry_async(
+                        _invoke,
+                        resolve_max_attempts(
+                            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                        ),
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                    )
+
                 _result = await eventual_poll_async(
                     "search_variables",
                     False,
-                    _invoke,
+                    _invoke_bounded,
                     consistency,
                     _on_retry,
                     self._clock,
+                    retry_rate_limited=False,
                 )
                 await self._bp.record_healthy_hint()
                 return _result
@@ -45521,10 +48009,6 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-
-        async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
-
         _bp_permit = await self._bp.acquire()
         try:
             _result = await call_with_retry_async(
