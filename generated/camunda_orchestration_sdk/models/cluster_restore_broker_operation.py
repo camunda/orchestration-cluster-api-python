@@ -14,12 +14,13 @@ T = TypeVar("T", bound="ClusterRestoreBrokerOperation")
 
 @_attrs_define
 class ClusterRestoreBrokerOperation:
-    """A restore operation that applies to a broker as a whole, such as the one that updates its incarnation number.
+    """A restore operation that applies to a broker as a whole: updating its incarnation number, initializing its schema,
+    or updating its routing state.
 
-    Attributes:
-        operation (str): The type of the operation. Example: UpdateIncarnationNumberOperation.
-        broker_id (str): The ID of the broker that applies the operation, including its zone if it belongs to one.
-            Example: 1.
+        Attributes:
+            operation (str): The type of the operation. Example: UpdateIncarnationNumberOperation.
+            broker_id (str): The ID of the broker that applies the operation, including its zone if it belongs to one.
+                Example: 1.
     """
 
     operation: str
