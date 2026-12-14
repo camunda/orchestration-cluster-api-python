@@ -569,6 +569,86 @@ def test_consistency_call_http_retry_respects_wait_window(is_async: bool) -> Non
     assert script.hits == 1
 
 
+@pytest.mark.parametrize("is_async", [False, True])
+def test_consistency_call_rechecks_deadline_after_admission(is_async: bool) -> None:
+    """Admission that queues past the consistency deadline sends no request and
+    releases the permit, for every consistency-enabled call (sync and async)."""
+    import asyncio
+
+    from camunda_orchestration_sdk.runtime.eventual import (
+        ConsistencyOptions,
+        EventualConsistencyTimeoutError,
+    )
+    from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
+
+    script = _Script("/process-instances/1", [200])
+    clock = ManualClock()
+    kw: Any = {
+        "configuration": _config(3),
+        "clock": clock,
+        "httpx_args": {"transport": httpx.MockTransport(script)},
+    }
+    client: Any = CamundaAsyncClient(**kw) if is_async else CamundaClient(**kw)
+    bp: Any = client._bp
+    orig_acquire, orig_release = bp.acquire, bp.release
+    events: list[str] = []
+
+    def _queued() -> None:
+        clock.advance_sync(1.0)  # admission waited past the 50 ms window
+        events.append("acquire")
+
+    if is_async:
+
+        async def aacquire() -> Any:
+            _queued()
+            return await orig_acquire()
+
+        async def arelease(permit: Any) -> None:
+            events.append("release")
+            await orig_release(permit)
+
+        bp.acquire, bp.release = aacquire, arelease
+    else:
+
+        def acquire() -> Any:
+            _queued()
+            return orig_acquire()
+
+        def release(permit: Any) -> None:
+            events.append("release")
+            orig_release(permit)
+
+        bp.acquire, bp.release = acquire, release
+    opts = ConsistencyOptions(wait_up_to_ms=50)
+    with pytest.raises(EventualConsistencyTimeoutError):
+        if is_async:
+            asyncio.run(
+                client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+            )
+        else:
+            client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+    assert script.hits == 0
+    assert events == ["acquire", "release"]
+
+
+def test_every_consistency_closure_rechecks_deadline_after_acquire() -> None:
+    """Class guard: every per-attempt closure in a consistency-enabled method checks
+    the deadline after taking its permit, before HTTP I/O."""
+    offenders: list[str] = []
+    for name, fn in _client_methods().items():
+        if not any(
+            isinstance(a, ast.arg) and a.arg == "consistency" for a in ast.walk(fn)
+        ):
+            continue
+        for f in ast.walk(fn):
+            if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) or f is fn:
+                continue
+            src = ast.unparse(f)
+            if ".acquire()" in src and "_deadline" not in src:
+                offenders.append(name)
+    assert offenders == []
+
+
 # --- multipart (possibly one-shot stream) bodies are never retried (review of #614) -
 
 

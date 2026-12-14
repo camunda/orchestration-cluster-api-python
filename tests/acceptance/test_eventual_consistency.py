@@ -524,7 +524,7 @@ class TestGeneratedClientHasConsistencyParam:
         source = self._get_client_source()
         # Match the actual import line, not a docstring/type-comment mention.
         pattern = (
-            r"^from \.runtime\.eventual import [^\n]*\bConsistencyOptions\b"
+            r"^from \.runtime\.eventual import (?:\([^)]*|[^\n]*)\bConsistencyOptions\b"
         )
         assert re.search(pattern, source, re.MULTILINE), (
             "client.py does not import ConsistencyOptions from .runtime.eventual"
@@ -536,7 +536,7 @@ class TestGeneratedClientHasConsistencyParam:
 
         source = self._get_client_source()
         for symbol in ("eventual_poll", "eventual_poll_async"):
-            pattern = rf"^from \.runtime\.eventual import [^\n]*\b{symbol}\b"
+            pattern = rf"^from \.runtime\.eventual import (?:\([^)]*|[^\n]*)\b{symbol}\b"
             assert re.search(pattern, source, re.MULTILINE), (
                 f"client.py does not import {symbol} from .runtime.eventual"
             )

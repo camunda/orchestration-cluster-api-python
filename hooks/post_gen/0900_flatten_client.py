@@ -832,11 +832,21 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
+                _attempt_no[0] += 1
                 return {method_name}_sync(**_kwargs)
             finally:
                 self._bp.release(_bp_permit)
@@ -846,7 +856,6 @@ def generate_flat_client(
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
                 def _invoke_bounded():
                     return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
@@ -1009,11 +1018,21 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
+                _attempt_no[0] += 1
                 return await {method_name}_asyncio(**_kwargs)
             finally:
                 await self._bp.release(_bp_permit)
@@ -1023,7 +1042,6 @@ def generate_flat_client(
         async def _on_not_applied(_exc: BaseException) -> None:
             await self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
-            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             try:
                 async def _invoke_bounded():
                     return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
