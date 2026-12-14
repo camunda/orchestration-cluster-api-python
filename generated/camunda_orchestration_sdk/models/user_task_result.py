@@ -86,8 +86,10 @@ class UserTaskResult:
             Each `value` is the stored preview of the variable, at most 8,191 characters (4,000 on
             Oracle), and `isTruncated` is `true` when the full value is longer. There is no
             `truncateValues` parameter. A truncated object or array is not valid JSON, so do not
-            parse it; to get the full value, call Get variable (`GET /v2/variables/{variableKey}`)
-            with the `variableKey` of the entry.
+            parse it; to get the full value, call Search user task effective variables
+            (`POST /v2/user-tasks/{userTaskKey}/effective-variables/search`) with
+            `truncateValues=false`, filtered on the `name` of the entry. That endpoint resolves the
+            innermost scope the same way.
     """
 
     name: None | str

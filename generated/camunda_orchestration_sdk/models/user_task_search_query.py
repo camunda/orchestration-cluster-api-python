@@ -35,8 +35,8 @@ class UserTaskSearchQuery:
             An empty array returns an empty `variables` array for every user task. A name repeated
             in the array still counts toward the limit, and its variable is returned once.
 
-            When this is set, the request is rejected with a 400 `INVALID_ARGUMENT` if it names
-            more than 10 variables or if `page.limit` is greater than 100.
+            The request is rejected with a 400 `INVALID_ARGUMENT` if it names more than 10
+            variables or if `page.limit` is greater than 100. An empty array is not limited.
         page (CursorBasedBackwardPagination | CursorBasedForwardPagination | LimitBasedPagination |
             OffsetBasedPagination | Unset): Pagination criteria.
     """

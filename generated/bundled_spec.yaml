@@ -40888,10 +40888,11 @@ components:
             once.
 
 
-            When this is set, the request is rejected with a 400 `INVALID_ARGUMENT`
-            if it names
+            The request is rejected with a 400 `INVALID_ARGUMENT` if it names more
+            than 10
 
-            more than 10 variables or if `page.limit` is greater than 100.
+            variables or if `page.limit` is greater than 100. An empty array is not
+            limited.
 
             '
           type: array
@@ -41551,9 +41552,14 @@ components:
             `truncateValues` parameter. A truncated object or array is not valid JSON,
             so do not
 
-            parse it; to get the full value, call Get variable (`GET /v2/variables/{variableKey}`)
+            parse it; to get the full value, call Search user task effective variables
 
-            with the `variableKey` of the entry.
+            (`POST /v2/user-tasks/{userTaskKey}/effective-variables/search`) with
+
+            `truncateValues=false`, filtered on the `name` of the entry. That endpoint
+            resolves the
+
+            innermost scope the same way.
 
             '
           type: array
