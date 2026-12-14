@@ -189,6 +189,22 @@ class ElementInstanceWaitStateResult:
             | TimerWaitStateDetails
             | UserTaskWaitStateDetails
         ):
+            if isinstance(data, dict):
+                payload = cast(dict[str, Any], data)
+                discriminator = payload.get("waitStateType")
+                if discriminator == "JOB":
+                    return JobWaitStateDetails.from_dict(payload)
+                if discriminator == "MESSAGE":
+                    return MessageWaitStateDetails.from_dict(payload)
+                if discriminator == "USER_TASK":
+                    return UserTaskWaitStateDetails.from_dict(payload)
+                if discriminator == "TIMER":
+                    return TimerWaitStateDetails.from_dict(payload)
+                if discriminator == "SIGNAL":
+                    return SignalWaitStateDetails.from_dict(payload)
+                if discriminator == "CONDITION":
+                    return ConditionWaitStateDetails.from_dict(payload)
+
             try:
                 if not isinstance(data, dict):
                     raise TypeError()

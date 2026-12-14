@@ -28,6 +28,16 @@ def _parse_response(
         def _parse_response_200(
             data: object,
         ) -> ErrorProbeResult | OKProbeResult | UnsupportedProbeResult:
+            if isinstance(data, dict):
+                payload = cast(dict[str, Any], data)
+                discriminator = payload.get("outcome")
+                if discriminator == "OK":
+                    return OKProbeResult.from_dict(payload)
+                if discriminator == "UNSUPPORTED":
+                    return UnsupportedProbeResult.from_dict(payload)
+                if discriminator == "ERROR":
+                    return ErrorProbeResult.from_dict(payload)
+
             try:
                 if not isinstance(data, dict):
                     raise TypeError()

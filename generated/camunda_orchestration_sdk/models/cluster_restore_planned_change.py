@@ -147,6 +147,26 @@ class ClusterRestorePlannedChange:
                 | ClusterRestorePartitionOperation
                 | ClusterRestorePartitionRestoreOperation
             ):
+                if isinstance(data, dict):
+                    payload = cast(dict[str, Any], data)
+                    discriminator = payload.get("operation")
+                    if discriminator == "PartitionPreRestoreOperation":
+                        return ClusterRestorePartitionOperation.from_dict(payload)
+                    if discriminator == "PartitionRestoreOperation":
+                        return ClusterRestorePartitionRestoreOperation.from_dict(
+                            payload
+                        )
+                    if discriminator == "ModeChangeOperation":
+                        return ClusterRestoreModeChangeOperation.from_dict(payload)
+                    if discriminator == "AwaitModeChangeOperation":
+                        return ClusterRestoreAwaitModeChangeOperation.from_dict(payload)
+                    if discriminator in (
+                        "UpdateIncarnationNumberOperation",
+                        "SchemaInitializationOperation",
+                        "UpdateRoutingState",
+                    ):
+                        return ClusterRestoreBrokerOperation.from_dict(payload)
+
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
