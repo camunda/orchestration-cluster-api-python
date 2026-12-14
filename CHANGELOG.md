@@ -2,6 +2,108 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.37 (2026-12-14)
+
+### Bug Fixes
+
+- **gen**: Decode polymorphic values by their discriminator
+  ([#607](https://github.com/camunda/orchestration-cluster-api-python/pull/607),
+  [`648893e`](https://github.com/camunda/orchestration-cluster-api-python/commit/648893ed01ebfbc4a85aaf171780876b7c7c0453))
+
+### Chores
+
+- Run the discriminator guard on inlined unions too
+  ([#607](https://github.com/camunda/orchestration-cluster-api-python/pull/607),
+  [`648893e`](https://github.com/camunda/orchestration-cluster-api-python/commit/648893ed01ebfbc4a85aaf171780876b7c7c0453))
+
+- **deps**: Pin dependencies
+  ([#577](https://github.com/camunda/orchestration-cluster-api-python/pull/577),
+  [`1278b24`](https://github.com/camunda/orchestration-cluster-api-python/commit/1278b24e2a0428fe7d267cfe0ab9d581f698c3ad))
+
+- **deps**: Update actions/checkout action to v6.1.0
+  ([#582](https://github.com/camunda/orchestration-cluster-api-python/pull/582),
+  [`a53d060`](https://github.com/camunda/orchestration-cluster-api-python/commit/a53d06079f79baa1379fc2d1193b2564ca852b61))
+
+- **deps**: Update actions/create-github-app-token action to v3.4.0
+  ([#583](https://github.com/camunda/orchestration-cluster-api-python/pull/583),
+  [`33bade9`](https://github.com/camunda/orchestration-cluster-api-python/commit/33bade9eceb0eaa30009ef7db39e2819b5356906))
+
+- **deps**: Update actions/dependency-review-action action to v5.0.1
+  ([#578](https://github.com/camunda/orchestration-cluster-api-python/pull/578),
+  [`3c72f23`](https://github.com/camunda/orchestration-cluster-api-python/commit/3c72f23d48014c277f72569c1b17df7135e1a5ba))
+
+- **deps**: Update actions/deploy-pages action to v5.0.1
+  ([#579](https://github.com/camunda/orchestration-cluster-api-python/pull/579),
+  [`b10443e`](https://github.com/camunda/orchestration-cluster-api-python/commit/b10443eedd7e6863ece36c87259af9b32918ce14))
+
+- **deps**: Update actions/download-artifact action to v8.0.2
+  ([#580](https://github.com/camunda/orchestration-cluster-api-python/pull/580),
+  [`9ef9675`](https://github.com/camunda/orchestration-cluster-api-python/commit/9ef9675ec6a92fa72c7590d143881fb12173e05f))
+
+- **deps**: Update actions/setup-python action to v6.3.0
+  ([#584](https://github.com/camunda/orchestration-cluster-api-python/pull/584),
+  [`cdcbad8`](https://github.com/camunda/orchestration-cluster-api-python/commit/cdcbad802684773486fe4801b621026be5bff536))
+
+- **deps**: Update actions/upload-artifact action to v7.0.2
+  ([#581](https://github.com/camunda/orchestration-cluster-api-python/pull/581),
+  [`82c55e7`](https://github.com/camunda/orchestration-cluster-api-python/commit/82c55e711769cff577acebdf791d1b0ab4123aed))
+
+- **deps**: Update astral-sh/setup-uv action to v7.6.0
+  ([#585](https://github.com/camunda/orchestration-cluster-api-python/pull/585),
+  [`ec90764`](https://github.com/camunda/orchestration-cluster-api-python/commit/ec90764bcb8a35aaf52f230108920bafaa9c5a2b))
+
+- **deps**: Update camunda/sdk-infra action to v1.19.0
+  ([#586](https://github.com/camunda/orchestration-cluster-api-python/pull/586),
+  [`1c6bd05`](https://github.com/camunda/orchestration-cluster-api-python/commit/1c6bd05e505b147e6170e8a74d2a3a0130312919))
+
+- **deps**: Update camunda/sdk-infra digest to 22f75a2
+  ([#599](https://github.com/camunda/orchestration-cluster-api-python/pull/599),
+  [`f32a874`](https://github.com/camunda/orchestration-cluster-api-python/commit/f32a874337c34d3e92f7fe7dcf0b07d6b3ec78c5))
+
+- **deps**: Update camunda/sdk-infra digest to 7630ca5
+  ([#596](https://github.com/camunda/orchestration-cluster-api-python/pull/596),
+  [`7eb7d0c`](https://github.com/camunda/orchestration-cluster-api-python/commit/7eb7d0c387ac487ddc71471bfac8e2149f3fc755))
+
+- **deps**: Update camunda/sdk-infra digest to be7dff4
+  ([#605](https://github.com/camunda/orchestration-cluster-api-python/pull/605),
+  [`3e267b9`](https://github.com/camunda/orchestration-cluster-api-python/commit/3e267b91e17e15ff3858fb5fc976ad0abfbeaba6))
+
+- **deps**: Update dependency camunda-schema-bundler to v2.7.0
+  ([#602](https://github.com/camunda/orchestration-cluster-api-python/pull/602),
+  [`c4e5730`](https://github.com/camunda/orchestration-cluster-api-python/commit/c4e5730c685e4bcb2e8724b314300e12291979e4))
+
+- **generation**: Regenerate SDK for discriminator dispatch
+  ([#607](https://github.com/camunda/orchestration-cluster-api-python/pull/607),
+  [`648893e`](https://github.com/camunda/orchestration-cluster-api-python/commit/648893ed01ebfbc4a85aaf171780876b7c7c0453))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`ff8449b`](https://github.com/camunda/orchestration-cluster-api-python/commit/ff8449b2a74399017bfd2cfbcd0230517da3e8ec))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`9b3588d`](https://github.com/camunda/orchestration-cluster-api-python/commit/9b3588db602cd1b0849f8f9a55c6085d64c265dd))
+
+### Continuous Integration
+
+- Pin camunda/sdk-infra to the v1 commit and let renovate follow v1
+  ([#595](https://github.com/camunda/orchestration-cluster-api-python/pull/595),
+  [`be7af78`](https://github.com/camunda/orchestration-cluster-api-python/commit/be7af789110ff132ea6a55b55483a02a93ab5f54))
+
+- Pin GitHub Action digests and pause HashiCorp updates
+  ([`9e010dc`](https://github.com/camunda/orchestration-cluster-api-python/commit/9e010dcd6d6d2ccd08d791e193aa3689ac91b72d))
+
+- Pin hashicorp/vault-action to a commit SHA
+  ([`d8513ff`](https://github.com/camunda/orchestration-cluster-api-python/commit/d8513ff081c1497d017843023d5ec13377103a47))
+
+- Pin pypa/gh-action-pypi-publish to a commit SHA
+  ([`64e5e71`](https://github.com/camunda/orchestration-cluster-api-python/commit/64e5e713738e9727cd38c842a9ae324bafbc96a6))
+
+### Testing
+
+- Skip the probe check where the SDK has no probe API
+  ([#607](https://github.com/camunda/orchestration-cluster-api-python/pull/607),
+  [`648893e`](https://github.com/camunda/orchestration-cluster-api-python/commit/648893ed01ebfbc4a85aaf171780876b7c7c0453))
+
+
 ## v11.0.0-dev.36 (2026-12-08)
 
 ### Chores
