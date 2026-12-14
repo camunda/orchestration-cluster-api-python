@@ -20,12 +20,14 @@ def is_not_applied(exc: BaseException) -> bool: ...
 def _next_delay_s(
     attempt: int, max_attempts: int, random: RandomSource
 ) -> float | None: ...
+def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool: ...
 def call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,
     clock: Clock,
     random: RandomSource,
     on_retry: Callable[[BaseException], None] | None = None,
+    deadline: float | None = None,
 ) -> T: ...
 async def call_with_retry_async(
     invoke: Callable[[], Awaitable[T]],
@@ -33,4 +35,5 @@ async def call_with_retry_async(
     clock: Clock,
     random: RandomSource,
     on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
+    deadline: float | None = None,
 ) -> T: ...

@@ -79,12 +79,18 @@ def _next_delay_s(
     return delay * (0.5 + 0.5 * random.next())
 
 
+def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool:
+    """Whether the next attempt would start at or after ``deadline`` (clock seconds)."""
+    return deadline is not None and clock.now() + delay >= deadline
+
+
 def call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,
     clock: Clock,
     random: RandomSource,
     on_retry: Callable[[BaseException], None] | None = None,
+    deadline: float | None = None,
 ) -> T:
     attempt = 0
     while True:
@@ -95,7 +101,7 @@ def call_with_retry_sync(
             if not is_not_applied(exc):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
-            if delay is None:
+            if delay is None or _past_deadline(clock, delay, deadline):
                 raise
             if on_retry is not None:
                 on_retry(exc)
@@ -108,6 +114,7 @@ async def call_with_retry_async(
     clock: Clock,
     random: RandomSource,
     on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
+    deadline: float | None = None,
 ) -> T:
     attempt = 0
     while True:
@@ -118,7 +125,7 @@ async def call_with_retry_async(
             if not is_not_applied(exc):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
-            if delay is None:
+            if delay is None or _past_deadline(clock, delay, deadline):
                 raise
             if on_retry is not None:
                 await on_retry(exc)
