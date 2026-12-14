@@ -1,0 +1,125 @@
+"""Retry of ordinary (non job-command) calls that the server did NOT apply (issue #612).
+
+Ordinary calls are retried within ``CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS`` total attempts
+when the failure proves the request was not applied:
+
+* 429 or 503 (any body), or 500 ``RESOURCE_EXHAUSTED`` (backpressure);
+* a connect failure before the request was sent.
+
+An outcome that may have been applied (500 / 502 / 504, read timeout, reset after send)
+is NOT retried here: whether e.g. ``create_process_instance`` may be re-sent after a 504
+is an open contract question, because the instance may already exist.
+
+Job commands (``complete_job``, ``fail_job``, ``throw_job_error``) never go through this
+layer: the job worker owns their retry rule, so there is exactly one retry layer per call.
+"""
+
+from __future__ import annotations
+
+from typing import Awaitable, Callable, TypeVar
+
+import httpx
+
+from . import contract_kernel as kernel
+from .backpressure import is_backpressure_error
+from .clock import Clock
+from .random_source import RandomSource
+
+T = TypeVar("T")
+
+DEFAULT_HTTP_RETRY_MAX_ATTEMPTS = 3
+"""Default total attempts (first try included) when ``CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS``
+is unset."""
+
+HTTP_RETRY_BASE_MS = 100
+HTTP_RETRY_MAX_DELAY_MS = 2000
+
+_PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+)
+
+
+def resolve_max_attempts(configured: object) -> int:
+    """The total attempt budget from a configured value (``None`` -> the default)."""
+    if isinstance(configured, bool) or not isinstance(configured, int):
+        return DEFAULT_HTTP_RETRY_MAX_ATTEMPTS
+    return max(1, min(configured, kernel.ATTEMPT_COUNT_LAST))
+
+
+def is_not_applied(exc: BaseException) -> bool:
+    """Whether a failed ordinary call was definitely NOT applied by the server."""
+    if isinstance(exc, Exception) and is_backpressure_error(exc):
+        return True
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int) and kernel.is_job_command_retryable(status, True):
+        return True  # 429 / 503 with any body: rejected before it was applied
+    return isinstance(exc, _PRE_SEND_TRANSPORT_ERRORS)
+
+
+def _next_delay_s(
+    attempt: int, max_attempts: int, random: RandomSource
+) -> float | None:
+    """Seconds to wait before the next attempt, or ``None`` when the budget is spent."""
+    # Status 429 stands for any not-applied failure: the kernel retries it within budget.
+    decision = kernel.retry_step(
+        "ordinary",
+        attempt,
+        429,
+        True,
+        max_attempts,
+        HTTP_RETRY_BASE_MS,
+        HTTP_RETRY_MAX_DELAY_MS,
+    )
+    if decision.action != "retry":
+        return None
+    delay = decision.delay_ms / 1000.0
+    # Equal jitter: uniform in [d/2, d].
+    return delay * (0.5 + 0.5 * random.next())
+
+
+def call_with_retry_sync(
+    invoke: Callable[[], T],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], None] | None = None,
+) -> T:
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            return invoke()
+        except Exception as exc:
+            if not is_not_applied(exc):
+                raise
+            delay = _next_delay_s(attempt, max_attempts, random)
+            if delay is None:
+                raise
+            if on_retry is not None:
+                on_retry(exc)
+            clock.sleep_sync(delay)
+
+
+async def call_with_retry_async(
+    invoke: Callable[[], Awaitable[T]],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
+) -> T:
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            return await invoke()
+        except Exception as exc:
+            if not is_not_applied(exc):
+                raise
+            delay = _next_delay_s(attempt, max_attempts, random)
+            if delay is None:
+                raise
+            if on_retry is not None:
+                await on_retry(exc)
+            await clock.sleep(delay)

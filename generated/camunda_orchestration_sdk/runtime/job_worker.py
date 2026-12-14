@@ -38,6 +38,7 @@ from camunda_orchestration_sdk.errors import MissingRequiredFieldError
 from camunda_orchestration_sdk.semantic_types import JobLeaseToken
 from .backpressure import is_backpressure_error
 from . import contract_kernel as kernel
+from .http_retry import DEFAULT_HTTP_RETRY_MAX_ATTEMPTS, resolve_max_attempts
 from .present_when import LeaseNotHonoredError, require_lease_presence
 
 if TYPE_CHECKING:
@@ -1019,6 +1020,18 @@ class JobWorker:
         # is injectable independently of how it got its client.
         self._clock: Clock = clock if clock is not None else client.clock
         self._random: RandomSource = random if random is not None else client.random
+        # One retry layer for job commands (issue #612): the worker's own, bounded by the
+        # same total-attempt budget as every other call (CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS).
+        # The client sends job commands without retrying them itself.
+        self._job_command_max_attempts = resolve_max_attempts(
+            getattr(
+                getattr(client, "configuration", None),
+                "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
+                None,
+            )
+        )
+        # Consecutive activation (poll) errors, for the activation error backoff.
+        self._activation_errors = 0
         self._execution_strategy_override = execution_strategy
         self._startup_jitter_max_seconds = startup_jitter_max_seconds
 
@@ -1500,9 +1513,38 @@ class JobWorker:
                 self.logger.error(f"Stopping worker: {e}")
                 raise
             except Exception as e:
-                self.logger.error(f"Error polling: {e}")
+                self._activation_errors += 1
+                delay = self._activation_backoff_s(self._activation_errors)
+                self.logger.error(
+                    f"Error polling: {e}; retrying activation in {delay:.2f}s"
+                )
+                await self._clock.sleep(delay)
+                continue
 
-            await self._clock.sleep(1)  # Polling interval
+            # A successful poll resets the activation error backoff. The next long poll
+            # follows at once: the server holds it open until jobs arrive.
+            self._activation_errors = 0
+            if jobs:
+                await self._clock.sleep(0)  # yield, then poll for more at once
+            else:
+                # Empty poll (long poll expired) or every slot held: pause briefly so a
+                # server that answers at once, or a full worker, does not spin.
+                await self._clock.sleep(self._idle_poll_wait_s)
+
+    # Activation error backoff (issue #612): base 2 s, x2 per consecutive error, cap 60 s,
+    # equal jitter (each wait uniform in [d/2, d]), reset after a successful poll.
+    _activation_backoff_base_ms: int = 2000
+    _activation_backoff_max_ms: int = 60_000
+    # Wait before the next poll after an empty poll or while every slot is held.
+    _idle_poll_wait_s: float = 0.1
+
+    def _activation_backoff_s(self, consecutive_errors: int) -> float:
+        delay_ms = kernel.retry_delay_ms(
+            max(1, consecutive_errors),
+            self._activation_backoff_base_ms,
+            self._activation_backoff_max_ms,
+        )
+        return (delay_ms / 1000.0) * (0.5 + 0.5 * self._random.next())
 
     async def _poll_for_jobs(self):
         """SDK's async HTTP polling logic"""
@@ -1548,7 +1590,7 @@ class JobWorker:
 
     # Retry budget for job commands (see the policy table at the top of this module).
     # Class attributes so tests can shrink the backoff.
-    _job_command_max_attempts: int = 5
+    _job_command_max_attempts: int = DEFAULT_HTTP_RETRY_MAX_ATTEMPTS
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
 

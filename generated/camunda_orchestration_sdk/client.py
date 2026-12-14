@@ -42,6 +42,11 @@ from .runtime.user_agent import (
 )
 from .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled
 from .runtime.http_limits import apply_http_max_connections
+from .runtime.http_retry import (
+    call_with_retry_async,
+    call_with_retry_sync,
+    resolve_max_attempts,
+)
 from .runtime.logging import CamundaLogger, SdkLogger, create_logger
 from .runtime.backpressure import (
     BackpressureManager,
@@ -1195,9 +1200,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = activate_ad_hoc_sub_process_activities_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: activate_ad_hoc_sub_process_activities_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1284,9 +1301,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1370,9 +1399,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1459,9 +1500,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_agent_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_agent_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1547,9 +1600,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1640,9 +1705,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1727,9 +1804,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1818,9 +1907,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_agent_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_agent_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1897,9 +1998,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1984,9 +2097,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2034,9 +2159,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_authentication_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_authentication_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2129,9 +2266,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2198,9 +2347,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_authorization_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_authorization_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2252,9 +2413,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_authorization_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_authorization_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2338,9 +2511,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2427,9 +2612,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2497,9 +2694,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_authorization_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_authorization_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2552,9 +2761,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_history_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_history_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2625,9 +2846,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_history_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_history_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2676,9 +2909,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_runtime_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_runtime_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2748,9 +2993,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2798,9 +3055,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_runtime_backup_state_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_runtime_backup_state_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2863,9 +3132,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2920,9 +3201,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_history_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_history_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2996,9 +3289,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_history_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_history_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3053,9 +3358,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_runtime_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_runtime_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3129,9 +3446,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3190,9 +3519,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_runtime_backup_state_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_runtime_backup_state_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3264,9 +3605,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3329,9 +3682,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = list_history_backups_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: list_history_backups_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3410,9 +3775,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = list_history_backups_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: list_history_backups_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3468,9 +3845,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = list_runtime_backups_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: list_runtime_backups_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3550,9 +3939,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = list_runtime_backups_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: list_runtime_backups_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3603,9 +4004,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = sync_runtime_backup_state_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: sync_runtime_backup_state_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3672,9 +4085,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3740,9 +4165,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = take_history_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: take_history_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3824,9 +4261,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = take_history_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: take_history_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3890,9 +4339,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = take_runtime_backup_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: take_runtime_backup_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3984,9 +4445,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = take_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: take_runtime_backup_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4045,9 +4518,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = cancel_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: cancel_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4132,9 +4617,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4194,9 +4691,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4282,9 +4791,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4369,9 +4890,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4431,9 +4964,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = suspend_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: suspend_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4520,9 +5065,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4584,9 +5141,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = add_clock_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: add_clock_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4637,9 +5206,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_clock_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_clock_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4694,9 +5275,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = pin_clock_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: pin_clock_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4744,9 +5337,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = reset_clock_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: reset_clock_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4807,9 +5412,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = cancel_cluster_rebalance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: cancel_cluster_rebalance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4870,9 +5487,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_cluster_rebalance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_cluster_rebalance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4919,9 +5548,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_cluster_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_cluster_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4977,9 +5618,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_cluster_topology_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_cluster_topology_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5025,9 +5678,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_cluster_upgrade_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_cluster_upgrade_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5066,9 +5731,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5110,9 +5787,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_topology_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_topology_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5194,9 +5883,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = trigger_cluster_rebalance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: trigger_cluster_rebalance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5253,9 +5954,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_global_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_global_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5315,9 +6028,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_tenant_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_tenant_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5366,9 +6091,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_global_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_global_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5423,9 +6160,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_tenant_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_tenant_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5506,9 +6255,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5598,9 +6359,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5688,9 +6461,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5750,9 +6535,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_global_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_global_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5819,9 +6616,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_tenant_cluster_variable_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_tenant_cluster_variable_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5891,9 +6700,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = evaluate_conditionals_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: evaluate_conditionals_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5976,9 +6797,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = evaluate_decision_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: evaluate_decision_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6065,9 +6898,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6154,9 +6999,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6243,9 +7100,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6303,9 +7172,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_decision_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_decision_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6363,9 +7244,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_decision_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_decision_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6455,9 +7348,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6544,9 +7449,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6633,9 +7550,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6722,9 +7651,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6811,9 +7752,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6876,9 +7829,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_document_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_document_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6938,9 +7903,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_document_link_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_document_link_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7020,9 +7997,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_documents_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_documents_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7071,9 +8060,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_document_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_document_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7130,9 +8131,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_document_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_document_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7201,9 +8214,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_element_instance_variables_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_element_instance_variables_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7290,9 +8315,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7396,9 +8433,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7494,9 +8543,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7583,9 +8644,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7641,9 +8714,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_cluster_exporting_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_cluster_exporting_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7698,9 +8783,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_exporting_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_exporting_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7758,9 +8855,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = pause_cluster_exporting_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: pause_cluster_exporting_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7814,9 +8923,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = pause_exporting_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: pause_exporting_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7865,9 +8986,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_cluster_exporting_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_cluster_exporting_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7909,9 +9042,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_exporting_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_exporting_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7977,9 +9122,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = evaluate_expression_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: evaluate_expression_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8061,9 +9218,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8122,9 +9291,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_global_task_listener_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_global_task_listener_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8173,9 +9354,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_global_task_listener_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_global_task_listener_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8254,9 +9447,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8343,9 +9548,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8405,9 +9622,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_global_task_listener_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_global_task_listener_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8468,9 +9697,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_client_to_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_client_to_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8525,9 +9766,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_mapping_rule_to_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_mapping_rule_to_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8581,9 +9834,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_user_to_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_user_to_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8651,9 +9916,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8698,9 +9975,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8776,9 +10065,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8868,9 +10169,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8950,9 +10263,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9043,9 +10368,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9136,9 +10473,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9228,9 +10577,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9291,9 +10652,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_client_from_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_client_from_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9347,9 +10720,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_mapping_rule_from_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_mapping_rule_from_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9405,9 +10790,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_user_from_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_user_from_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9459,9 +10856,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9538,9 +10947,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9633,9 +11054,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9723,9 +11156,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9779,9 +11224,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resolve_incident_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resolve_incident_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9866,9 +11323,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9941,9 +11410,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = activate_jobs_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: activate_jobs_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10134,9 +11615,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10229,9 +11722,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10326,9 +11831,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10415,9 +11932,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10510,9 +12039,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10592,9 +12133,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10697,9 +12250,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_job_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_job_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10764,9 +12329,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_jobs_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_jobs_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10807,9 +12384,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_license_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_license_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10868,9 +12457,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_mapping_rule_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_mapping_rule_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10919,9 +12520,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_mapping_rule_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_mapping_rule_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11001,9 +12614,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11090,9 +12715,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11154,9 +12791,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_mapping_rule_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_mapping_rule_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11225,9 +12874,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = correlate_message_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: correlate_message_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11295,9 +12956,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = publish_message_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: publish_message_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11384,9 +13057,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11485,9 +13170,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11573,9 +13270,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = activate_probes_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: activate_probes_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11645,9 +13354,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = answer_probe_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: answer_probe_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11736,9 +13457,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_probe_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_probe_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11827,9 +13560,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11916,9 +13661,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12012,9 +13769,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12105,9 +13874,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12201,9 +13982,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12292,9 +14085,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12385,9 +14190,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12467,9 +14284,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_process_definitions_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_process_definitions_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12564,9 +14393,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12653,9 +14494,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12738,9 +14591,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = suspend_process_definitions_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: suspend_process_definitions_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12809,9 +14674,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_process_instance_business_id_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_process_instance_business_id_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12880,9 +14757,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = cancel_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: cancel_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12944,9 +14833,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = cancel_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: cancel_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13063,9 +14964,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13124,9 +15037,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13185,9 +15110,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13274,9 +15211,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13367,9 +15316,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13459,9 +15420,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13551,9 +15524,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13642,9 +15627,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13723,9 +15720,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = migrate_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: migrate_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13792,9 +15801,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = migrate_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: migrate_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13857,9 +15878,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = modify_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: modify_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13928,9 +15961,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = modify_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: modify_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13992,9 +16037,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resolve_incidents_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resolve_incidents_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14051,9 +16108,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resolve_process_instance_incidents_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resolve_process_instance_incidents_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14114,9 +16183,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14179,9 +16260,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resume_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resume_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14284,9 +16377,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14384,9 +16489,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14447,9 +16564,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = suspend_process_instance_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: suspend_process_instance_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14512,9 +16641,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = suspend_process_instances_batch_operation_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: suspend_process_instances_batch_operation_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14581,9 +16722,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = change_cluster_mode_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: change_cluster_mode_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14661,9 +16814,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = change_cluster_mode_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: change_cluster_mode_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14709,9 +16874,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_restore_status_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_restore_status_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14779,9 +16956,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = restore_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: restore_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14872,9 +17061,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = restore_as_cluster_admin_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: restore_as_cluster_admin_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14958,9 +17159,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_deployment_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_deployment_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15039,9 +17252,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_resource_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_resource_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15120,9 +17345,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15209,9 +17446,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15297,9 +17546,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15389,9 +17650,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15450,9 +17723,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_role_to_client_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_role_to_client_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15506,9 +17791,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_role_to_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_role_to_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15563,9 +17860,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_role_to_mapping_rule_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_role_to_mapping_rule_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15619,9 +17928,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_role_to_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_role_to_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15674,9 +17995,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_role_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_role_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15721,9 +18054,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_role_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_role_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15799,9 +18144,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15891,9 +18248,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15982,9 +18351,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16075,9 +18456,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16157,9 +18550,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16247,9 +18652,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16309,9 +18726,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_role_from_client_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_role_from_client_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16366,9 +18795,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_role_from_group_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_role_from_group_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16422,9 +18863,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_role_from_mapping_rule_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_role_from_mapping_rule_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16479,9 +18932,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_role_from_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_role_from_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16533,9 +18998,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_role_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_role_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16611,9 +19088,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = list_secrets_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: list_secrets_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16694,9 +19183,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = resolve_secrets_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: resolve_secrets_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16754,9 +19255,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_admin_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_admin_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16819,9 +19332,21 @@ class CamundaClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = broadcast_signal_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: broadcast_signal_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16869,9 +19394,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = get_system_configuration_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: get_system_configuration_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16961,9 +19498,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17023,9 +19572,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_client_to_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_client_to_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17080,9 +19641,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_group_to_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_group_to_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17136,9 +19709,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_mapping_rule_to_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_mapping_rule_to_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17192,9 +19777,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_role_to_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_role_to_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17247,9 +19844,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_user_to_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_user_to_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17305,9 +19914,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17353,9 +19974,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17432,9 +20065,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17519,9 +20164,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17607,9 +20264,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17695,9 +20364,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17783,9 +20464,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17871,9 +20564,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17958,9 +20663,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18020,9 +20737,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_client_from_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_client_from_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18078,9 +20807,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_group_from_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_group_from_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18134,9 +20875,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_mapping_rule_from_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_mapping_rule_from_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18192,9 +20945,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_role_from_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_role_from_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18249,9 +21014,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_user_from_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_user_from_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18303,9 +21080,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_tenant_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_tenant_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18361,9 +21150,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = create_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: create_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18408,9 +21209,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = delete_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: delete_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18486,9 +21299,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18568,9 +21393,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18625,9 +21462,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_user_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_user_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18689,9 +21538,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = assign_user_task_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: assign_user_task_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18825,9 +21686,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18913,9 +21786,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18992,9 +21877,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = lookup_user_task_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: lookup_user_task_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19082,9 +21979,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19179,9 +22088,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19276,9 +22197,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19363,9 +22296,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19415,9 +22360,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = unassign_user_task_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: unassign_user_task_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19481,9 +22438,21 @@ class CamundaClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = update_user_task_sync(**_kwargs)
+            _result = call_with_retry_sync(
+                lambda: update_user_task_sync(**_kwargs),
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19566,9 +22535,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19661,9 +22642,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19770,9 +22763,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19865,9 +22870,21 @@ class CamundaClient:
                 raise
             finally:
                 self._bp.release(_bp_permit)
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            self._bp.record_backpressure()
+
         _bp_permit = self._bp.acquire()
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20301,9 +23318,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20390,9 +23422,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20476,9 +23520,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20565,9 +23621,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_agent_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_agent_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20653,9 +23724,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20746,9 +23829,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20833,9 +23928,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20924,9 +24031,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_agent_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_agent_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21003,9 +24125,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21092,9 +24226,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21142,9 +24288,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_authentication_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_authentication_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21237,9 +24398,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21306,9 +24479,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_authorization_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_authorization_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21360,9 +24548,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_authorization_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_authorization_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21448,9 +24651,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21537,9 +24752,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21607,9 +24834,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_authorization_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_authorization_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21664,9 +24906,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_history_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_history_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21737,9 +24994,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21790,9 +25062,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_runtime_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_runtime_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21862,9 +25149,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21912,9 +25214,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_runtime_backup_state_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_runtime_backup_state_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21977,10 +25294,23 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_runtime_backup_state_as_cluster_admin_asyncio(
-                **_kwargs
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
             )
             await self._bp.record_healthy_hint()
             return _result
@@ -22038,9 +25368,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_history_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_history_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22114,9 +25459,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22171,9 +25531,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_runtime_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_runtime_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22247,9 +25622,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22308,9 +25698,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_runtime_backup_state_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_runtime_backup_state_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22382,9 +25787,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22449,9 +25869,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await list_history_backups_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await list_history_backups_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22530,9 +25965,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22590,9 +26040,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await list_runtime_backups_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await list_runtime_backups_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22672,9 +26137,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22725,9 +26205,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await sync_runtime_backup_state_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await sync_runtime_backup_state_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22794,10 +26289,23 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await sync_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await sync_runtime_backup_state_as_cluster_admin_asyncio(
-                **_kwargs
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
             )
             await self._bp.record_healthy_hint()
             return _result
@@ -22866,9 +26374,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await take_history_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await take_history_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22950,9 +26473,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23018,9 +26556,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await take_runtime_backup_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await take_runtime_backup_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23112,9 +26665,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23173,9 +26741,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await cancel_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await cancel_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23260,9 +26843,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23322,9 +26917,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23410,9 +27020,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23497,9 +27119,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23559,9 +27193,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await suspend_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await suspend_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23648,9 +27297,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23712,9 +27373,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await add_clock_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await add_clock_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23765,9 +27441,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_clock_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_clock_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23822,9 +27513,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await pin_clock_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await pin_clock_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23872,9 +27578,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await reset_clock_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await reset_clock_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23937,9 +27658,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await cancel_cluster_rebalance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await cancel_cluster_rebalance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24000,9 +27736,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_cluster_rebalance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_cluster_rebalance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24051,9 +27802,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_cluster_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_cluster_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24111,9 +27877,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_cluster_topology_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_cluster_topology_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24161,9 +27942,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_cluster_upgrade_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_cluster_upgrade_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24202,9 +27998,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24246,9 +28057,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_topology_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_topology_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24330,9 +28156,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await trigger_cluster_rebalance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await trigger_cluster_rebalance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24389,9 +28230,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_global_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_global_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24451,9 +28307,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_tenant_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_tenant_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24502,9 +28373,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_global_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_global_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24559,9 +28445,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_tenant_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_tenant_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24642,9 +28543,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24734,9 +28647,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24824,9 +28749,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24886,9 +28823,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_global_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_global_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24955,9 +28907,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_tenant_cluster_variable_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_tenant_cluster_variable_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25027,9 +28994,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await evaluate_conditionals_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await evaluate_conditionals_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25112,9 +29094,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await evaluate_decision_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await evaluate_decision_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25201,9 +29198,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25290,9 +29299,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25379,9 +29400,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25439,9 +29472,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_decision_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_decision_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25499,9 +29547,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_decision_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_decision_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25591,9 +29654,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25680,9 +29755,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25769,9 +29856,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25858,9 +29957,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25947,9 +30058,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26012,9 +30135,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_document_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_document_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26076,9 +30214,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_document_link_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_document_link_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26158,9 +30311,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_documents_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_documents_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26209,9 +30377,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_document_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_document_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26268,9 +30451,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_document_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_document_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26339,9 +30537,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_element_instance_variables_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_element_instance_variables_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26428,9 +30641,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26534,9 +30759,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26632,9 +30869,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26721,9 +30970,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26781,9 +31042,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_cluster_exporting_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_cluster_exporting_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26838,9 +31114,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_exporting_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_exporting_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26898,9 +31189,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await pause_cluster_exporting_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await pause_cluster_exporting_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26956,9 +31262,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await pause_exporting_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await pause_exporting_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27007,9 +31328,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_cluster_exporting_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_cluster_exporting_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27051,9 +31387,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_exporting_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_exporting_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27121,9 +31472,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await evaluate_expression_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await evaluate_expression_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27205,9 +31571,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27266,9 +31644,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_global_task_listener_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_global_task_listener_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27317,9 +31710,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_global_task_listener_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_global_task_listener_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27398,9 +31806,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27487,9 +31907,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27549,9 +31981,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_global_task_listener_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_global_task_listener_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27612,9 +32059,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_client_to_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_client_to_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27669,9 +32131,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_mapping_rule_to_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_mapping_rule_to_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27727,9 +32204,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_user_to_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_user_to_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27797,9 +32289,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27844,9 +32351,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27922,9 +32444,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28014,9 +32548,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28096,9 +32642,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28189,9 +32747,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28282,9 +32852,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28374,9 +32956,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28437,9 +33031,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_client_from_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_client_from_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28493,9 +33102,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28551,9 +33175,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_user_from_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_user_from_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28605,9 +33244,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28684,9 +33338,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28781,9 +33447,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28871,9 +33549,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28927,9 +33617,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resolve_incident_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resolve_incident_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29014,9 +33719,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29089,9 +33806,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await activate_jobs_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await activate_jobs_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29282,9 +34014,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29377,9 +34121,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29474,9 +34230,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29563,9 +34331,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29658,9 +34438,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29740,9 +34532,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29845,9 +34649,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_job_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_job_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29912,9 +34731,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_jobs_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_jobs_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29955,9 +34789,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_license_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_license_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30016,9 +34865,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_mapping_rule_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_mapping_rule_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30067,9 +34931,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_mapping_rule_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_mapping_rule_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30151,9 +35030,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30240,9 +35131,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30304,9 +35207,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_mapping_rule_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_mapping_rule_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30375,9 +35293,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await correlate_message_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await correlate_message_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30445,9 +35378,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await publish_message_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await publish_message_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30534,9 +35482,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30635,9 +35595,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30723,9 +35695,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_ids = _default_tenant_ids
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await activate_probes_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await activate_probes_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30795,9 +35782,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await answer_probe_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await answer_probe_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30886,9 +35888,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_probe_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_probe_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30977,9 +35994,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31066,9 +36095,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31164,9 +36205,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31257,9 +36310,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31353,9 +36418,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31444,9 +36521,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31537,9 +36626,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31619,9 +36720,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_process_definitions_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_process_definitions_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31716,9 +36832,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31805,9 +36933,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31890,9 +37030,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await suspend_process_definitions_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await suspend_process_definitions_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31961,9 +37116,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_process_instance_business_id_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_process_instance_business_id_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32032,9 +37202,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await cancel_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await cancel_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32096,9 +37281,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32215,9 +37415,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32276,9 +37491,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32337,9 +37567,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32426,9 +37671,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32519,9 +37776,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32611,9 +37880,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32703,9 +37984,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32794,9 +38087,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32875,9 +38180,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await migrate_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await migrate_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32944,9 +38264,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await migrate_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await migrate_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33009,9 +38344,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await modify_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await modify_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33080,9 +38430,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await modify_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await modify_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33144,9 +38509,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resolve_incidents_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resolve_incidents_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33203,9 +38583,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resolve_process_instance_incidents_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resolve_process_instance_incidents_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33266,9 +38661,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33331,9 +38741,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resume_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resume_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33436,9 +38861,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33536,9 +38973,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33599,9 +39048,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await suspend_process_instance_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await suspend_process_instance_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33664,9 +39128,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await suspend_process_instances_batch_operation_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await suspend_process_instances_batch_operation_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33735,9 +39214,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await change_cluster_mode_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await change_cluster_mode_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33815,9 +39309,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33865,9 +39374,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_restore_status_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_restore_status_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33935,9 +39459,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await restore_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await restore_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34028,9 +39567,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await restore_as_cluster_admin_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await restore_as_cluster_admin_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34114,9 +39668,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_deployment_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_deployment_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34195,9 +39764,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_resource_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_resource_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34276,9 +39860,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34367,9 +39963,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34455,9 +40063,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34547,9 +40167,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34610,9 +40242,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_role_to_client_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_role_to_client_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34668,9 +40315,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_role_to_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_role_to_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34725,9 +40387,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_role_to_mapping_rule_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_role_to_mapping_rule_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34781,9 +40458,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_role_to_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_role_to_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34836,9 +40528,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_role_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_role_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34883,9 +40590,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_role_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_role_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34961,9 +40683,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35053,9 +40787,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35146,9 +40892,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35239,9 +40997,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35321,9 +41091,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35413,9 +41195,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35475,9 +41269,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_role_from_client_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_role_from_client_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35532,9 +41341,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_role_from_group_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_role_from_group_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35588,9 +41412,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35645,9 +41484,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_role_from_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_role_from_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35699,9 +41553,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_role_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_role_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35777,9 +41646,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await list_secrets_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await list_secrets_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35860,9 +41744,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await resolve_secrets_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await resolve_secrets_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35920,9 +41819,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_admin_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_admin_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35985,9 +41899,24 @@ class CamundaAsyncClient:
                     _body = _copy.copy(_body)
                     _body.tenant_id = _default_tenant
                     _kwargs["body"] = _body
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await broadcast_signal_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await broadcast_signal_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36037,9 +41966,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await get_system_configuration_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await get_system_configuration_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36129,9 +42073,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36191,9 +42147,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_client_to_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_client_to_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36248,9 +42219,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_group_to_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_group_to_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36304,9 +42290,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36362,9 +42363,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_role_to_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_role_to_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36419,9 +42435,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_user_to_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_user_to_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36477,9 +42508,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36525,9 +42571,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36604,9 +42665,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36691,9 +42764,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36779,9 +42864,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36867,9 +42964,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36955,9 +43064,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37043,9 +43164,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37130,9 +43263,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37192,9 +43337,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_client_from_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_client_from_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37250,9 +43410,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_group_from_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_group_from_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37306,9 +43481,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37364,9 +43554,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_role_from_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_role_from_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37421,9 +43626,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_user_from_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_user_from_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37475,9 +43695,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_tenant_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_tenant_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37535,9 +43770,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await create_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await create_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37582,9 +43832,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await delete_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await delete_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37660,9 +43925,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37742,9 +44019,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37799,9 +44088,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_user_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_user_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37863,9 +44167,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await assign_user_task_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await assign_user_task_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38001,9 +44320,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38091,9 +44422,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38170,9 +44513,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await lookup_user_task_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await lookup_user_task_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38260,9 +44618,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38357,9 +44727,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38454,9 +44836,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38543,9 +44937,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38599,9 +45005,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await unassign_user_task_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await unassign_user_task_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38665,9 +45086,24 @@ class CamundaAsyncClient:
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data")
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
+        async def _invoke_once():
+            return await update_user_task_asyncio(**_kwargs)
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await update_user_task_asyncio(**_kwargs)
+            _result = await call_with_retry_async(
+                _invoke_once,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38750,9 +45186,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38845,9 +45293,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38954,9 +45414,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39049,9 +45521,21 @@ class CamundaAsyncClient:
                 raise
             finally:
                 await self._bp.release(_bp_permit)
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            await self._bp.record_backpressure()
+
         _bp_permit = await self._bp.acquire()
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(
+                _invoke,
+                resolve_max_attempts(
+                    self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+                ),
+                self._clock,
+                self._random,
+                _on_not_applied,
+            )
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
