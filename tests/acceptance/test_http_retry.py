@@ -450,3 +450,113 @@ async def test_activate_jobs_makes_a_single_http_attempt(code: int) -> None:
             data=JobActivationRequest(type_="t", timeout=1000, max_jobs_to_activate=1)
         )
     assert script.hits == 1
+
+
+# --- HTTP retries stop at the consistency deadline (review of #614) ----------------
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_retry_helper_never_sleeps_past_deadline(is_async: bool) -> None:
+    import asyncio
+
+    from camunda_orchestration_sdk.runtime.http_retry import (
+        call_with_retry_async,
+        call_with_retry_sync,
+    )
+
+    clock = ManualClock()
+    calls = 0
+
+    def _fail() -> Any:
+        nonlocal calls
+        calls += 1
+        raise errors.UnexpectedStatus(429, b"")
+
+    async def _afail() -> Any:
+        return _fail()
+
+    deadline = clock.now() + 0.05  # every retry delay is >= 50 ms
+    with pytest.raises(errors.UnexpectedStatus):
+        if is_async:
+            asyncio.run(
+                call_with_retry_async(
+                    _afail, 3, clock, SeededRandom(1), deadline=deadline
+                )
+            )
+        else:
+            call_with_retry_sync(_fail, 3, clock, SeededRandom(1), deadline=deadline)
+    assert calls == 1
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_consistency_call_http_retry_respects_wait_window(is_async: bool) -> None:
+    import asyncio
+
+    from camunda_orchestration_sdk.runtime.eventual import ConsistencyOptions
+    from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
+
+    script = _Script("/process-instances/1", [429, 429, 200])
+    transport = httpx.MockTransport(script)
+    opts = ConsistencyOptions(wait_up_to_ms=50)
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus, TimeoutError)):
+        if is_async:
+            aclient = CamundaAsyncClient(
+                configuration=_config(3),
+                clock=ManualClock(),
+                httpx_args={"transport": transport},
+            )
+            asyncio.run(
+                aclient.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+            )
+        else:
+            client = CamundaClient(
+                configuration=_config(3),
+                clock=ManualClock(),
+                httpx_args={"transport": transport},
+            )
+            client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+    assert script.hits == 1
+
+
+# --- multipart (possibly one-shot stream) bodies are never retried (review of #614) -
+
+
+def _multipart_ops() -> set[str]:
+    api = _CLIENT_PY.parent / "api"
+    return {p.stem for p in api.rglob("*.py") if ".to_multipart()" in p.read_text()}
+
+
+def test_every_multipart_operation_makes_a_single_attempt() -> None:
+    ops = _multipart_ops()
+    assert {"create_deployment", "create_document", "create_documents"} <= ops
+    methods = _client_methods()
+    src = _CLIENT_PY.read_text()
+    for name in ops:
+        for cls in ("CamundaClient", "CamundaAsyncClient"):
+            fn = methods[f"{cls}.{name}"]
+            body = ast.get_source_segment(src, fn) or ""
+            assert "resolve_max_attempts" not in body, (cls, name)
+            assert "call_with_retry_" in body, (cls, name)
+
+
+@pytest.mark.parametrize("code", [429, 503])
+def test_create_deployment_upload_not_retried(code: int) -> None:
+    from camunda_orchestration_sdk.models.create_deployment_data import (
+        CreateDeploymentData,
+    )
+    from camunda_orchestration_sdk.types import File
+    import io
+
+    script = _Script("/deployments", [code])
+    client = CamundaClient(
+        configuration=_config(3),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        client.create_deployment(
+            data=CreateDeploymentData(
+                resources=[File(payload=io.BytesIO(b"x"), file_name="a.bpmn")]
+            )
+        )
+    assert script.hits == 1

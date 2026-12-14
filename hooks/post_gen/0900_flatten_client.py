@@ -22,6 +22,11 @@ _BP_EXEMPT_METHODS: frozenset[str] = frozenset(
 _SINGLE_ATTEMPT_METHODS: frozenset[str] = frozenset({"activate_jobs"})
 
 
+def _has_non_replayable_body(file_path: Path) -> bool:
+    """Whether the operation sends a multipart body (possibly a one-shot stream)."""
+    return ".to_multipart()" in file_path.read_text(encoding="utf-8")
+
+
 def to_camel_case(snake_str: str) -> str:
     components = snake_str.split("_")
     return components[0] + "".join(x.title() for x in components[1:])
@@ -698,6 +703,9 @@ def generate_flat_client(
             import_path = f".{'.'.join(rel_path.parts)}.{module_name}"
             method_name = module_name
             safe_py_identifier(method_name, "endpoint method name")
+            # A multipart body can carry a one-shot stream (File.payload) that a
+            # retry would re-send empty, so such calls get exactly one attempt.
+            _single_attempt = method_name in _SINGLE_ATTEMPT_METHODS or _has_non_replayable_body(file_path)
             safe_dotted_import_path(import_path, "endpoint import path")
 
             # Lift path parameter annotations from str to semantic types
@@ -781,7 +789,7 @@ def generate_flat_client(
                 is_eventual = method_name in eventual_ops
                 attempts_expr = (
                     "1"
-                    if method_name in _SINGLE_ATTEMPT_METHODS
+                    if _single_attempt
                     else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
                 )
                 if is_eventual:
@@ -832,10 +840,11 @@ def generate_flat_client(
         def _on_not_applied(_exc: BaseException) -> None:
             self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             _bp_permit = self._bp.acquire()
             try:
                 def _invoke_bounded():
-                    return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+                    return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
                 _result = eventual_poll("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 self._bp.record_healthy_hint()
                 return _result
@@ -958,7 +967,7 @@ def generate_flat_client(
                 is_eventual = method_name in eventual_ops
                 attempts_expr = (
                     "1"
-                    if method_name in _SINGLE_ATTEMPT_METHODS
+                    if _single_attempt
                     else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
                 )
                 if is_eventual:
@@ -1004,10 +1013,11 @@ def generate_flat_client(
         async def _on_not_applied(_exc: BaseException) -> None:
             await self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = self._clock.now() + consistency.wait_up_to_ms / 1000.0
             _bp_permit = await self._bp.acquire()
             try:
                 async def _invoke_bounded():
-                    return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+                    return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
                 _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 await self._bp.record_healthy_hint()
                 return _result
