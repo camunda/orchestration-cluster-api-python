@@ -2,6 +2,99 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.38 (2026-12-15)
+
+### Bug Fixes
+
+- Keep operation results out of the shared retry helper's return value
+  ([#619](https://github.com/camunda/orchestration-cluster-api-python/pull/619),
+  [`4e3bc08`](https://github.com/camunda/orchestration-cluster-api-python/commit/4e3bc0884287d0eae8df48a36eac014f58127a96))
+
+- **retry**: Bound consistency-enabled calls and leave activation retries to the worker
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **retry**: Recheck consistency deadline after admission before each attempt
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **retry**: Record 429 backpressure before releasing the attempt permit
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **retry**: Record retried not-applied failures before releasing the attempt permit
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **retry**: Stop http retries at the consistency deadline and never retry multipart uploads
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **retry**: Take a backpressure permit per http attempt, not across the retry loop
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **worker**: Bound job command retries by the http retry budget and retry not-applied calls
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+### Chores
+
+- Format retry tests ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **deps**: Update camunda/sdk-infra digest to 4e1b12d
+  ([#616](https://github.com/camunda/orchestration-cluster-api-python/pull/616),
+  [`31e367e`](https://github.com/camunda/orchestration-cluster-api-python/commit/31e367ec60ac655fb6019941a5b67677937aecbd))
+
+- **deps**: Update dependency camunda-schema-bundler to v2.8.0
+  ([#613](https://github.com/camunda/orchestration-cluster-api-python/pull/613),
+  [`daa3d1c`](https://github.com/camunda/orchestration-cluster-api-python/commit/daa3d1c2272156c72b73574518ceb86bece3c693))
+
+- **generation**: Regenerate SDK for 429 recording before permit release
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for bounded consistency retries
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for deadline-bounded retries and single-attempt uploads
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for http retry budget
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for per-attempt backpressure permits
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for post-admission consistency deadline check
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Regenerate SDK for retried not-applied recording before permit release
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`711f7db`](https://github.com/camunda/orchestration-cluster-api-python/commit/711f7dbde949081c90a23cbedb4cb192b7a62810))
+
+### Continuous Integration
+
+- Let the release failure slack message say what failed
+  ([#603](https://github.com/camunda/orchestration-cluster-api-python/pull/603),
+  [`9a8d8d4`](https://github.com/camunda/orchestration-cluster-api-python/commit/9a8d8d4d19d0e6d1a354a169550c5924dcbff2da))
+
+### Testing
+
+- Clear all CAMUNDA_/ZEEBE_ env vars in acceptance tests
+  ([#614](https://github.com/camunda/orchestration-cluster-api-python/pull/614),
+  [`e9864c6`](https://github.com/camunda/orchestration-cluster-api-python/commit/e9864c61adc60a32847eda3865ebcde14c936477))
+
+
 ## v11.0.0-dev.37 (2026-12-14)
 
 ### Bug Fixes
