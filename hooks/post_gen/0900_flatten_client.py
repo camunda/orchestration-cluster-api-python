@@ -848,13 +848,21 @@ def generate_flat_client(
                     raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
                 _attempt_no[0] += 1
                 return {method_name}_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
         def _on_retry(status: int) -> None:
             if status == 429:
                 self._bp.record_backpressure()
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
                 def _invoke_bounded():
@@ -863,7 +871,7 @@ def generate_flat_client(
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -871,7 +879,7 @@ def generate_flat_client(
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 """)
@@ -885,12 +893,20 @@ def generate_flat_client(
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return {method_name}_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
         try:
@@ -898,7 +914,7 @@ def generate_flat_client(
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 """)
@@ -1034,13 +1050,21 @@ def generate_flat_client(
                     raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
                 _attempt_no[0] += 1
                 return await {method_name}_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
         def _on_retry(status: int) -> None:
             if status == 429:
                 asyncio.create_task(self._bp.record_backpressure())
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
                 async def _invoke_bounded():
@@ -1049,7 +1073,7 @@ def generate_flat_client(
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -1057,7 +1081,7 @@ def generate_flat_client(
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 """)
@@ -1071,12 +1095,20 @@ def generate_flat_client(
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await {method_name}_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
         try:
@@ -1084,7 +1116,7 @@ def generate_flat_client(
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 """)
@@ -1193,7 +1225,7 @@ def generate_flat_client(
     imports_content += "\nfrom .runtime.http_limits import apply_http_max_connections"
     imports_content += "\nfrom .runtime.http_retry import call_with_retry_async, call_with_retry_sync, resolve_max_attempts"
     imports_content += "\nfrom .runtime.logging import CamundaLogger, NullLogger, SdkLogger, create_logger"
-    imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error"
+    imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error, backpressure_recorded, mark_backpressure_recorded"
     imports_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError, eventual_poll, eventual_poll_async"
     imports_content += "\nfrom .runtime.typed_variables import VariableMap"
     imports_content += "\nfrom .runtime.clock import Clock, live_clock"

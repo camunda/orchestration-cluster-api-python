@@ -691,3 +691,88 @@ def test_create_deployment_upload_not_retried(code: int) -> None:
             )
         )
     assert script.hits == 1
+
+
+# --- 429 is recorded before the attempt's permit is released (review of #614) -------
+
+
+class _OrderLog:
+    """Wraps the real gate and logs acquire / backpressure / release in call order."""
+
+    def __init__(self, inner: Any, is_async: bool) -> None:
+        self.inner = inner
+        self.events: list[str] = []
+        if is_async:
+
+            async def acquire() -> Any:
+                self.events.append("acquire")
+                return await inner.acquire()
+
+            async def release(token: Any = None) -> None:
+                self.events.append("release")
+                await inner.release(token)
+
+            async def record_backpressure() -> None:
+                self.events.append("backpressure")
+                await inner.record_backpressure()
+
+            async def record_healthy_hint() -> None:
+                await inner.record_healthy_hint()
+        else:
+
+            def acquire() -> Any:  # type: ignore[misc]
+                self.events.append("acquire")
+                return inner.acquire()
+
+            def release(token: Any = None) -> None:  # type: ignore[misc]
+                self.events.append("release")
+                inner.release(token)
+
+            def record_backpressure() -> None:  # type: ignore[misc]
+                self.events.append("backpressure")
+                inner.record_backpressure()
+
+            def record_healthy_hint() -> None:  # type: ignore[misc]
+                inner.record_healthy_hint()
+
+        self.acquire = acquire
+        self.release = release
+        self.record_backpressure = record_backpressure
+        self.record_healthy_hint = record_healthy_hint
+
+
+@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
+@pytest.mark.parametrize("consistency", [False, True], ids=["plain", "consistency"])
+def test_429_recorded_once_before_permit_release(
+    is_async: bool, consistency: bool
+) -> None:
+    """Every 429 attempt records backpressure while it still holds its permit, so a
+    queued caller never wakes under the old cap, and each 429 is counted exactly once
+    (not again by the retry callback or the outer handler)."""
+    import asyncio
+
+    from camunda_orchestration_sdk.runtime.eventual import ConsistencyOptions
+    from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
+
+    budget = 3
+    script = _Script("/process-instances/1", [429])
+    kwargs: dict[str, Any] = {
+        "configuration": _config(budget),
+        "clock": ManualClock(),
+        "httpx_args": {"transport": httpx.MockTransport(script)},
+    }
+    opts = ConsistencyOptions(wait_up_to_ms=60_000) if consistency else None
+    client: Any = CamundaAsyncClient(**kwargs) if is_async else CamundaClient(**kwargs)
+    log = _OrderLog(client._bp, is_async)
+    client._bp = log
+
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        if is_async:
+            asyncio.run(
+                client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+            )
+        else:
+            client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
+
+    assert script.hits == budget
+    assert log.events == ["acquire", "backpressure", "release"] * budget
