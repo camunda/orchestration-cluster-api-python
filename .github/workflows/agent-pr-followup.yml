@@ -34,7 +34,7 @@ jobs:
       pull-requests: write     # attempt labels and the outcome comment
       issues: write            # PR comments go through the Issues API
       actions: read            # read the failing run's log
-    uses: camunda/sdk-infra/.github/workflows/sdk-agent-pr-followup.yml@4e1b12d4a6bfafd60da42b21c58b165193c99128 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-agent-pr-followup.yml@1fb40f169af2293cc1e8ccf591ba76ff9fea6c11 # v1
     # Explicit rather than `inherit`: the shared workflow needs only Vault auth,
     # and this job hands the repo to an LLM agent.
     secrets:
@@ -42,15 +42,3 @@ jobs:
       VAULT_JWT_PATH: ${{ secrets.VAULT_JWT_PATH }}
       VAULT_JWT_ROLE: ${{ secrets.VAULT_JWT_ROLE }}
       VAULT_JWT_AUDIENCE: ${{ secrets.VAULT_JWT_AUDIENCE }}
-    with:
-      language: python
-      verify-commands: |
-        uv run python scripts/check_example_coverage.py
-        uv run python scripts/check_method_example_completeness.py
-        make lint
-        make typecheck
-        make sync-readme-check
-        make test
-      # `uv run` resolves the environment and may re-pin the lockfile.
-      verify-artifacts: |
-        uv.lock
