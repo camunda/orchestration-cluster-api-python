@@ -1186,6 +1186,7 @@ All `CAMUNDA_*` environment variables recognised by the SDK. These can also be p
 | `CAMUNDA_WORKER_STARTUP_JITTER_MAX_SECONDS` | — | Default maximum startup jitter in seconds for all workers. |
 | `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED` | — | Retry of fail_job / throw_job_error without a job lease token after an unknown outcome: off (default) or within-lease (retry only until the job deadline minus the lease margin). |
 | `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS` | — | Safety margin in milliseconds before the job deadline at which within-lease retries stop. Default 2000. |
+| `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS` | — | Total attempts (first try included) for a call the server did not apply (429, 503, connect failure) and for job commands (complete / fail / throw error). Default 3. |
 | `CAMUNDA_HTTP_MAX_CONNECTIONS` | — | Maximum number of connections in the httpx connection pool. When set, the SDK builds its httpx clients with ``httpx.Limits(max_connections=N, max_keepalive_connections=N)``. An explicit ``limits`` entry in ``httpx_args`` takes precedence over this setting. |
 | `CAMUNDA_USER_AGENT` | — | Application user agent appended to the SDK ``User-Agent`` header. Every request leads with ``camunda-orchestration-sdk-python/<version>``; this value is appended after it, never replacing it. |
 | `CAMUNDA_MTLS_CERT_PATH` | — | Path to client certificate (PEM) for mTLS. |

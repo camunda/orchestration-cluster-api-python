@@ -12,6 +12,8 @@ Ported from the TypeScript SDK implementation.
 
 from __future__ import annotations
 
+import contextlib
+
 import asyncio
 import threading
 import weakref
@@ -469,3 +471,22 @@ class AsyncBackpressureManager:
             now_ms = _now_ms(self._clock)
             if self._adapter.on_healthy(now_ms):
                 self._condition.notify_all()
+
+
+_BP_RECORDED_ATTR = "_camunda_bp_recorded"
+
+
+def mark_backpressure_recorded(exc: BaseException) -> None:
+    """Mark an exception whose backpressure signal was already recorded on the gate.
+
+    The per-attempt wrapper records a 429 *before* releasing its permit, so a queued
+    caller never wakes under the old concurrency cap; the retry callback and the outer
+    handler then skip it instead of counting the same response twice.
+    """
+    with contextlib.suppress(Exception):  # exceptions with __slots__
+        setattr(exc, _BP_RECORDED_ATTR, True)
+
+
+def backpressure_recorded(exc: BaseException) -> bool:
+    """True if ``mark_backpressure_recorded`` was called on ``exc``."""
+    return bool(getattr(exc, _BP_RECORDED_ATTR, False))

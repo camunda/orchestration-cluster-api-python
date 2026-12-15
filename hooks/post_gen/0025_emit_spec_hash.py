@@ -51,8 +51,8 @@ def run(context: dict[str, str]) -> None:
         )
 
     content = (
-        '# Auto-generated \u2014 do not edit.\n'
-        '# SHA-256 digest of the OpenAPI spec this SDK was generated from.\n'
+        "# Auto-generated \u2014 do not edit.\n"
+        "# SHA-256 digest of the OpenAPI spec this SDK was generated from.\n"
         f'SPEC_HASH = "{spec_hash}"\n'
     )
 

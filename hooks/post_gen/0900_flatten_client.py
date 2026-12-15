@@ -16,6 +16,16 @@ _BP_EXEMPT_METHODS: frozenset[str] = frozenset(
     {"complete_job", "fail_job", "throw_job_error", "complete_user_task"}
 )
 
+# Gated methods that get exactly ONE HTTP attempt (no ordinary retry layer). The job
+# worker owns the retry policy for job activation (activation-specific backoff and error
+# counting), so the client wrapper must not add a second, ordinary retry layer under it.
+_SINGLE_ATTEMPT_METHODS: frozenset[str] = frozenset({"activate_jobs"})
+
+
+def _has_non_replayable_body(file_path: Path) -> bool:
+    """Whether the operation sends a multipart body (possibly a one-shot stream)."""
+    return ".to_multipart()" in file_path.read_text(encoding="utf-8")
+
 
 def to_camel_case(snake_str: str) -> str:
     components = snake_str.split("_")
@@ -630,9 +640,7 @@ def _compute_eventual_ops(metadata_path: Path | None) -> dict[str, bool]:
     return ops
 
 
-def generate_flat_client(
-    package_path: Path, metadata_path: Path | None = None
-) -> None:
+def generate_flat_client(package_path: Path, metadata_path: Path | None = None) -> None:
     api_dir = package_path / "api"
     if not api_dir.exists():
         print(f"API directory not found at {api_dir}")
@@ -693,6 +701,12 @@ def generate_flat_client(
             import_path = f".{'.'.join(rel_path.parts)}.{module_name}"
             method_name = module_name
             safe_py_identifier(method_name, "endpoint method name")
+            # A multipart body can carry a one-shot stream (File.payload) that a
+            # retry would re-send empty, so such calls get exactly one attempt.
+            _single_attempt = (
+                method_name in _SINGLE_ATTEMPT_METHODS
+                or _has_non_replayable_body(file_path)
+            )
             safe_dotted_import_path(import_path, "endpoint import path")
 
             # Lift path parameter annotations from str to semantic types
@@ -774,6 +788,11 @@ def generate_flat_client(
 
                 # Eventual consistency: add optional keyword-only consistency parameter
                 is_eventual = method_name in eventual_ops
+                attempts_expr = (
+                    "1"
+                    if _single_attempt
+                    else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
+                )
                 if is_eventual:
                     # Insert consistency param before **kwargs, ensuring it is
                     # keyword-only by inserting a bare ``*`` marker if the
@@ -814,34 +833,61 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        def _invoke():
-            return {method_name}_sync(**_kwargs)
-        def _on_retry(status: int) -> None:
-            if status == 429:
-                self._bp.record_backpressure()
+        _start = self._clock.now()
+        _deadline: float | None = None
         if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
+        _budget = {attempts_expr}
+        _try_no = [0]
+        def _invoke():
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
             _bp_permit = self._bp.acquire()
             try:
-                _result = eventual_poll("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
-                self._bp.record_healthy_hint()
-                return _result
-            except Exception as _exc:
-                if is_backpressure_error(_exc):
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
+                _attempt_no[0] += 1
+                _try_no[0] += 1
+                return {method_name}_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
                 raise
             finally:
                 self._bp.release(_bp_permit)
-        _bp_permit = self._bp.acquire()
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                self._bp.record_backpressure()
+        def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            try:
+                def _invoke_bounded():
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    return call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                _result = eventual_poll("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
+                self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                    self._bp.record_backpressure()
+                raise
         try:
-            _result = _invoke()
+            _result = call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 """)
                 else:
                     sync_methods.append(f"""
@@ -852,17 +898,35 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        _bp_permit = self._bp.acquire()
+        def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
+        _budget = {attempts_expr}
+        _try_no = [0]
+        def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = self._bp.acquire()
+            try:
+                _try_no[0] += 1
+                return {method_name}_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
+            finally:
+                self._bp.release(_bp_permit)
         try:
-            _result = {method_name}_sync(**_kwargs)
+            _result = call_with_retry_sync(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
-        finally:
-            self._bp.release(_bp_permit)
 """)
 
             if async_func:
@@ -940,6 +1004,11 @@ def generate_flat_client(
 
                 # Eventual consistency: add optional keyword-only consistency parameter
                 is_eventual = method_name in eventual_ops
+                attempts_expr = (
+                    "1"
+                    if _single_attempt
+                    else "resolve_max_attempts(self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS)"
+                )
                 if is_eventual:
                     if arg_strs[-1].startswith("**"):
                         kwargs_param = arg_strs.pop()
@@ -975,34 +1044,61 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        async def _invoke():
-            return await {method_name}_asyncio(**_kwargs)
-        def _on_retry(status: int) -> None:
-            if status == 429:
-                asyncio.create_task(self._bp.record_backpressure())
+        _start = self._clock.now()
+        _deadline: float | None = None
         if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
+        _budget = {attempts_expr}
+        _try_no = [0]
+        async def _invoke():
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
             _bp_permit = await self._bp.acquire()
             try:
-                _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke, consistency, _on_retry, self._clock)
-                await self._bp.record_healthy_hint()
-                return _result
-            except Exception as _exc:
-                if is_backpressure_error(_exc):
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
+                _attempt_no[0] += 1
+                _try_no[0] += 1
+                return await {method_name}_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
                 raise
             finally:
                 await self._bp.release(_bp_permit)
-        _bp_permit = await self._bp.acquire()
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                asyncio.create_task(self._bp.record_backpressure())
+        async def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            try:
+                async def _invoke_bounded():
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    return await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
+                await self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                    await self._bp.record_backpressure()
+                raise
         try:
-            _result = await _invoke()
+            _result = await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 """)
                 else:
                     async_methods.append(f"""
@@ -1013,17 +1109,35 @@ def generate_flat_client(
         _kwargs["client"] = self.client
         if "data" in _kwargs:
             _kwargs["body"] = _kwargs.pop("data"){tenant_id_injection}
-        _bp_permit = await self._bp.acquire()
+        async def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
+        _budget = {attempts_expr}
+        _try_no = [0]
+        async def _invoke_once():
+            # One admission permit per HTTP attempt (never held across retry backoff).
+            _bp_permit = await self._bp.acquire()
+            try:
+                _try_no[0] += 1
+                return await {method_name}_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
+            finally:
+                await self._bp.release(_bp_permit)
         try:
-            _result = await {method_name}_asyncio(**_kwargs)
+            _result = await call_with_retry_async(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
-        finally:
-            await self._bp.release(_bp_permit)
 """)
 
     # Add semantic type import for TYPE_CHECKING block
@@ -1074,9 +1188,7 @@ def generate_flat_client(
         """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
         self._httpx_args = ensure_user_agent_hook(self._httpx_args)
 '''
-    ua_anchor = (
-        "    _async_client: httpx.AsyncClient | None = field(default=None, init=False)\n"
-    )
+    ua_anchor = "    _async_client: httpx.AsyncClient | None = field(default=None, init=False)\n"
     assert class_content.count(ua_anchor) == 2, (
         "expected exactly two generated client classes with an _async_client field"
     )
@@ -1128,8 +1240,9 @@ def generate_flat_client(
     imports_content += "\nfrom .runtime.user_agent import asyncify_user_agent_hooks, ensure_user_agent_hook, inject_user_agent_hook"
     imports_content += "\nfrom .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled"
     imports_content += "\nfrom .runtime.http_limits import apply_http_max_connections"
+    imports_content += "\nfrom .runtime.http_retry import call_with_retry_async, call_with_retry_sync, is_not_applied, resolve_max_attempts"
     imports_content += "\nfrom .runtime.logging import CamundaLogger, NullLogger, SdkLogger, create_logger"
-    imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error"
+    imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error, backpressure_recorded, mark_backpressure_recorded"
     imports_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError, eventual_poll, eventual_poll_async"
     imports_content += "\nfrom .runtime.typed_variables import VariableMap"
     imports_content += "\nfrom .runtime.clock import Clock, live_clock"

@@ -14,6 +14,7 @@ from .logging import SdkLogger, NullLogger
 from camunda_orchestration_sdk.models.activated_job_result import ActivatedJobResult
 from camunda_orchestration_sdk.models.job_completion_request import JobCompletionRequest
 from . import contract_kernel as kernel
+from .http_retry import DEFAULT_HTTP_RETRY_MAX_ATTEMPTS
 from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient
 
 _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
@@ -292,8 +293,12 @@ class JobWorker:
     def stop(self) -> None: ...
     async def aclose(self) -> None: ...
     async def poll_loop(self) -> None: ...
+    _activation_backoff_base_ms: int = 2000
+    _activation_backoff_max_ms: int = 60_000
+    _idle_poll_wait_s: float = 0.1
+    def _activation_backoff_s(self, consecutive_errors: int) -> float: ...
     async def _poll_for_jobs(self) -> None: ...
-    _job_command_max_attempts: int = 5
+    _job_command_max_attempts: int = DEFAULT_HTTP_RETRY_MAX_ATTEMPTS
     _job_command_backoff_base_s: float = 0.2
     _job_command_backoff_max_s: float = 5.0
     def _job_command_run(

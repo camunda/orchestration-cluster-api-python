@@ -109,6 +109,7 @@ def eventual_poll(
     options: ConsistencyOptions,
     on_retry: Callable[[int], None] | None = None,
     clock: Clock | None = None,
+    retry_rate_limited: bool = True,
 ) -> T:
     """Synchronous eventual consistency poller.
 
@@ -125,6 +126,9 @@ def eventual_poll(
             or 429 with backoff).  This lets callers observe retry-worthy
             backpressure signals (such as 429) that would otherwise be hidden
             from the outer wrapper, so they can update backpressure state.
+        retry_rate_limited: Whether the poller itself retries a 429. Pass ``False``
+            when *invoke* already applies a bounded HTTP retry policy, so the
+            attempt budget is not exceeded by a second retry layer.
 
     Returns:
         The result from *invoke* once consistent.
@@ -183,7 +187,7 @@ def eventual_poll(
 
             # 429 → rate limited, back off.  Notify the caller so backpressure
             # state can be updated even though the exception is swallowed here.
-            if status == 429 and remaining_ms > 0:
+            if status == 429 and retry_rate_limited and remaining_ms > 0:
                 if on_retry is not None:
                     on_retry(429)
                 delay = interval * 2
@@ -212,6 +216,7 @@ async def eventual_poll_async(
     options: ConsistencyOptions,
     on_retry: Callable[[int], None] | None = None,
     clock: Clock | None = None,
+    retry_rate_limited: bool = True,
 ) -> T:
     """Asynchronous eventual consistency poller.
 
@@ -286,7 +291,7 @@ async def eventual_poll_async(
 
             # 429 → rate limited, back off.  Notify the caller so backpressure
             # state can be updated even though the exception is swallowed here.
-            if status == 429 and remaining_ms > 0:
+            if status == 429 and retry_rate_limited and remaining_ms > 0:
                 if on_retry is not None:
                     on_retry(429)
                 delay = interval * 2

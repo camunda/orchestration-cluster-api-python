@@ -64,7 +64,9 @@ def lift_nullable_enums(schemas: dict[str, Json]) -> int:
             continue
         all_of = schema.get("allOf")
         parts = [schema] + (
-            [p for p in all_of if isinstance(p, dict)] if isinstance(all_of, list) else []
+            [p for p in all_of if isinstance(p, dict)]
+            if isinstance(all_of, list)
+            else []
         )
         for part in parts:
             props = part.get("properties")
@@ -131,4 +133,6 @@ def run(context: dict[str, str]) -> None:
     if changed:
         with open(spec_path, "w", encoding="utf-8") as f:
             yaml.safe_dump(spec, f, sort_keys=False, allow_unicode=True)
-    print(f"[0150_nullable_enums_and_unions] made nullable explicit on {changed} schema(s)")
+    print(
+        f"[0150_nullable_enums_and_unions] made nullable explicit on {changed} schema(s)"
+    )

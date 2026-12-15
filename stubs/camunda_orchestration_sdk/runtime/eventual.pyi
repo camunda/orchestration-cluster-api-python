@@ -35,6 +35,7 @@ def eventual_poll(
     options: ConsistencyOptions,
     on_retry: Callable[[int], None] | None = None,
     clock: Clock | None = None,
+    retry_rate_limited: bool = True,
 ) -> T: ...
 async def eventual_poll_async(
     operation_id: str,
@@ -43,4 +44,5 @@ async def eventual_poll_async(
     options: ConsistencyOptions,
     on_retry: Callable[[int], None] | None = None,
     clock: Clock | None = None,
+    retry_rate_limited: bool = True,
 ) -> T: ...

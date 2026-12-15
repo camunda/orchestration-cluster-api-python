@@ -110,7 +110,9 @@ def derive_couplings(schemas: dict[str, Any]) -> list[tuple[str, str, str]]:
 def render(couplings: list[tuple[str, str, str]]) -> str:
     """Render the derived couplings as the generated Python module."""
     lines = [HEADER]
-    lines.append("\n# Ordered by schema then field so the table is stable across regenerations.\n")
+    lines.append(
+        "\n# Ordered by schema then field so the table is stable across regenerations.\n"
+    )
     lines.append("PRESENT_WHEN_COUPLINGS: tuple[PresentWhenCoupling, ...] = (\n")
     for schema_name, field_name, flag in couplings:
         lines.append(
@@ -136,7 +138,7 @@ def tolerate_absent_field(source: str, field: str) -> str:
     """
     return re.sub(
         r'd\.pop\((["\'])%s\1\)' % re.escape(field),
-        lambda m: f'd.pop({m.group(1)}{field}{m.group(1)}, None)',
+        lambda m: f"d.pop({m.group(1)}{field}{m.group(1)}, None)",
         source,
     )
 

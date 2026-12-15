@@ -33,7 +33,12 @@ from camunda_orchestration_sdk.runtime.configuration_resolver import (
 from camunda_orchestration_sdk.semantic_types import JobKey
 
 
-_CONFIG: CamundaSdkConfigPartial = {"CAMUNDA_REST_ADDRESS": "http://api.local/v2"}
+#: One attempt per call: these tests pin what a single response does to the gate, so the
+#: retry of not-applied calls (issue #612; see test_http_retry.py) is switched off.
+_CONFIG: CamundaSdkConfigPartial = {
+    "CAMUNDA_REST_ADDRESS": "http://api.local/v2",
+    "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS": "1",
+}
 
 #: A body the SDK can parse into a TopologyResponse, so a 200 is a genuine success.
 _TOPOLOGY_OK: dict[str, Any] = {

@@ -80,5 +80,9 @@ def run(context: dict[str, str]) -> None:
             module.write_text(updated, encoding="utf-8")
             rewritten += 1
     if rewritten == 0:
-        raise SystemExit("hook 1260: no model decodes a required field; generator output changed")
-    print(f"[1260_required_field_errors] {rewritten} model(s) report missing required fields")
+        raise SystemExit(
+            "hook 1260: no model decodes a required field; generator output changed"
+        )
+    print(
+        f"[1260_required_field_errors] {rewritten} model(s) report missing required fields"
+    )
