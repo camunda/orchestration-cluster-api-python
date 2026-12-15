@@ -52,6 +52,8 @@ from .runtime.backpressure import (
     BackpressureManager,
     AsyncBackpressureManager,
     is_backpressure_error,
+    backpressure_recorded,
+    mark_backpressure_recorded,
 )
 from .runtime.eventual import (
     ConsistencyOptions,
@@ -1207,13 +1209,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return activate_ad_hoc_sub_process_activities_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1230,7 +1242,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1305,6 +1317,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_agent_definition_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1313,7 +1334,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -1342,7 +1364,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -1358,7 +1380,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1430,6 +1452,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_agent_definitions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1438,7 +1469,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -1467,7 +1499,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -1483,7 +1515,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1566,13 +1598,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_agent_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1589,7 +1631,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1663,6 +1705,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_agent_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1671,7 +1722,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -1700,7 +1752,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -1716,7 +1768,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1795,6 +1847,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_agent_instance_history_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1803,7 +1864,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -1832,7 +1894,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -1848,7 +1910,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -1921,6 +1983,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_agent_instances_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -1929,7 +2000,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -1958,7 +2030,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -1974,7 +2046,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2059,13 +2131,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_agent_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2082,7 +2164,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2152,6 +2234,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_audit_log_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2160,7 +2251,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -2189,7 +2281,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -2205,7 +2297,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2278,6 +2370,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_audit_logs_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2286,7 +2387,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -2315,7 +2417,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -2331,7 +2433,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2375,13 +2477,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_authentication_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2398,7 +2510,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2479,6 +2591,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_own_authorizations_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2487,7 +2608,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -2516,7 +2638,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -2532,7 +2654,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2595,13 +2717,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_authorization_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2618,7 +2750,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2666,13 +2798,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_authorization_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2689,7 +2831,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2761,6 +2903,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_authorization_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2769,7 +2920,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -2798,7 +2950,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -2814,7 +2966,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -2889,6 +3041,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_authorizations_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -2897,7 +3058,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -2926,7 +3088,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -2942,7 +3104,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3006,13 +3168,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_authorization_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3029,7 +3201,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3078,13 +3250,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_history_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3101,7 +3283,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3168,13 +3350,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_history_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3191,7 +3383,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3236,13 +3428,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_runtime_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3259,7 +3461,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3325,13 +3527,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3348,7 +3560,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3392,13 +3604,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_runtime_backup_state_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3415,7 +3637,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3474,13 +3696,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3497,7 +3729,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3548,13 +3780,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_history_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3571,7 +3813,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3641,13 +3883,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_history_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3664,7 +3916,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3715,13 +3967,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_runtime_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3738,7 +4000,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3808,13 +4070,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3831,7 +4103,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3886,13 +4158,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_runtime_backup_state_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -3909,7 +4191,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -3977,13 +4259,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4000,7 +4292,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4059,13 +4351,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return list_history_backups_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4082,7 +4384,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4157,13 +4459,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return list_history_backups_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4180,7 +4492,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4232,13 +4544,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return list_runtime_backups_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4255,7 +4577,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4331,13 +4653,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return list_runtime_backups_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4354,7 +4686,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4401,13 +4733,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return sync_runtime_backup_state_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4424,7 +4766,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4487,13 +4829,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4510,7 +4862,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4572,13 +4924,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return take_history_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4595,7 +4957,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4673,13 +5035,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return take_history_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4696,7 +5068,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4756,13 +5128,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return take_runtime_backup_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4779,7 +5161,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4867,13 +5249,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return take_runtime_backup_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4890,7 +5282,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -4945,13 +5337,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return cancel_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -4968,7 +5370,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5041,6 +5443,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5049,7 +5460,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -5078,7 +5490,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -5094,7 +5506,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5150,13 +5562,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5173,7 +5595,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5247,6 +5669,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_batch_operation_items_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5255,7 +5686,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -5284,7 +5716,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -5300,7 +5732,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5373,6 +5805,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_batch_operations_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5381,7 +5822,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -5410,7 +5852,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -5426,7 +5868,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5482,13 +5924,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return suspend_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5505,7 +5957,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5585,6 +6037,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_cases_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5593,7 +6054,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -5622,7 +6084,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -5638,7 +6100,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5696,13 +6158,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return add_clock_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5719,7 +6191,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5766,13 +6238,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_clock_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5789,7 +6271,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5840,13 +6322,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return pin_clock_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5863,7 +6355,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5907,13 +6399,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return reset_clock_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -5930,7 +6432,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -5987,13 +6489,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return cancel_cluster_rebalance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6010,7 +6522,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6067,13 +6579,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_cluster_rebalance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6090,7 +6612,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6133,13 +6655,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_cluster_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6156,7 +6688,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6208,13 +6740,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_cluster_topology_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6231,7 +6773,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6273,13 +6815,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_cluster_upgrade_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6296,7 +6848,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6331,13 +6883,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6354,7 +6916,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6392,13 +6954,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_topology_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6415,7 +6987,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6493,13 +7065,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return trigger_cluster_rebalance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6516,7 +7098,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6569,13 +7151,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_global_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6592,7 +7184,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6648,13 +7240,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_tenant_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6671,7 +7273,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6716,13 +7318,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_global_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6739,7 +7351,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6790,13 +7402,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_tenant_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6813,7 +7435,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -6882,6 +7504,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_global_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -6890,7 +7521,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -6919,7 +7551,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -6935,7 +7567,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7013,6 +7645,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_tenant_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7021,7 +7662,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -7050,7 +7692,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -7066,7 +7708,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7142,6 +7784,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_cluster_variables_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7150,7 +7801,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -7179,7 +7831,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -7195,7 +7847,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7251,13 +7903,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_global_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7274,7 +7936,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7337,13 +7999,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_tenant_cluster_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7360,7 +8032,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7426,13 +8098,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return evaluate_conditionals_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7449,7 +8131,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7528,13 +8210,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return evaluate_decision_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7551,7 +8243,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7626,6 +8318,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_decision_definition_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7634,7 +8335,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -7663,7 +8365,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -7679,7 +8381,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7754,6 +8456,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_decision_definition_xml_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7762,7 +8473,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -7791,7 +8503,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -7807,7 +8519,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7882,6 +8594,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_decision_definitions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -7890,7 +8611,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -7919,7 +8641,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -7935,7 +8657,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -7989,13 +8711,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_decision_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8012,7 +8744,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8066,13 +8798,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_decision_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8089,7 +8831,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8167,6 +8909,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_decision_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8175,7 +8926,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -8204,7 +8956,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -8220,7 +8972,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8295,6 +9047,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_decision_instances_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8303,7 +9064,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -8332,7 +9094,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -8348,7 +9110,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8423,6 +9185,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_decision_requirements_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8431,7 +9202,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -8460,7 +9232,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -8476,7 +9248,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8551,6 +9323,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_decision_requirements_xml_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8559,7 +9340,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -8588,7 +9370,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -8604,7 +9386,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8679,6 +9461,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_decision_requirements_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8687,7 +9478,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -8716,7 +9508,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -8732,7 +9524,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8791,13 +9583,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_document_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8808,7 +9610,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8864,13 +9666,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_document_link_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8887,7 +9699,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -8963,13 +9775,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_documents_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -8980,7 +9802,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9025,13 +9847,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_document_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9048,7 +9880,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9101,13 +9933,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_document_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9124,7 +9966,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9189,13 +10031,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_element_instance_variables_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9212,7 +10064,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9287,6 +10139,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_element_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9295,7 +10156,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -9324,7 +10186,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -9340,7 +10202,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9432,6 +10294,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_element_instance_incidents_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9440,7 +10311,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -9469,7 +10341,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -9485,7 +10357,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9569,6 +10441,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_element_instance_wait_states_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9577,7 +10458,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -9606,7 +10488,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -9622,7 +10504,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9697,6 +10579,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_element_instances_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9705,7 +10596,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -9734,7 +10626,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -9750,7 +10642,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9802,13 +10694,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_cluster_exporting_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9825,7 +10727,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9876,13 +10778,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_exporting_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9899,7 +10811,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -9953,13 +10865,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return pause_cluster_exporting_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -9976,7 +10898,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10026,13 +10948,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return pause_exporting_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10049,7 +10981,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10094,13 +11026,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_cluster_exporting_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10117,7 +11059,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10155,13 +11097,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_exporting_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10178,7 +11130,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10240,13 +11192,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return evaluate_expression_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10263,7 +11225,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10333,6 +11295,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_form_by_key_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10341,7 +11312,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -10370,7 +11342,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -10386,7 +11358,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10441,13 +11413,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_global_task_listener_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10464,7 +11446,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10509,13 +11491,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_global_task_listener_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10532,7 +11524,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10599,6 +11591,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_global_task_listener_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10607,7 +11608,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -10636,7 +11638,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -10652,7 +11654,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10727,6 +11729,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_global_task_listeners_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10735,7 +11746,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -10764,7 +11776,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -10780,7 +11792,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10836,13 +11848,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_global_task_listener_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10859,7 +11881,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10916,13 +11938,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_client_to_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -10939,7 +11971,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -10990,13 +12022,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_mapping_rule_to_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11013,7 +12055,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11063,13 +12105,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_user_to_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11086,7 +12138,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11150,13 +12202,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11173,7 +12235,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11214,13 +12276,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11237,7 +12309,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11306,6 +12378,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11314,7 +12395,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11343,7 +12425,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -11359,7 +12441,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11437,6 +12519,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_clients_for_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11445,7 +12536,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11474,7 +12566,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -11490,7 +12582,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11563,6 +12655,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_groups_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11571,7 +12672,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11600,7 +12702,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -11616,7 +12718,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11695,6 +12797,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_mapping_rules_for_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11703,7 +12814,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11732,7 +12844,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -11748,7 +12860,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11827,6 +12939,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_roles_for_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11835,7 +12956,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11864,7 +12986,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -11880,7 +13002,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -11958,6 +13080,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_users_for_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -11966,7 +13097,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -11995,7 +13127,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -12011,7 +13143,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12068,13 +13200,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_client_from_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12091,7 +13233,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12141,13 +13283,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_mapping_rule_from_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12164,7 +13316,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12216,13 +13368,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_user_from_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12239,7 +13401,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12287,13 +13449,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12310,7 +13482,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12380,6 +13552,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_incident_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12388,7 +13569,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -12417,7 +13599,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -12433,7 +13615,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12514,6 +13696,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_statistics_by_definition_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12522,7 +13713,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -12551,7 +13743,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -12567,7 +13759,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12643,6 +13835,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_statistics_by_error_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12651,7 +13852,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -12680,7 +13882,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -12696,7 +13898,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12746,13 +13948,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resolve_incident_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12769,7 +13981,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12842,6 +14054,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_incidents_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12850,7 +14071,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -12879,7 +14101,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -12895,7 +14117,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -12964,13 +14186,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return activate_jobs_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -12981,7 +14213,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13160,6 +14392,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_global_job_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13168,7 +14409,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13197,7 +14439,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13213,7 +14455,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13294,6 +14536,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_job_error_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13302,7 +14553,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13331,7 +14583,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13347,7 +14599,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13430,6 +14682,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_job_time_series_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13438,7 +14699,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13467,7 +14729,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13483,7 +14745,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13558,6 +14820,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_job_type_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13566,7 +14837,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13595,7 +14867,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13611,7 +14883,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13692,6 +14964,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_job_worker_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13700,7 +14981,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13729,7 +15011,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13745,7 +15027,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13818,6 +15100,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_jobs_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13826,7 +15117,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -13855,7 +15147,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -13871,7 +15163,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -13970,13 +15262,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_job_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -13993,7 +15295,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14054,13 +15356,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_jobs_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14077,7 +15389,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14114,13 +15426,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_license_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14137,7 +15459,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14192,13 +15514,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14215,7 +15547,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14260,13 +15592,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14283,7 +15625,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14351,6 +15693,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14359,7 +15710,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -14388,7 +15740,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -14404,7 +15756,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14479,6 +15831,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14487,7 +15848,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -14516,7 +15878,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -14532,7 +15894,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14590,13 +15952,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14613,7 +15985,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14678,13 +16050,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return correlate_message_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14701,7 +16083,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14765,13 +16147,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return publish_message_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14788,7 +16180,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -14863,6 +16255,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_correlated_message_subscriptions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -14871,7 +16272,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -14900,7 +16302,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -14916,7 +16318,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15003,6 +16405,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_message_subscriptions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15011,7 +16422,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -15040,7 +16452,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -15056,7 +16468,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15138,13 +16550,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return activate_probes_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15161,7 +16583,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15227,13 +16649,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return answer_probe_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15250,7 +16682,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15335,13 +16767,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_probe_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15358,7 +16800,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15435,6 +16877,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_definition_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15443,7 +16894,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -15472,7 +16924,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -15488,7 +16940,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15563,6 +17015,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_definition_instance_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15571,7 +17032,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -15600,7 +17062,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -15616,7 +17078,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15700,6 +17162,15 @@ class CamundaClient:
                 return get_process_definition_instance_version_statistics_sync(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15708,7 +17179,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -15737,7 +17209,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -15753,7 +17225,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15832,6 +17304,15 @@ class CamundaClient:
                 return get_process_definition_message_subscription_statistics_sync(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15840,7 +17321,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -15869,7 +17351,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -15885,7 +17367,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -15967,6 +17449,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_definition_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -15975,7 +17466,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -16004,7 +17496,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -16020,7 +17512,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16097,6 +17589,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_definition_xml_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16105,7 +17606,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -16134,7 +17636,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -16150,7 +17652,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16229,6 +17731,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_start_process_form_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16237,7 +17748,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -16266,7 +17778,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -16282,7 +17794,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16358,13 +17870,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_process_definitions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16381,7 +17903,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16464,6 +17986,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_process_definition_variable_names_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16472,7 +18003,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -16501,7 +18033,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -16517,7 +18049,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16592,6 +18124,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_process_definitions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16600,7 +18141,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -16629,7 +18171,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -16645,7 +18187,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16724,13 +18266,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return suspend_process_definitions_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16747,7 +18299,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16812,13 +18364,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_process_instance_business_id_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16835,7 +18397,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16900,13 +18462,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return cancel_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -16923,7 +18495,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -16981,13 +18553,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return cancel_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17004,7 +18586,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17117,13 +18699,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17140,7 +18732,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17195,13 +18787,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17218,7 +18820,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17273,13 +18875,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17296,7 +18908,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17371,6 +18983,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17379,7 +19000,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -17408,7 +19030,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -17424,7 +19046,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17503,6 +19125,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_call_hierarchy_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17511,7 +19142,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -17540,7 +19172,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -17556,7 +19188,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17634,6 +19266,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_sequence_flows_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17642,7 +19283,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -17671,7 +19313,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -17687,7 +19329,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17765,6 +19407,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17773,7 +19424,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -17802,7 +19454,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -17818,7 +19470,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -17895,6 +19547,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_process_instance_wait_state_statistics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -17903,7 +19564,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -17932,7 +19594,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -17948,7 +19610,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18023,13 +19685,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return migrate_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18046,7 +19718,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18109,13 +19781,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return migrate_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18132,7 +19814,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18191,13 +19873,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return modify_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18214,7 +19906,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18279,13 +19971,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return modify_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18302,7 +20004,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18360,13 +20062,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resolve_incidents_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18383,7 +20095,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18436,13 +20148,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resolve_process_instance_incidents_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18459,7 +20181,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18516,13 +20238,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18539,7 +20271,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18598,13 +20330,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resume_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18621,7 +20363,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18712,6 +20454,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_process_instance_incidents_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18720,7 +20471,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -18749,7 +20501,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -18765,7 +20517,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18851,6 +20603,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_process_instances_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18859,7 +20620,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -18888,7 +20650,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -18904,7 +20666,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -18961,13 +20723,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return suspend_process_instance_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -18984,7 +20756,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19043,13 +20815,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return suspend_process_instances_batch_operation_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19066,7 +20848,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19129,13 +20911,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return change_cluster_mode_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19152,7 +20944,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19226,13 +21018,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return change_cluster_mode_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19249,7 +21051,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19291,13 +21093,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_restore_status_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19314,7 +21126,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19378,13 +21190,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return restore_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19401,7 +21223,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19488,13 +21310,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return restore_as_cluster_admin_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19511,7 +21343,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19591,13 +21423,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_deployment_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19608,7 +21450,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19683,13 +21525,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_resource_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19706,7 +21558,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19778,6 +21630,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_resource_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19786,7 +21647,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -19815,7 +21677,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -19831,7 +21693,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -19906,6 +21768,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_resource_content_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -19914,7 +21785,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -19943,7 +21815,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -19959,7 +21831,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20033,6 +21905,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_resource_content_binary_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20041,7 +21922,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -20070,7 +21952,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -20086,7 +21968,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20164,6 +22046,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_resources_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20172,7 +22063,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -20201,7 +22093,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -20217,7 +22109,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20272,13 +22164,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_role_to_client_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20295,7 +22197,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20345,13 +22247,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_role_to_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20368,7 +22280,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20419,13 +22331,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_role_to_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20442,7 +22364,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20492,13 +22414,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_role_to_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20515,7 +22447,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20564,13 +22496,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20587,7 +22529,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20628,13 +22570,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20651,7 +22603,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20720,6 +22672,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20728,7 +22689,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -20757,7 +22719,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -20773,7 +22735,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20851,6 +22813,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_clients_for_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20859,7 +22830,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -20888,7 +22860,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -20904,7 +22876,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -20981,6 +22953,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_groups_for_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -20989,7 +22970,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -21018,7 +23000,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -21034,7 +23016,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21113,6 +23095,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_mapping_rules_for_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21121,7 +23112,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -21150,7 +23142,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -21166,7 +23158,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21239,6 +23231,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_roles_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21247,7 +23248,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -21276,7 +23278,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -21292,7 +23294,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21368,6 +23370,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_users_for_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21376,7 +23387,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -21405,7 +23417,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -21421,7 +23433,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21477,13 +23489,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_role_from_client_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21500,7 +23522,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21551,13 +23573,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_role_from_group_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21574,7 +23606,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21624,13 +23656,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_role_from_mapping_rule_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21647,7 +23689,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21698,13 +23740,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_role_from_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21721,7 +23773,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21769,13 +23821,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_role_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21792,7 +23854,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21864,13 +23926,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return list_secrets_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21887,7 +23959,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -21964,13 +24036,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return resolve_secrets_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -21987,7 +24069,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22041,13 +24123,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_admin_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22064,7 +24156,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22123,13 +24215,23 @@ class CamundaClient:
                     _kwargs["body"] = _body
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return broadcast_signal_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22146,7 +24248,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22190,13 +24292,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return get_system_configuration_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22213,7 +24325,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22291,6 +24403,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_usage_metrics_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22299,7 +24420,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -22328,7 +24450,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -22344,7 +24466,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22400,13 +24522,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_client_to_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22423,7 +24555,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22474,13 +24606,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_group_to_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22497,7 +24639,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22547,13 +24689,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_mapping_rule_to_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22570,7 +24722,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22620,13 +24772,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_role_to_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22643,7 +24805,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22692,13 +24854,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_user_to_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22715,7 +24887,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22767,13 +24939,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22790,7 +24972,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22832,13 +25014,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22855,7 +25047,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -22925,6 +25117,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -22933,7 +25134,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -22962,7 +25164,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -22978,7 +25180,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23051,6 +25253,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_clients_for_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23059,7 +25270,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23088,7 +25300,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23104,7 +25316,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23178,6 +25390,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_group_ids_for_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23186,7 +25407,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23215,7 +25437,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23231,7 +25453,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23305,6 +25527,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_mapping_rules_for_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23313,7 +25544,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23342,7 +25574,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23358,7 +25590,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23432,6 +25664,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_roles_for_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23440,7 +25681,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23469,7 +25711,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23485,7 +25727,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23559,6 +25801,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_tenants_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23567,7 +25818,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23596,7 +25848,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23612,7 +25864,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23685,6 +25937,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_users_for_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23693,7 +25954,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -23722,7 +25984,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -23738,7 +26000,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23794,13 +26056,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_client_from_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23817,7 +26089,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23869,13 +26141,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_group_from_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23892,7 +26174,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -23942,13 +26224,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_mapping_rule_from_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -23965,7 +26257,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24017,13 +26309,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_role_from_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24040,7 +26342,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24091,13 +26393,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_user_from_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24114,7 +26426,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24162,13 +26474,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_tenant_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24185,7 +26507,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24237,13 +26559,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return create_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24260,7 +26592,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24301,13 +26633,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return delete_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24324,7 +26666,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24393,6 +26735,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24401,7 +26752,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -24430,7 +26782,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -24446,7 +26798,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24519,6 +26871,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_users_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24527,7 +26888,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -24556,7 +26918,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -24572,7 +26934,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24623,13 +26985,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_user_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24646,7 +27018,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24704,13 +27076,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return assign_user_task_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24727,7 +27109,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24854,6 +27236,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_user_task_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24862,7 +27253,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -24891,7 +27283,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -24907,7 +27299,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -24981,6 +27373,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_user_task_form_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -24989,7 +27390,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25018,7 +27420,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25034,7 +27436,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25107,13 +27509,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return lookup_user_task_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25130,7 +27542,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25206,6 +27618,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_user_task_audit_logs_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25214,7 +27635,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25243,7 +27665,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25259,7 +27681,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25342,6 +27764,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_user_task_effective_variables_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25350,7 +27781,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25379,7 +27811,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25395,7 +27827,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25478,6 +27910,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_user_task_variables_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25486,7 +27927,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25515,7 +27957,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25531,7 +27973,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25604,6 +28046,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_user_tasks_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25612,7 +28063,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25641,7 +28093,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25657,7 +28109,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25703,13 +28155,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return unassign_user_task_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25726,7 +28188,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25786,13 +28248,23 @@ class CamundaClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 return update_user_task_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25809,7 +28281,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -25885,6 +28357,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_variable_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -25893,7 +28374,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -25922,7 +28404,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -25938,7 +28420,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -26019,6 +28501,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return get_variable_history_item_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -26027,7 +28518,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -26056,7 +28548,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -26072,7 +28564,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -26167,6 +28659,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_variable_history_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -26175,7 +28676,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -26204,7 +28706,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -26220,7 +28722,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -26301,6 +28803,15 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 return search_variables_sync(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 self._bp.release(_bp_permit)
 
@@ -26309,7 +28820,8 @@ class CamundaClient:
                 self._bp.record_backpressure()
 
         def _on_not_applied(_exc: BaseException) -> None:
-            self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -26338,7 +28850,7 @@ class CamundaClient:
                 self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     self._bp.record_backpressure()
                 raise
         try:
@@ -26354,7 +28866,7 @@ class CamundaClient:
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
             raise
 
@@ -26784,13 +29296,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -26807,7 +29329,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -26882,6 +29404,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_agent_definition_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -26890,7 +29421,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -26919,7 +29451,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -26935,7 +29467,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27007,6 +29539,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_agent_definitions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27015,7 +29556,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27044,7 +29586,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27060,7 +29602,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27143,13 +29685,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_agent_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27166,7 +29718,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27240,6 +29792,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_agent_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27248,7 +29809,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27277,7 +29839,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27293,7 +29855,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27372,6 +29934,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_agent_instance_history_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27380,7 +29951,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27409,7 +29981,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27425,7 +29997,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27498,6 +30070,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_agent_instances_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27506,7 +30087,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27535,7 +30117,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27551,7 +30133,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27636,13 +30218,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_agent_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27659,7 +30251,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27729,6 +30321,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_audit_log_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27737,7 +30338,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27766,7 +30368,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27782,7 +30384,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27857,6 +30459,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_audit_logs_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27865,7 +30476,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -27894,7 +30506,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -27910,7 +30522,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -27954,13 +30566,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_authentication_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -27977,7 +30599,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28058,6 +30680,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_own_authorizations_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28066,7 +30697,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -28095,7 +30727,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -28111,7 +30743,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28174,13 +30806,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_authorization_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28197,7 +30839,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28245,13 +30887,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_authorization_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28268,7 +30920,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28342,6 +30994,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_authorization_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28350,7 +31011,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -28379,7 +31041,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -28395,7 +31057,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28470,6 +31132,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_authorizations_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28478,7 +31149,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -28507,7 +31179,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -28523,7 +31195,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28587,13 +31259,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_authorization_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28610,7 +31292,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28661,13 +31343,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_history_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28684,7 +31376,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28751,13 +31443,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28774,7 +31476,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28821,13 +31523,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_runtime_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28844,7 +31556,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28910,13 +31622,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -28933,7 +31655,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -28977,13 +31699,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_runtime_backup_state_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29000,7 +31732,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29059,7 +31791,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -29068,6 +31801,15 @@ class CamundaAsyncClient:
                 return await delete_runtime_backup_state_as_cluster_admin_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29084,7 +31826,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29137,13 +31879,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_history_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29160,7 +31912,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29230,13 +31982,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29253,7 +32015,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29304,13 +32066,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_runtime_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29327,7 +32099,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29397,13 +32169,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29420,7 +32202,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29475,13 +32257,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_runtime_backup_state_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29498,7 +32290,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29566,7 +32358,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -29575,6 +32368,15 @@ class CamundaAsyncClient:
                 return await get_runtime_backup_state_as_cluster_admin_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29591,7 +32393,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29652,13 +32454,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await list_history_backups_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29675,7 +32487,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29750,13 +32562,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29773,7 +32595,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29827,13 +32649,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await list_runtime_backups_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29850,7 +32682,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29926,13 +32758,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -29949,7 +32791,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -29996,13 +32838,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await sync_runtime_backup_state_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30019,7 +32871,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30082,7 +32934,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -30091,6 +32944,15 @@ class CamundaAsyncClient:
                 return await sync_runtime_backup_state_as_cluster_admin_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30107,7 +32969,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30171,13 +33033,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await take_history_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30194,7 +33066,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30272,13 +33144,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30295,7 +33177,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30357,13 +33239,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await take_runtime_backup_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30380,7 +33272,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30468,13 +33360,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30491,7 +33393,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30546,13 +33448,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await cancel_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30569,7 +33481,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30642,6 +33554,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30650,7 +33571,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -30679,7 +33601,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -30695,7 +33617,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30751,13 +33673,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30774,7 +33706,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30848,6 +33780,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_batch_operation_items_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30856,7 +33797,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -30885,7 +33827,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -30901,7 +33843,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -30974,6 +33916,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_batch_operations_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -30982,7 +33933,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -31011,7 +33963,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -31027,7 +33979,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31083,13 +34035,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await suspend_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31106,7 +34068,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31186,6 +34148,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_cases_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31194,7 +34165,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -31223,7 +34195,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -31239,7 +34211,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31297,13 +34269,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await add_clock_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31320,7 +34302,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31367,13 +34349,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_clock_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31390,7 +34382,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31441,13 +34433,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await pin_clock_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31464,7 +34466,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31508,13 +34510,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await reset_clock_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31531,7 +34543,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31590,13 +34602,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await cancel_cluster_rebalance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31613,7 +34635,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31670,13 +34692,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_cluster_rebalance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31693,7 +34725,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31738,13 +34770,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_cluster_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31761,7 +34803,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31815,13 +34857,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_cluster_topology_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31838,7 +34890,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31882,13 +34934,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_cluster_upgrade_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31905,7 +34967,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -31940,13 +35002,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -31963,7 +35035,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32001,13 +35073,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_topology_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32024,7 +35106,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32102,13 +35184,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await trigger_cluster_rebalance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32125,7 +35217,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32178,13 +35270,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_global_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32201,7 +35303,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32257,13 +35359,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_tenant_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32280,7 +35392,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32325,13 +35437,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_global_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32348,7 +35470,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32399,13 +35521,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_tenant_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32422,7 +35554,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32491,6 +35623,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_global_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32499,7 +35640,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -32528,7 +35670,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -32544,7 +35686,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32622,6 +35764,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_tenant_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32630,7 +35781,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -32659,7 +35811,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -32675,7 +35827,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32751,6 +35903,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_cluster_variables_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32759,7 +35920,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -32788,7 +35950,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -32804,7 +35966,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32860,13 +36022,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_global_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32883,7 +36055,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -32946,13 +36118,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_tenant_cluster_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -32969,7 +36151,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33035,13 +36217,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await evaluate_conditionals_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33058,7 +36250,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33137,13 +36329,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await evaluate_decision_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33160,7 +36362,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33235,6 +36437,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_decision_definition_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33243,7 +36454,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -33272,7 +36484,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -33288,7 +36500,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33363,6 +36575,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_decision_definition_xml_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33371,7 +36592,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -33400,7 +36622,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -33416,7 +36638,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33491,6 +36713,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_decision_definitions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33499,7 +36730,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -33528,7 +36760,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -33544,7 +36776,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33598,13 +36830,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_decision_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33621,7 +36863,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33675,7 +36917,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -33684,6 +36927,15 @@ class CamundaAsyncClient:
                 return await delete_decision_instances_batch_operation_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33700,7 +36952,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33778,6 +37030,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_decision_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33786,7 +37047,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -33815,7 +37077,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -33831,7 +37093,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -33906,6 +37168,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_decision_instances_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -33914,7 +37185,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -33943,7 +37215,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -33959,7 +37231,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34034,6 +37306,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_decision_requirements_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34042,7 +37323,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -34071,7 +37353,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -34087,7 +37369,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34162,6 +37444,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_decision_requirements_xml_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34170,7 +37461,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -34199,7 +37491,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -34215,7 +37507,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34290,6 +37582,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_decision_requirements_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34298,7 +37599,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -34327,7 +37629,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -34343,7 +37645,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34402,13 +37704,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_document_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34419,7 +37731,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34477,13 +37789,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_document_link_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34500,7 +37822,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34576,13 +37898,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_documents_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34593,7 +37925,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34638,13 +37970,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_document_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34661,7 +38003,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34714,13 +38056,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_document_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34737,7 +38089,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34802,13 +38154,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_element_instance_variables_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34825,7 +38187,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -34900,6 +38262,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_element_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -34908,7 +38279,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -34937,7 +38309,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -34953,7 +38325,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35045,6 +38417,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_element_instance_incidents_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35053,7 +38434,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -35082,7 +38464,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -35098,7 +38480,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35182,6 +38564,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_element_instance_wait_states_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35190,7 +38581,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -35219,7 +38611,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -35235,7 +38627,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35310,6 +38702,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_element_instances_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35318,7 +38719,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -35347,7 +38749,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -35363,7 +38765,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35417,13 +38819,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_cluster_exporting_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35440,7 +38852,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35491,13 +38903,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_exporting_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35514,7 +38936,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35568,13 +38990,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await pause_cluster_exporting_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35591,7 +39023,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35643,13 +39075,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await pause_exporting_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35666,7 +39108,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35711,13 +39153,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_cluster_exporting_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35734,7 +39186,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35772,13 +39224,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_exporting_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35795,7 +39257,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35859,13 +39321,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await evaluate_expression_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35882,7 +39354,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -35952,6 +39424,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_form_by_key_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -35960,7 +39441,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -35989,7 +39471,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -36005,7 +39487,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36060,13 +39542,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_global_task_listener_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36083,7 +39575,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36128,13 +39620,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_global_task_listener_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36151,7 +39653,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36218,6 +39720,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_global_task_listener_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36226,7 +39737,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -36255,7 +39767,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -36271,7 +39783,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36346,6 +39858,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_global_task_listeners_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36354,7 +39875,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -36383,7 +39905,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -36399,7 +39921,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36455,13 +39977,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_global_task_listener_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36478,7 +40010,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36535,13 +40067,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_client_to_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36558,7 +40100,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36609,13 +40151,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_mapping_rule_to_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36632,7 +40184,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36684,13 +40236,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_user_to_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36707,7 +40269,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36771,13 +40333,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36794,7 +40366,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36835,13 +40407,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36858,7 +40440,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -36927,6 +40509,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -36935,7 +40526,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -36964,7 +40556,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -36980,7 +40572,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37058,6 +40650,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_clients_for_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37066,7 +40667,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -37095,7 +40697,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -37111,7 +40713,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37184,6 +40786,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_groups_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37192,7 +40803,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -37221,7 +40833,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -37237,7 +40849,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37316,6 +40928,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_mapping_rules_for_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37324,7 +40945,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -37353,7 +40975,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -37369,7 +40991,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37448,6 +41070,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_roles_for_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37456,7 +41087,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -37485,7 +41117,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -37501,7 +41133,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37579,6 +41211,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_users_for_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37587,7 +41228,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -37616,7 +41258,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -37632,7 +41274,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37689,13 +41331,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_client_from_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37712,7 +41364,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37762,13 +41414,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37785,7 +41447,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37837,13 +41499,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_user_from_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37860,7 +41532,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -37908,13 +41580,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -37931,7 +41613,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38001,6 +41683,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_incident_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38009,7 +41700,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38038,7 +41730,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38054,7 +41746,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38137,6 +41829,15 @@ class CamundaAsyncClient:
                 return await get_process_instance_statistics_by_definition_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38145,7 +41846,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38174,7 +41876,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38190,7 +41892,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38266,6 +41968,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_instance_statistics_by_error_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38274,7 +41985,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38303,7 +42015,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38319,7 +42031,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38369,13 +42081,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resolve_incident_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38392,7 +42114,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38465,6 +42187,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_incidents_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38473,7 +42204,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38502,7 +42234,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38518,7 +42250,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38587,13 +42319,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await activate_jobs_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38604,7 +42346,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38783,6 +42525,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_global_job_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38791,7 +42542,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38820,7 +42572,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38836,7 +42588,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -38917,6 +42669,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_job_error_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -38925,7 +42686,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -38954,7 +42716,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -38970,7 +42732,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39053,6 +42815,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_job_time_series_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39061,7 +42832,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -39090,7 +42862,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -39106,7 +42878,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39181,6 +42953,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_job_type_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39189,7 +42970,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -39218,7 +43000,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -39234,7 +43016,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39315,6 +43097,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_job_worker_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39323,7 +43114,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -39352,7 +43144,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -39368,7 +43160,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39441,6 +43233,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_jobs_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39449,7 +43250,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -39478,7 +43280,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -39494,7 +43296,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39593,13 +43395,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_job_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39616,7 +43428,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39677,13 +43489,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_jobs_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39700,7 +43522,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39737,13 +43559,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_license_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39760,7 +43592,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39815,13 +43647,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39838,7 +43680,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39883,13 +43725,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39906,7 +43758,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -39976,6 +43828,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -39984,7 +43845,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -40013,7 +43875,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -40029,7 +43891,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40104,6 +43966,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40112,7 +43983,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -40141,7 +44013,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -40157,7 +44029,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40215,13 +44087,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40238,7 +44120,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40303,13 +44185,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await correlate_message_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40326,7 +44218,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40390,13 +44282,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await publish_message_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40413,7 +44315,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40488,6 +44390,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_correlated_message_subscriptions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40496,7 +44407,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -40525,7 +44437,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -40541,7 +44453,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40628,6 +44540,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_message_subscriptions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40636,7 +44557,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -40665,7 +44587,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -40681,7 +44603,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40763,13 +44685,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await activate_probes_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40786,7 +44718,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40852,13 +44784,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await answer_probe_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40875,7 +44817,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -40960,13 +44902,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_probe_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -40983,7 +44935,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41060,6 +45012,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_definition_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41068,7 +45029,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41097,7 +45059,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41113,7 +45075,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41190,6 +45152,15 @@ class CamundaAsyncClient:
                 return await get_process_definition_instance_statistics_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41198,7 +45169,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41227,7 +45199,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41243,7 +45215,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41327,6 +45299,15 @@ class CamundaAsyncClient:
                 return await get_process_definition_instance_version_statistics_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41335,7 +45316,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41364,7 +45346,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41380,7 +45362,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41459,6 +45441,15 @@ class CamundaAsyncClient:
                 return await get_process_definition_message_subscription_statistics_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41467,7 +45458,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41496,7 +45488,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41512,7 +45504,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41594,6 +45586,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_definition_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41602,7 +45603,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41631,7 +45633,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41647,7 +45649,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41724,6 +45726,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_definition_xml_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41732,7 +45743,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41761,7 +45773,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41777,7 +45789,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41856,6 +45868,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_start_process_form_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -41864,7 +45885,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -41893,7 +45915,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -41909,7 +45931,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -41985,13 +46007,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_process_definitions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42008,7 +46040,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42091,6 +46123,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_process_definition_variable_names_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42099,7 +46140,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -42128,7 +46170,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -42144,7 +46186,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42219,6 +46261,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_process_definitions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42227,7 +46278,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -42256,7 +46308,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -42272,7 +46324,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42351,13 +46403,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await suspend_process_definitions_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42374,7 +46436,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42439,13 +46501,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_process_instance_business_id_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42462,7 +46534,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42527,13 +46599,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await cancel_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42550,7 +46632,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42608,13 +46690,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42631,7 +46723,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42744,13 +46836,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42767,7 +46869,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42822,13 +46924,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42845,7 +46957,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42900,13 +47012,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_process_instances_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -42923,7 +47045,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -42998,6 +47120,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43006,7 +47137,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -43035,7 +47167,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -43051,7 +47183,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43130,6 +47262,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_instance_call_hierarchy_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43138,7 +47279,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -43167,7 +47309,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -43183,7 +47325,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43261,6 +47403,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_instance_sequence_flows_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43269,7 +47420,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -43298,7 +47450,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -43314,7 +47466,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43392,6 +47544,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_process_instance_statistics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43400,7 +47561,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -43429,7 +47591,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -43445,7 +47607,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43524,6 +47686,15 @@ class CamundaAsyncClient:
                 return await get_process_instance_wait_state_statistics_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43532,7 +47703,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -43561,7 +47733,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -43577,7 +47749,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43652,13 +47824,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await migrate_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43675,7 +47857,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43738,7 +47920,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -43747,6 +47930,15 @@ class CamundaAsyncClient:
                 return await migrate_process_instances_batch_operation_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43763,7 +47955,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43822,13 +48014,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await modify_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43845,7 +48047,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43910,13 +48112,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await modify_process_instances_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -43933,7 +48145,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -43991,13 +48203,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resolve_incidents_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44014,7 +48236,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44067,13 +48289,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resolve_process_instance_incidents_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44090,7 +48322,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44147,13 +48379,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44170,7 +48412,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44229,13 +48471,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resume_process_instances_batch_operation_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44252,7 +48504,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44343,6 +48595,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_process_instance_incidents_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44351,7 +48612,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -44380,7 +48642,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -44396,7 +48658,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44482,6 +48744,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_process_instances_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44490,7 +48761,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -44519,7 +48791,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -44535,7 +48807,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44592,13 +48864,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await suspend_process_instance_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44615,7 +48897,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44674,7 +48956,8 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
@@ -44683,6 +48966,15 @@ class CamundaAsyncClient:
                 return await suspend_process_instances_batch_operation_asyncio(
                     **_kwargs
                 )
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44699,7 +48991,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44764,13 +49056,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await change_cluster_mode_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44787,7 +49089,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44861,13 +49163,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44884,7 +49196,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -44928,13 +49240,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_restore_status_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -44951,7 +49273,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45015,13 +49337,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await restore_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45038,7 +49370,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45125,13 +49457,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await restore_as_cluster_admin_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45148,7 +49490,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45228,13 +49570,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_deployment_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45245,7 +49597,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45320,13 +49672,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_resource_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45343,7 +49705,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45415,6 +49777,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_resource_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45423,7 +49794,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -45452,7 +49824,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -45468,7 +49840,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45545,6 +49917,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_resource_content_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45553,7 +49934,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -45582,7 +49964,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -45598,7 +49980,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45672,6 +50054,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_resource_content_binary_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45680,7 +50071,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -45709,7 +50101,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -45725,7 +50117,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45803,6 +50195,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_resources_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45811,7 +50212,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -45840,7 +50242,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -45856,7 +50258,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45913,13 +50315,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_role_to_client_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -45936,7 +50348,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -45988,13 +50400,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_role_to_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46011,7 +50433,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46062,13 +50484,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_role_to_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46085,7 +50517,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46135,13 +50567,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_role_to_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46158,7 +50600,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46207,13 +50649,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46230,7 +50682,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46271,13 +50723,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46294,7 +50756,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46363,6 +50825,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46371,7 +50842,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -46400,7 +50872,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -46416,7 +50888,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46494,6 +50966,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_clients_for_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46502,7 +50983,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -46531,7 +51013,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -46547,7 +51029,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46626,6 +51108,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_groups_for_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46634,7 +51125,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -46663,7 +51155,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -46679,7 +51171,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46758,6 +51250,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_mapping_rules_for_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46766,7 +51267,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -46795,7 +51297,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -46811,7 +51313,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -46884,6 +51386,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_roles_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -46892,7 +51403,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -46921,7 +51433,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -46937,7 +51449,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47015,6 +51527,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_users_for_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47023,7 +51544,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -47052,7 +51574,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -47068,7 +51590,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47124,13 +51646,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_role_from_client_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47147,7 +51679,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47198,13 +51730,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_role_from_group_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47221,7 +51763,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47271,13 +51813,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47294,7 +51846,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47345,13 +51897,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_role_from_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47368,7 +51930,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47416,13 +51978,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_role_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47439,7 +52011,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47511,13 +52083,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await list_secrets_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47534,7 +52116,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47611,13 +52193,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await resolve_secrets_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47634,7 +52226,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47688,13 +52280,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_admin_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47711,7 +52313,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47770,13 +52372,23 @@ class CamundaAsyncClient:
                     _kwargs["body"] = _body
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await broadcast_signal_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47793,7 +52405,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47839,13 +52451,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await get_system_configuration_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47862,7 +52484,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -47940,6 +52562,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_usage_metrics_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -47948,7 +52579,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -47977,7 +52609,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -47993,7 +52625,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48049,13 +52681,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_client_to_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48072,7 +52714,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48123,13 +52765,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_group_to_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48146,7 +52798,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48196,13 +52848,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48219,7 +52881,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48271,13 +52933,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_role_to_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48294,7 +52966,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48345,13 +53017,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_user_to_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48368,7 +53050,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48420,13 +53102,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48443,7 +53135,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48485,13 +53177,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48508,7 +53210,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48578,6 +53280,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48586,7 +53297,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -48615,7 +53327,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -48631,7 +53343,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48704,6 +53416,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_clients_for_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48712,7 +53433,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -48741,7 +53463,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -48757,7 +53479,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48831,6 +53553,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_group_ids_for_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48839,7 +53570,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -48868,7 +53600,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -48884,7 +53616,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -48958,6 +53690,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_mapping_rules_for_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -48966,7 +53707,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -48995,7 +53737,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -49011,7 +53753,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49085,6 +53827,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_roles_for_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49093,7 +53844,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -49122,7 +53874,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -49138,7 +53890,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49212,6 +53964,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_tenants_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49220,7 +53981,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -49249,7 +54011,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -49265,7 +54027,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49338,6 +54100,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_users_for_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49346,7 +54117,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -49375,7 +54147,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -49391,7 +54163,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49447,13 +54219,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_client_from_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49470,7 +54252,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49522,13 +54304,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_group_from_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49545,7 +54337,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49595,13 +54387,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49618,7 +54420,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49670,13 +54472,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_role_from_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49693,7 +54505,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49744,13 +54556,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_user_from_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49767,7 +54589,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49815,13 +54637,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_tenant_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49838,7 +54670,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49892,13 +54724,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await create_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49915,7 +54757,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -49956,13 +54798,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await delete_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -49979,7 +54831,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50048,6 +54900,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50056,7 +54917,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -50085,7 +54947,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -50101,7 +54963,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50174,6 +55036,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_users_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50182,7 +55053,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -50211,7 +55083,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -50227,7 +55099,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50278,13 +55150,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_user_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50301,7 +55183,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50359,13 +55241,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await assign_user_task_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50382,7 +55274,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50511,6 +55403,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_user_task_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50519,7 +55420,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -50548,7 +55450,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -50564,7 +55466,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50640,6 +55542,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_user_task_form_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50648,7 +55559,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -50677,7 +55589,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -50693,7 +55605,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50766,13 +55678,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await lookup_user_task_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50789,7 +55711,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -50865,6 +55787,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_user_task_audit_logs_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -50873,7 +55804,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -50902,7 +55834,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -50918,7 +55850,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51001,6 +55933,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_user_task_effective_variables_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51009,7 +55950,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51038,7 +55980,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51054,7 +55996,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51137,6 +56079,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_user_task_variables_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51145,7 +56096,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51174,7 +56126,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51190,7 +56142,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51265,6 +56217,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_user_tasks_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51273,7 +56234,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51302,7 +56264,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51318,7 +56280,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51368,13 +56330,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await unassign_user_task_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51391,7 +56363,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51451,13 +56423,23 @@ class CamundaAsyncClient:
             _kwargs["body"] = _kwargs.pop("data")
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 return await update_user_task_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51474,7 +56456,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51550,6 +56532,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_variable_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51558,7 +56549,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51587,7 +56579,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51603,7 +56595,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51684,6 +56676,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await get_variable_history_item_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51692,7 +56693,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51721,7 +56723,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51737,7 +56739,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51832,6 +56834,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_variable_history_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51840,7 +56851,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -51869,7 +56881,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -51885,7 +56897,7 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
 
@@ -51966,6 +56978,15 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 return await search_variables_asyncio(**_kwargs)
+            except Exception as _bp_exc:
+                # Record backpressure while still holding the permit, so a queued caller
+                # never wakes and sends under the old concurrency cap.
+                if is_backpressure_error(_bp_exc) and not backpressure_recorded(
+                    _bp_exc
+                ):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
             finally:
                 await self._bp.release(_bp_permit)
 
@@ -51974,7 +56995,8 @@ class CamundaAsyncClient:
                 asyncio.create_task(self._bp.record_backpressure())
 
         async def _on_not_applied(_exc: BaseException) -> None:
-            await self._bp.record_backpressure()
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
 
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
@@ -52003,7 +57025,7 @@ class CamundaAsyncClient:
                 await self._bp.record_healthy_hint()
                 return _result
             except Exception as _exc:
-                if is_backpressure_error(_exc):
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                     await self._bp.record_backpressure()
                 raise
         try:
@@ -52019,6 +57041,6 @@ class CamundaAsyncClient:
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
-            if is_backpressure_error(_exc):
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
             raise
