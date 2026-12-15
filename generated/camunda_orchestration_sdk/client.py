@@ -1217,13 +1217,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return activate_ad_hoc_sub_process_activities_sync(**_kwargs)
+                _kept[:] = [activate_ad_hoc_sub_process_activities_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1239,9 +1242,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1308,6 +1312,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -1324,7 +1331,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_agent_definition_sync(**_kwargs)
+                _kept[:] = [get_agent_definition_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1352,7 +1359,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -1360,6 +1367,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_agent_definition",
@@ -1377,9 +1385,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1443,6 +1452,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -1459,7 +1471,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_agent_definitions_sync(**_kwargs)
+                _kept[:] = [search_agent_definitions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1487,7 +1499,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -1495,6 +1507,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_agent_definitions",
@@ -1512,9 +1525,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1608,13 +1622,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_agent_instance_sync(**_kwargs)
+                _kept[:] = [create_agent_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1630,9 +1647,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1698,6 +1716,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -1714,7 +1735,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_agent_instance_sync(**_kwargs)
+                _kept[:] = [get_agent_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1742,7 +1763,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -1750,6 +1771,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_agent_instance",
@@ -1767,9 +1789,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1840,6 +1863,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -1856,7 +1882,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_agent_instance_history_sync(**_kwargs)
+                _kept[:] = [search_agent_instance_history_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -1884,7 +1910,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -1892,6 +1918,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_agent_instance_history",
@@ -1909,9 +1936,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1976,6 +2004,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -1992,7 +2023,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_agent_instances_sync(**_kwargs)
+                _kept[:] = [search_agent_instances_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2020,7 +2051,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -2028,6 +2059,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_agent_instances",
@@ -2045,9 +2077,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2143,13 +2176,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_agent_instance_sync(**_kwargs)
+                _kept[:] = [update_agent_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2165,9 +2201,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2229,6 +2266,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -2245,7 +2285,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_audit_log_sync(**_kwargs)
+                _kept[:] = [get_audit_log_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2273,7 +2313,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -2281,6 +2321,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_audit_log",
@@ -2298,9 +2339,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2365,6 +2407,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -2381,7 +2426,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_audit_logs_sync(**_kwargs)
+                _kept[:] = [search_audit_logs_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2409,7 +2454,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -2417,6 +2462,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_audit_logs",
@@ -2434,9 +2480,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2491,13 +2538,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_authentication_sync(**_kwargs)
+                _kept[:] = [get_authentication_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2513,9 +2563,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2588,6 +2639,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -2604,7 +2658,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_own_authorizations_sync(**_kwargs)
+                _kept[:] = [search_own_authorizations_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2632,7 +2686,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -2640,6 +2694,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_own_authorizations",
@@ -2657,9 +2712,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2733,13 +2789,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_authorization_sync(**_kwargs)
+                _kept[:] = [create_authorization_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2755,9 +2814,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2816,13 +2876,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_authorization_sync(**_kwargs)
+                _kept[:] = [delete_authorization_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2838,9 +2901,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -2904,6 +2968,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -2920,7 +2987,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_authorization_sync(**_kwargs)
+                _kept[:] = [get_authorization_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -2948,7 +3015,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -2956,6 +3023,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_authorization",
@@ -2973,9 +3041,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3042,6 +3111,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -3058,7 +3130,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_authorizations_sync(**_kwargs)
+                _kept[:] = [search_authorizations_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3086,7 +3158,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -3094,6 +3166,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_authorizations",
@@ -3111,9 +3184,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3188,13 +3262,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_authorization_sync(**_kwargs)
+                _kept[:] = [update_authorization_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3210,9 +3287,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3272,13 +3350,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_history_backup_sync(**_kwargs)
+                _kept[:] = [delete_history_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3294,9 +3375,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3374,13 +3456,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_history_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [delete_history_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3396,9 +3481,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3454,13 +3540,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_runtime_backup_sync(**_kwargs)
+                _kept[:] = [delete_runtime_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3476,9 +3565,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3555,13 +3645,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_runtime_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [delete_runtime_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3577,9 +3670,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3634,13 +3728,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_runtime_backup_state_sync(**_kwargs)
+                _kept[:] = [delete_runtime_backup_state_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3656,9 +3753,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3728,13 +3826,18 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [
+                    delete_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3750,9 +3853,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3814,13 +3918,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_history_backup_sync(**_kwargs)
+                _kept[:] = [get_history_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3836,9 +3943,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -3919,13 +4027,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_history_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [get_history_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -3941,9 +4052,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4005,13 +4117,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_runtime_backup_sync(**_kwargs)
+                _kept[:] = [get_runtime_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4027,9 +4142,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4110,13 +4226,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_runtime_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [get_runtime_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4132,9 +4251,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4200,13 +4320,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_runtime_backup_state_sync(**_kwargs)
+                _kept[:] = [get_runtime_backup_state_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4222,9 +4345,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4303,13 +4427,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [get_runtime_backup_state_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4325,9 +4452,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4397,13 +4525,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return list_history_backups_sync(**_kwargs)
+                _kept[:] = [list_history_backups_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4419,9 +4550,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4507,13 +4639,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return list_history_backups_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [list_history_backups_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4529,9 +4664,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4594,13 +4730,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return list_runtime_backups_sync(**_kwargs)
+                _kept[:] = [list_runtime_backups_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4616,9 +4755,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4705,13 +4845,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return list_runtime_backups_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [list_runtime_backups_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4727,9 +4870,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4787,13 +4931,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return sync_runtime_backup_state_sync(**_kwargs)
+                _kept[:] = [sync_runtime_backup_state_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4809,9 +4956,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4885,13 +5033,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [sync_runtime_backup_state_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -4907,9 +5058,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -4982,13 +5134,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return take_history_backup_sync(**_kwargs)
+                _kept[:] = [take_history_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5004,9 +5159,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5095,13 +5251,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return take_history_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [take_history_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5117,9 +5276,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5190,13 +5350,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return take_runtime_backup_sync(**_kwargs)
+                _kept[:] = [take_runtime_backup_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5212,9 +5375,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5313,13 +5477,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return take_runtime_backup_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [take_runtime_backup_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5335,9 +5502,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5403,13 +5571,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return cancel_batch_operation_sync(**_kwargs)
+                _kept[:] = [cancel_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5425,9 +5596,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5492,6 +5664,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -5508,7 +5683,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_batch_operation_sync(**_kwargs)
+                _kept[:] = [get_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5536,7 +5711,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -5544,6 +5719,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_batch_operation",
@@ -5561,9 +5737,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5630,13 +5807,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_batch_operation_sync(**_kwargs)
+                _kept[:] = [resume_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5652,9 +5832,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5720,6 +5901,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -5736,7 +5920,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_batch_operation_items_sync(**_kwargs)
+                _kept[:] = [search_batch_operation_items_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5764,7 +5948,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -5772,6 +5956,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_batch_operation_items",
@@ -5789,9 +5974,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5856,6 +6042,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -5872,7 +6061,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_batch_operations_sync(**_kwargs)
+                _kept[:] = [search_batch_operations_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -5900,7 +6089,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -5908,6 +6097,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_batch_operations",
@@ -5925,9 +6115,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -5994,13 +6185,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return suspend_batch_operation_sync(**_kwargs)
+                _kept[:] = [suspend_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6016,9 +6210,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6090,6 +6285,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -6106,7 +6304,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_cases_sync(**_kwargs)
+                _kept[:] = [search_cases_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6134,7 +6332,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -6142,6 +6340,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_cases",
@@ -6159,9 +6358,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6230,13 +6430,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return add_clock_sync(**_kwargs)
+                _kept[:] = [add_clock_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6252,9 +6455,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6312,13 +6516,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_clock_sync(**_kwargs)
+                _kept[:] = [get_clock_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6334,9 +6541,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6398,13 +6606,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return pin_clock_sync(**_kwargs)
+                _kept[:] = [pin_clock_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6420,9 +6631,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6477,13 +6689,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return reset_clock_sync(**_kwargs)
+                _kept[:] = [reset_clock_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6499,9 +6714,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6569,13 +6785,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return cancel_cluster_rebalance_sync(**_kwargs)
+                _kept[:] = [cancel_cluster_rebalance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6591,9 +6810,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6661,13 +6881,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_cluster_rebalance_sync(**_kwargs)
+                _kept[:] = [get_cluster_rebalance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6683,9 +6906,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6739,13 +6963,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_cluster_status_sync(**_kwargs)
+                _kept[:] = [get_cluster_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6761,9 +6988,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6826,13 +7054,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_cluster_topology_sync(**_kwargs)
+                _kept[:] = [get_cluster_topology_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6848,9 +7079,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6903,13 +7135,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_cluster_upgrade_status_sync(**_kwargs)
+                _kept[:] = [get_cluster_upgrade_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6925,9 +7160,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -6973,13 +7209,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_status_sync(**_kwargs)
+                _kept[:] = [get_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -6995,9 +7234,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7046,13 +7286,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_topology_sync(**_kwargs)
+                _kept[:] = [get_topology_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7068,9 +7311,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7159,13 +7403,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return trigger_cluster_rebalance_sync(**_kwargs)
+                _kept[:] = [trigger_cluster_rebalance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7181,9 +7428,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7247,13 +7495,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_global_cluster_variable_sync(**_kwargs)
+                _kept[:] = [create_global_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7269,9 +7520,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7338,13 +7590,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_tenant_cluster_variable_sync(**_kwargs)
+                _kept[:] = [create_tenant_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7360,9 +7615,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7418,13 +7674,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_global_cluster_variable_sync(**_kwargs)
+                _kept[:] = [delete_global_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7440,9 +7699,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7504,13 +7764,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_tenant_cluster_variable_sync(**_kwargs)
+                _kept[:] = [delete_tenant_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7526,9 +7789,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7589,6 +7853,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -7605,7 +7872,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_global_cluster_variable_sync(**_kwargs)
+                _kept[:] = [get_global_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7633,7 +7900,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -7641,6 +7908,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_global_cluster_variable",
@@ -7658,9 +7926,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7730,6 +7999,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -7746,7 +8018,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_tenant_cluster_variable_sync(**_kwargs)
+                _kept[:] = [get_tenant_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7774,7 +8046,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -7782,6 +8054,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_tenant_cluster_variable",
@@ -7799,9 +8072,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -7869,6 +8143,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -7885,7 +8162,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_cluster_variables_sync(**_kwargs)
+                _kept[:] = [search_cluster_variables_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -7913,7 +8190,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -7921,6 +8198,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_cluster_variables",
@@ -7938,9 +8216,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8007,13 +8286,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_global_cluster_variable_sync(**_kwargs)
+                _kept[:] = [update_global_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8029,9 +8311,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8105,13 +8388,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_tenant_cluster_variable_sync(**_kwargs)
+                _kept[:] = [update_tenant_cluster_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8127,9 +8413,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8206,13 +8493,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return evaluate_conditionals_sync(**_kwargs)
+                _kept[:] = [evaluate_conditionals_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8228,9 +8518,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8320,13 +8611,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return evaluate_decision_sync(**_kwargs)
+                _kept[:] = [evaluate_decision_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8342,9 +8636,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8411,6 +8706,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -8427,7 +8725,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_decision_definition_sync(**_kwargs)
+                _kept[:] = [get_decision_definition_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8455,7 +8753,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -8463,6 +8761,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_decision_definition",
@@ -8480,9 +8779,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8549,6 +8849,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -8565,7 +8868,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_decision_definition_xml_sync(**_kwargs)
+                _kept[:] = [get_decision_definition_xml_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8593,7 +8896,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -8601,6 +8904,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_decision_definition_xml",
@@ -8618,9 +8922,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8687,6 +8992,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -8703,7 +9011,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_decision_definitions_sync(**_kwargs)
+                _kept[:] = [search_decision_definitions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8731,7 +9039,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -8739,6 +9047,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_decision_definitions",
@@ -8756,9 +9065,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8823,13 +9133,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_decision_instance_sync(**_kwargs)
+                _kept[:] = [delete_decision_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8845,9 +9158,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -8912,13 +9226,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_decision_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [delete_decision_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -8934,9 +9251,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9006,6 +9324,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -9022,7 +9343,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_decision_instance_sync(**_kwargs)
+                _kept[:] = [get_decision_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9050,7 +9371,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -9058,6 +9379,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_decision_instance",
@@ -9075,9 +9397,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9144,6 +9467,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -9160,7 +9486,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_decision_instances_sync(**_kwargs)
+                _kept[:] = [search_decision_instances_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9188,7 +9514,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -9196,6 +9522,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_decision_instances",
@@ -9213,9 +9540,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9282,6 +9610,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -9298,7 +9629,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_decision_requirements_sync(**_kwargs)
+                _kept[:] = [get_decision_requirements_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9326,7 +9657,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -9334,6 +9665,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_decision_requirements",
@@ -9351,9 +9683,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9420,6 +9753,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -9436,7 +9772,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_decision_requirements_xml_sync(**_kwargs)
+                _kept[:] = [get_decision_requirements_xml_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9464,7 +9800,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -9472,6 +9808,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_decision_requirements_xml",
@@ -9489,9 +9826,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9558,6 +9896,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -9574,7 +9915,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_decision_requirements_sync(**_kwargs)
+                _kept[:] = [search_decision_requirements_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9602,7 +9943,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -9610,6 +9951,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_decision_requirements",
@@ -9627,9 +9969,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9697,13 +10040,16 @@ class CamundaClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_document_sync(**_kwargs)
+                _kept[:] = [create_document_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9719,9 +10065,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9788,13 +10135,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_document_link_sync(**_kwargs)
+                _kept[:] = [create_document_link_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9810,9 +10160,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9897,13 +10248,16 @@ class CamundaClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_documents_sync(**_kwargs)
+                _kept[:] = [create_documents_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9919,9 +10273,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -9977,13 +10332,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_document_sync(**_kwargs)
+                _kept[:] = [delete_document_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -9999,9 +10357,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10065,13 +10424,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_document_sync(**_kwargs)
+                _kept[:] = [get_document_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10087,9 +10449,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10165,13 +10528,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_element_instance_variables_sync(**_kwargs)
+                _kept[:] = [create_element_instance_variables_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10187,9 +10553,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10256,6 +10623,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -10272,7 +10642,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_element_instance_sync(**_kwargs)
+                _kept[:] = [get_element_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10300,7 +10670,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -10308,6 +10678,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_element_instance",
@@ -10325,9 +10696,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10411,6 +10783,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -10427,7 +10802,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_element_instance_incidents_sync(**_kwargs)
+                _kept[:] = [search_element_instance_incidents_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10455,7 +10830,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -10463,6 +10838,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_element_instance_incidents",
@@ -10480,9 +10856,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10558,6 +10935,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -10574,7 +10954,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_element_instance_wait_states_sync(**_kwargs)
+                _kept[:] = [search_element_instance_wait_states_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10602,7 +10982,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -10610,6 +10990,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_element_instance_wait_states",
@@ -10627,9 +11008,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10696,6 +11078,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -10712,7 +11097,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_element_instances_sync(**_kwargs)
+                _kept[:] = [search_element_instances_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10740,7 +11125,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -10748,6 +11133,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_element_instances",
@@ -10765,9 +11151,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10830,13 +11217,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_cluster_exporting_status_sync(**_kwargs)
+                _kept[:] = [get_cluster_exporting_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10852,9 +11242,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -10916,13 +11307,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_exporting_status_sync(**_kwargs)
+                _kept[:] = [get_exporting_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -10938,9 +11332,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11005,13 +11400,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return pause_cluster_exporting_sync(**_kwargs)
+                _kept[:] = [pause_cluster_exporting_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11027,9 +11425,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11090,13 +11489,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return pause_exporting_sync(**_kwargs)
+                _kept[:] = [pause_exporting_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11112,9 +11514,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11170,13 +11573,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_cluster_exporting_sync(**_kwargs)
+                _kept[:] = [resume_cluster_exporting_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11192,9 +11598,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11243,13 +11650,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_exporting_sync(**_kwargs)
+                _kept[:] = [resume_exporting_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11265,9 +11675,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11340,13 +11751,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return evaluate_expression_sync(**_kwargs)
+                _kept[:] = [evaluate_expression_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11362,9 +11776,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11426,6 +11841,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -11442,7 +11860,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_form_by_key_sync(**_kwargs)
+                _kept[:] = [get_form_by_key_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11470,7 +11888,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -11478,6 +11896,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_form_by_key",
@@ -11495,9 +11914,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11563,13 +11983,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_global_task_listener_sync(**_kwargs)
+                _kept[:] = [create_global_task_listener_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11585,9 +12008,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11643,13 +12067,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_global_task_listener_sync(**_kwargs)
+                _kept[:] = [delete_global_task_listener_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11665,9 +12092,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11726,6 +12154,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -11742,7 +12173,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_global_task_listener_sync(**_kwargs)
+                _kept[:] = [get_global_task_listener_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11770,7 +12201,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -11778,6 +12209,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_global_task_listener",
@@ -11795,9 +12227,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -11864,6 +12297,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -11880,7 +12316,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_global_task_listeners_sync(**_kwargs)
+                _kept[:] = [search_global_task_listeners_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -11908,7 +12344,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -11916,6 +12352,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_global_task_listeners",
@@ -11933,9 +12370,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12002,13 +12440,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_global_task_listener_sync(**_kwargs)
+                _kept[:] = [update_global_task_listener_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12024,9 +12465,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12094,13 +12536,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_client_to_group_sync(**_kwargs)
+                _kept[:] = [assign_client_to_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12116,9 +12561,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12180,13 +12626,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_mapping_rule_to_group_sync(**_kwargs)
+                _kept[:] = [assign_mapping_rule_to_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12202,9 +12651,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12265,13 +12715,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_user_to_group_sync(**_kwargs)
+                _kept[:] = [assign_user_to_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12287,9 +12740,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12364,13 +12818,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_group_sync(**_kwargs)
+                _kept[:] = [create_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12386,9 +12843,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12440,13 +12898,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_group_sync(**_kwargs)
+                _kept[:] = [delete_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12462,9 +12923,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12525,6 +12987,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -12541,7 +13006,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_group_sync(**_kwargs)
+                _kept[:] = [get_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12569,7 +13034,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -12577,6 +13042,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_group",
@@ -12594,9 +13060,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12666,6 +13133,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -12682,7 +13152,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_clients_for_group_sync(**_kwargs)
+                _kept[:] = [search_clients_for_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12710,7 +13180,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -12718,6 +13188,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_clients_for_group",
@@ -12735,9 +13206,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12802,6 +13274,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -12818,7 +13293,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_groups_sync(**_kwargs)
+                _kept[:] = [search_groups_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12846,7 +13321,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -12854,6 +13329,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_groups",
@@ -12871,9 +13347,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -12944,6 +13421,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -12960,7 +13440,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_mapping_rules_for_group_sync(**_kwargs)
+                _kept[:] = [search_mapping_rules_for_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -12988,7 +13468,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -12996,6 +13476,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_mapping_rules_for_group",
@@ -13013,9 +13494,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13086,6 +13568,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -13102,7 +13587,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_roles_for_group_sync(**_kwargs)
+                _kept[:] = [search_roles_for_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13130,7 +13615,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -13138,6 +13623,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_roles_for_group",
@@ -13155,9 +13641,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13227,6 +13714,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -13243,7 +13733,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_users_for_group_sync(**_kwargs)
+                _kept[:] = [search_users_for_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13271,7 +13761,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -13279,6 +13769,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_users_for_group",
@@ -13296,9 +13787,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13366,13 +13858,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_client_from_group_sync(**_kwargs)
+                _kept[:] = [unassign_client_from_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13388,9 +13883,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13451,13 +13947,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_mapping_rule_from_group_sync(**_kwargs)
+                _kept[:] = [unassign_mapping_rule_from_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13473,9 +13972,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13538,13 +14038,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_user_from_group_sync(**_kwargs)
+                _kept[:] = [unassign_user_from_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13560,9 +14063,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13621,13 +14125,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_group_sync(**_kwargs)
+                _kept[:] = [update_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13643,9 +14150,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13707,6 +14215,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -13723,7 +14234,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_incident_sync(**_kwargs)
+                _kept[:] = [get_incident_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13751,7 +14262,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -13759,6 +14270,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_incident",
@@ -13776,9 +14288,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13851,6 +14364,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -13867,7 +14383,9 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_statistics_by_definition_sync(**_kwargs)
+                _kept[:] = [
+                    get_process_instance_statistics_by_definition_sync(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -13895,7 +14413,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -13903,6 +14421,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_definition",
@@ -13920,9 +14439,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -13990,6 +14510,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14006,7 +14529,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_statistics_by_error_sync(**_kwargs)
+                _kept[:] = [get_process_instance_statistics_by_error_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14034,7 +14557,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -14042,6 +14565,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_statistics_by_error",
@@ -14059,9 +14583,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14122,13 +14647,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resolve_incident_sync(**_kwargs)
+                _kept[:] = [resolve_incident_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14144,9 +14672,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14211,6 +14740,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14227,7 +14759,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_incidents_sync(**_kwargs)
+                _kept[:] = [search_incidents_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14255,7 +14787,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -14263,6 +14795,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_incidents",
@@ -14280,9 +14813,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14360,13 +14894,16 @@ class CamundaClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return activate_jobs_sync(**_kwargs)
+                _kept[:] = [activate_jobs_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14382,9 +14919,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14555,6 +15093,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14571,7 +15112,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_global_job_statistics_sync(**_kwargs)
+                _kept[:] = [get_global_job_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14599,7 +15140,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -14607,6 +15148,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_global_job_statistics",
@@ -14624,9 +15166,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14699,6 +15242,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14715,7 +15261,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_job_error_statistics_sync(**_kwargs)
+                _kept[:] = [get_job_error_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14743,7 +15289,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -14751,6 +15297,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_job_error_statistics",
@@ -14768,9 +15315,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14845,6 +15393,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14861,7 +15412,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_job_time_series_statistics_sync(**_kwargs)
+                _kept[:] = [get_job_time_series_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -14889,7 +15440,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -14897,6 +15448,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_job_time_series_statistics",
@@ -14914,9 +15466,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -14983,6 +15536,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -14999,7 +15555,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_job_type_statistics_sync(**_kwargs)
+                _kept[:] = [get_job_type_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15027,7 +15583,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -15035,6 +15591,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_job_type_statistics",
@@ -15052,9 +15609,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15127,6 +15685,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -15143,7 +15704,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_job_worker_statistics_sync(**_kwargs)
+                _kept[:] = [get_job_worker_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15171,7 +15732,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -15179,6 +15740,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_job_worker_statistics",
@@ -15196,9 +15758,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15263,6 +15826,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -15279,7 +15845,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_jobs_sync(**_kwargs)
+                _kept[:] = [search_jobs_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15307,7 +15873,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -15315,6 +15881,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_jobs",
@@ -15332,9 +15899,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15444,13 +16012,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_job_sync(**_kwargs)
+                _kept[:] = [update_job_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15466,9 +16037,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15540,13 +16112,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_jobs_batch_operation_sync(**_kwargs)
+                _kept[:] = [update_jobs_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15562,9 +16137,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15612,13 +16188,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_license_sync(**_kwargs)
+                _kept[:] = [get_license_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15634,9 +16213,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15702,13 +16282,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_mapping_rule_sync(**_kwargs)
+                _kept[:] = [create_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15724,9 +16307,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15782,13 +16366,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_mapping_rule_sync(**_kwargs)
+                _kept[:] = [delete_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15804,9 +16391,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -15866,6 +16454,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -15882,7 +16473,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_mapping_rule_sync(**_kwargs)
+                _kept[:] = [get_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -15910,7 +16501,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -15918,6 +16509,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_mapping_rule",
@@ -15935,9 +16527,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16004,6 +16597,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -16020,7 +16616,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_mapping_rule_sync(**_kwargs)
+                _kept[:] = [search_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16048,7 +16644,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -16056,6 +16652,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_mapping_rule",
@@ -16073,9 +16670,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16144,13 +16742,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_mapping_rule_sync(**_kwargs)
+                _kept[:] = [update_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16166,9 +16767,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16244,13 +16846,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return correlate_message_sync(**_kwargs)
+                _kept[:] = [correlate_message_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16266,9 +16871,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16343,13 +16949,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return publish_message_sync(**_kwargs)
+                _kept[:] = [publish_message_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16365,9 +16974,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16434,6 +17044,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -16450,7 +17063,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_correlated_message_subscriptions_sync(**_kwargs)
+                _kept[:] = [search_correlated_message_subscriptions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16478,7 +17091,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -16486,6 +17099,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_correlated_message_subscriptions",
@@ -16503,9 +17117,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16584,6 +17199,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -16600,7 +17218,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_message_subscriptions_sync(**_kwargs)
+                _kept[:] = [search_message_subscriptions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16628,7 +17246,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -16636,6 +17254,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_message_subscriptions",
@@ -16653,9 +17272,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16748,13 +17368,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return activate_probes_sync(**_kwargs)
+                _kept[:] = [activate_probes_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16770,9 +17393,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16849,13 +17473,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return answer_probe_sync(**_kwargs)
+                _kept[:] = [answer_probe_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16871,9 +17498,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -16969,13 +17597,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_probe_sync(**_kwargs)
+                _kept[:] = [create_probe_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -16991,9 +17622,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17062,6 +17694,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17078,7 +17713,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_sync(**_kwargs)
+                _kept[:] = [get_process_definition_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17106,7 +17741,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17114,6 +17749,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition",
@@ -17131,9 +17767,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17200,6 +17837,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17216,7 +17856,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_instance_statistics_sync(**_kwargs)
+                _kept[:] = [get_process_definition_instance_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17244,7 +17884,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17252,6 +17892,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition_instance_statistics",
@@ -17269,9 +17910,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17345,6 +17987,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17361,9 +18006,9 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_instance_version_statistics_sync(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    get_process_definition_instance_version_statistics_sync(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17391,7 +18036,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17399,6 +18044,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition_instance_version_statistics",
@@ -17416,9 +18062,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17487,6 +18134,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17503,9 +18153,11 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_message_subscription_statistics_sync(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    get_process_definition_message_subscription_statistics_sync(
+                        **_kwargs
+                    )
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17533,7 +18185,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17541,6 +18193,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition_message_subscription_statistics",
@@ -17558,9 +18211,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17634,6 +18288,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17650,7 +18307,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_statistics_sync(**_kwargs)
+                _kept[:] = [get_process_definition_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17678,7 +18335,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17686,6 +18343,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition_statistics",
@@ -17703,9 +18361,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17774,6 +18433,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17790,7 +18452,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_definition_xml_sync(**_kwargs)
+                _kept[:] = [get_process_definition_xml_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17818,7 +18480,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17826,6 +18488,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_definition_xml",
@@ -17843,9 +18506,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -17916,6 +18580,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -17932,7 +18599,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_start_process_form_sync(**_kwargs)
+                _kept[:] = [get_start_process_form_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -17960,7 +18627,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -17968,6 +18635,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_start_process_form",
@@ -17985,9 +18653,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18074,13 +18743,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_process_definitions_sync(**_kwargs)
+                _kept[:] = [resume_process_definitions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18096,9 +18768,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18173,6 +18846,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -18189,7 +18865,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_process_definition_variable_names_sync(**_kwargs)
+                _kept[:] = [search_process_definition_variable_names_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18217,7 +18893,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -18225,6 +18901,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_process_definition_variable_names",
@@ -18242,9 +18919,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18311,6 +18989,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -18327,7 +19008,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_process_definitions_sync(**_kwargs)
+                _kept[:] = [search_process_definitions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18355,7 +19036,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -18363,6 +19044,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_process_definitions",
@@ -18380,9 +19062,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18472,13 +19155,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return suspend_process_definitions_sync(**_kwargs)
+                _kept[:] = [suspend_process_definitions_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18494,9 +19180,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18572,13 +19259,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_process_instance_business_id_sync(**_kwargs)
+                _kept[:] = [assign_process_instance_business_id_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18594,9 +19284,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18672,13 +19363,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return cancel_process_instance_sync(**_kwargs)
+                _kept[:] = [cancel_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18694,9 +19388,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18765,13 +19460,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return cancel_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [cancel_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18787,9 +19485,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -18913,13 +19612,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_process_instance_sync(**_kwargs)
+                _kept[:] = [create_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -18935,9 +19637,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19003,13 +19706,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_process_instance_sync(**_kwargs)
+                _kept[:] = [delete_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19025,9 +19731,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19093,13 +19800,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [delete_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19115,9 +19825,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19184,6 +19895,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -19200,7 +19914,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_sync(**_kwargs)
+                _kept[:] = [get_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19228,7 +19942,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -19236,6 +19950,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance",
@@ -19253,9 +19968,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19326,6 +20042,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -19342,7 +20061,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_call_hierarchy_sync(**_kwargs)
+                _kept[:] = [get_process_instance_call_hierarchy_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19370,7 +20089,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -19378,6 +20097,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_call_hierarchy",
@@ -19395,9 +20115,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19467,6 +20188,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -19483,7 +20207,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_sequence_flows_sync(**_kwargs)
+                _kept[:] = [get_process_instance_sequence_flows_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19511,7 +20235,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -19519,6 +20243,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_sequence_flows",
@@ -19536,9 +20261,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19608,6 +20334,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -19624,7 +20353,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_statistics_sync(**_kwargs)
+                _kept[:] = [get_process_instance_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19652,7 +20381,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -19660,6 +20389,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_statistics",
@@ -19677,9 +20407,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19748,6 +20479,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -19764,7 +20498,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_process_instance_wait_state_statistics_sync(**_kwargs)
+                _kept[:] = [get_process_instance_wait_state_statistics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19792,7 +20526,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -19800,6 +20534,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_process_instance_wait_state_statistics",
@@ -19817,9 +20552,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -19905,13 +20641,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return migrate_process_instance_sync(**_kwargs)
+                _kept[:] = [migrate_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -19927,9 +20666,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20003,13 +20743,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return migrate_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [migrate_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20025,9 +20768,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20097,13 +20841,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return modify_process_instance_sync(**_kwargs)
+                _kept[:] = [modify_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20119,9 +20866,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20197,13 +20945,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return modify_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [modify_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20219,9 +20970,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20290,13 +21042,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resolve_incidents_batch_operation_sync(**_kwargs)
+                _kept[:] = [resolve_incidents_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20312,9 +21067,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20378,13 +21134,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resolve_process_instance_incidents_sync(**_kwargs)
+                _kept[:] = [resolve_process_instance_incidents_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20400,9 +21159,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20470,13 +21230,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_process_instance_sync(**_kwargs)
+                _kept[:] = [resume_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20492,9 +21255,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20564,13 +21328,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resume_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [resume_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20586,9 +21353,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20671,6 +21439,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -20687,7 +21458,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_process_instance_incidents_sync(**_kwargs)
+                _kept[:] = [search_process_instance_incidents_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20715,7 +21486,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -20723,6 +21494,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_process_instance_incidents",
@@ -20740,9 +21512,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20820,6 +21593,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -20836,7 +21612,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_process_instances_sync(**_kwargs)
+                _kept[:] = [search_process_instances_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20864,7 +21640,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -20872,6 +21648,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_process_instances",
@@ -20889,9 +21666,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -20959,13 +21737,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return suspend_process_instance_sync(**_kwargs)
+                _kept[:] = [suspend_process_instance_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -20981,9 +21762,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21053,13 +21835,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return suspend_process_instances_batch_operation_sync(**_kwargs)
+                _kept[:] = [suspend_process_instances_batch_operation_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21075,9 +21860,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21151,13 +21937,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return change_cluster_mode_sync(**_kwargs)
+                _kept[:] = [change_cluster_mode_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21173,9 +21962,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21260,13 +22050,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return change_cluster_mode_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [change_cluster_mode_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21282,9 +22075,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21337,13 +22131,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_restore_status_sync(**_kwargs)
+                _kept[:] = [get_restore_status_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21359,9 +22156,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21436,13 +22234,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return restore_sync(**_kwargs)
+                _kept[:] = [restore_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21458,9 +22259,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21558,13 +22360,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return restore_as_cluster_admin_sync(**_kwargs)
+                _kept[:] = [restore_as_cluster_admin_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21580,9 +22385,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21671,13 +22477,16 @@ class CamundaClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_deployment_sync(**_kwargs)
+                _kept[:] = [create_deployment_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21693,9 +22502,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21781,13 +22591,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_resource_sync(**_kwargs)
+                _kept[:] = [delete_resource_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21803,9 +22616,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -21869,6 +22683,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -21885,7 +22702,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_resource_sync(**_kwargs)
+                _kept[:] = [get_resource_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -21913,7 +22730,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -21921,6 +22738,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_resource",
@@ -21938,9 +22756,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22007,6 +22826,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -22023,7 +22845,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_resource_content_sync(**_kwargs)
+                _kept[:] = [get_resource_content_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22051,7 +22873,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -22059,6 +22881,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_resource_content",
@@ -22076,9 +22899,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22144,6 +22968,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -22160,7 +22987,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_resource_content_binary_sync(**_kwargs)
+                _kept[:] = [get_resource_content_binary_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22188,7 +23015,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -22196,6 +23023,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_resource_content_binary",
@@ -22213,9 +23041,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22285,6 +23114,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -22301,7 +23133,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_resources_sync(**_kwargs)
+                _kept[:] = [search_resources_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22329,7 +23161,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -22337,6 +23169,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_resources",
@@ -22354,9 +23187,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22422,13 +23256,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_role_to_client_sync(**_kwargs)
+                _kept[:] = [assign_role_to_client_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22444,9 +23281,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22507,13 +23345,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_role_to_group_sync(**_kwargs)
+                _kept[:] = [assign_role_to_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22529,9 +23370,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22593,13 +23435,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_role_to_mapping_rule_sync(**_kwargs)
+                _kept[:] = [assign_role_to_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22615,9 +23460,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22678,13 +23524,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_role_to_user_sync(**_kwargs)
+                _kept[:] = [assign_role_to_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22700,9 +23549,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22762,13 +23612,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_role_sync(**_kwargs)
+                _kept[:] = [create_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22784,9 +23637,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22838,13 +23692,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_role_sync(**_kwargs)
+                _kept[:] = [delete_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22860,9 +23717,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -22923,6 +23781,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -22939,7 +23800,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_role_sync(**_kwargs)
+                _kept[:] = [get_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -22967,7 +23828,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -22975,6 +23836,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_role",
@@ -22992,9 +23854,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23064,6 +23927,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -23080,7 +23946,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_clients_for_role_sync(**_kwargs)
+                _kept[:] = [search_clients_for_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23108,7 +23974,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -23116,6 +23982,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_clients_for_role",
@@ -23133,9 +24000,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23204,6 +24072,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -23220,7 +24091,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_groups_for_role_sync(**_kwargs)
+                _kept[:] = [search_groups_for_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23248,7 +24119,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -23256,6 +24127,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_groups_for_role",
@@ -23273,9 +24145,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23346,6 +24219,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -23362,7 +24238,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_mapping_rules_for_role_sync(**_kwargs)
+                _kept[:] = [search_mapping_rules_for_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23390,7 +24266,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -23398,6 +24274,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_mapping_rules_for_role",
@@ -23415,9 +24292,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23482,6 +24360,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -23498,7 +24379,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_roles_sync(**_kwargs)
+                _kept[:] = [search_roles_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23526,7 +24407,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -23534,6 +24415,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_roles",
@@ -23551,9 +24433,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23621,6 +24504,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -23637,7 +24523,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_users_for_role_sync(**_kwargs)
+                _kept[:] = [search_users_for_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23665,7 +24551,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -23673,6 +24559,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_users_for_role",
@@ -23690,9 +24577,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23759,13 +24647,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_role_from_client_sync(**_kwargs)
+                _kept[:] = [unassign_role_from_client_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23781,9 +24672,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23845,13 +24737,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_role_from_group_sync(**_kwargs)
+                _kept[:] = [unassign_role_from_group_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23867,9 +24762,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -23930,13 +24826,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_role_from_mapping_rule_sync(**_kwargs)
+                _kept[:] = [unassign_role_from_mapping_rule_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -23952,9 +24851,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24016,13 +24916,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_role_from_user_sync(**_kwargs)
+                _kept[:] = [unassign_role_from_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24038,9 +24941,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24099,13 +25003,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_role_sync(**_kwargs)
+                _kept[:] = [update_role_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24121,9 +25028,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24206,13 +25114,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return list_secrets_sync(**_kwargs)
+                _kept[:] = [list_secrets_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24228,9 +25139,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24318,13 +25230,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return resolve_secrets_sync(**_kwargs)
+                _kept[:] = [resolve_secrets_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24340,9 +25255,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24407,13 +25323,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_admin_user_sync(**_kwargs)
+                _kept[:] = [create_admin_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24429,9 +25348,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24501,13 +25421,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return broadcast_signal_sync(**_kwargs)
+                _kept[:] = [broadcast_signal_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24523,9 +25446,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24580,13 +25504,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return get_system_configuration_sync(**_kwargs)
+                _kept[:] = [get_system_configuration_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24602,9 +25529,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24674,6 +25602,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -24690,7 +25621,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_usage_metrics_sync(**_kwargs)
+                _kept[:] = [get_usage_metrics_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24718,7 +25649,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -24726,6 +25657,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_usage_metrics",
@@ -24743,9 +25675,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24812,13 +25745,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_client_to_tenant_sync(**_kwargs)
+                _kept[:] = [assign_client_to_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24834,9 +25770,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24898,13 +25835,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_group_to_tenant_sync(**_kwargs)
+                _kept[:] = [assign_group_to_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -24920,9 +25860,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -24983,13 +25924,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_mapping_rule_to_tenant_sync(**_kwargs)
+                _kept[:] = [assign_mapping_rule_to_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25005,9 +25949,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25068,13 +26013,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_role_to_tenant_sync(**_kwargs)
+                _kept[:] = [assign_role_to_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25090,9 +26038,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25152,13 +26101,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_user_to_tenant_sync(**_kwargs)
+                _kept[:] = [assign_user_to_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25174,9 +26126,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25239,13 +26192,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_tenant_sync(**_kwargs)
+                _kept[:] = [create_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25261,9 +26217,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25316,13 +26273,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_tenant_sync(**_kwargs)
+                _kept[:] = [delete_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25338,9 +26298,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25402,6 +26363,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -25418,7 +26382,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_tenant_sync(**_kwargs)
+                _kept[:] = [get_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25446,7 +26410,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -25454,6 +26418,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_tenant",
@@ -25471,9 +26436,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25538,6 +26504,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -25554,7 +26523,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_clients_for_tenant_sync(**_kwargs)
+                _kept[:] = [search_clients_for_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25582,7 +26551,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -25590,6 +26559,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_clients_for_tenant",
@@ -25607,9 +26577,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25675,6 +26646,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -25691,7 +26665,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_group_ids_for_tenant_sync(**_kwargs)
+                _kept[:] = [search_group_ids_for_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25719,7 +26693,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -25727,6 +26701,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_group_ids_for_tenant",
@@ -25744,9 +26719,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25812,6 +26788,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -25828,7 +26807,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_mapping_rules_for_tenant_sync(**_kwargs)
+                _kept[:] = [search_mapping_rules_for_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25856,7 +26835,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -25864,6 +26843,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_mapping_rules_for_tenant",
@@ -25881,9 +26861,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -25949,6 +26930,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -25965,7 +26949,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_roles_for_tenant_sync(**_kwargs)
+                _kept[:] = [search_roles_for_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -25993,7 +26977,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -26001,6 +26985,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_roles_for_tenant",
@@ -26018,9 +27003,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26086,6 +27072,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -26102,7 +27091,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_tenants_sync(**_kwargs)
+                _kept[:] = [search_tenants_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26130,7 +27119,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -26138,6 +27127,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_tenants",
@@ -26155,9 +27145,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26222,6 +27213,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -26238,7 +27232,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_users_for_tenant_sync(**_kwargs)
+                _kept[:] = [search_users_for_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26266,7 +27260,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -26274,6 +27268,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_users_for_tenant",
@@ -26291,9 +27286,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26360,13 +27356,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_client_from_tenant_sync(**_kwargs)
+                _kept[:] = [unassign_client_from_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26382,9 +27381,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26447,13 +27447,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_group_from_tenant_sync(**_kwargs)
+                _kept[:] = [unassign_group_from_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26469,9 +27472,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26532,13 +27536,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_mapping_rule_from_tenant_sync(**_kwargs)
+                _kept[:] = [unassign_mapping_rule_from_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26554,9 +27561,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26619,13 +27627,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_role_from_tenant_sync(**_kwargs)
+                _kept[:] = [unassign_role_from_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26641,9 +27652,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26705,13 +27717,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_user_from_tenant_sync(**_kwargs)
+                _kept[:] = [unassign_user_from_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26727,9 +27742,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26788,13 +27804,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_tenant_sync(**_kwargs)
+                _kept[:] = [update_tenant_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26810,9 +27829,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26875,13 +27895,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return create_user_sync(**_kwargs)
+                _kept[:] = [create_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26897,9 +27920,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -26951,13 +27975,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return delete_user_sync(**_kwargs)
+                _kept[:] = [delete_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -26973,9 +28000,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27036,6 +28064,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -27052,7 +28083,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_user_sync(**_kwargs)
+                _kept[:] = [get_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27080,7 +28111,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -27088,6 +28119,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_user",
@@ -27105,9 +28137,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27172,6 +28205,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -27188,7 +28224,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_users_sync(**_kwargs)
+                _kept[:] = [search_users_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27216,7 +28252,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -27224,6 +28260,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_users",
@@ -27241,9 +28278,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27305,13 +28343,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_user_sync(**_kwargs)
+                _kept[:] = [update_user_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27327,9 +28368,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27398,13 +28440,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return assign_user_task_sync(**_kwargs)
+                _kept[:] = [assign_user_task_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27420,9 +28465,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27541,6 +28587,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -27557,7 +28606,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_user_task_sync(**_kwargs)
+                _kept[:] = [get_user_task_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27585,7 +28634,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -27593,6 +28642,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_user_task",
@@ -27610,9 +28660,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27678,6 +28729,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -27694,7 +28748,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_user_task_form_sync(**_kwargs)
+                _kept[:] = [get_user_task_form_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27722,7 +28776,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -27730,6 +28784,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_user_task_form",
@@ -27747,9 +28802,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27833,13 +28889,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return lookup_user_task_sync(**_kwargs)
+                _kept[:] = [lookup_user_task_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27855,9 +28914,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -27925,6 +28985,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -27941,7 +29004,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_user_task_audit_logs_sync(**_kwargs)
+                _kept[:] = [search_user_task_audit_logs_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -27969,7 +29032,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -27977,6 +29040,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_user_task_audit_logs",
@@ -27994,9 +29058,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28071,6 +29136,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28087,7 +29155,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_user_task_effective_variables_sync(**_kwargs)
+                _kept[:] = [search_user_task_effective_variables_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28115,7 +29183,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -28123,6 +29191,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_user_task_effective_variables",
@@ -28140,9 +29209,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28217,6 +29287,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28233,7 +29306,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_user_task_variables_sync(**_kwargs)
+                _kept[:] = [search_user_task_variables_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28261,7 +29334,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -28269,6 +29342,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_user_task_variables",
@@ -28286,9 +29360,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28353,6 +29428,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28369,7 +29447,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_user_tasks_sync(**_kwargs)
+                _kept[:] = [search_user_tasks_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28397,7 +29475,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -28405,6 +29483,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_user_tasks",
@@ -28422,9 +29501,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28481,13 +29561,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return unassign_user_task_sync(**_kwargs)
+                _kept[:] = [unassign_user_task_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28503,9 +29586,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28576,13 +29660,16 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return update_user_task_sync(**_kwargs)
+                _kept[:] = [update_user_task_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28598,9 +29685,10 @@ class CamundaClient:
                 self._bp.release(_bp_permit)
 
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28668,6 +29756,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28684,7 +29775,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_variable_sync(**_kwargs)
+                _kept[:] = [get_variable_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28712,7 +29803,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -28720,6 +29811,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_variable",
@@ -28737,9 +29829,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28812,6 +29905,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28828,7 +29924,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return get_variable_history_item_sync(**_kwargs)
+                _kept[:] = [get_variable_history_item_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -28856,7 +29952,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -28864,6 +29960,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "get_variable_history_item",
@@ -28881,9 +29978,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -28970,6 +30068,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -28986,7 +30087,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_variable_history_sync(**_kwargs)
+                _kept[:] = [search_variable_history_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -29014,7 +30115,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -29022,6 +30123,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_variable_history",
@@ -29039,9 +30141,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29114,6 +30217,9 @@ class CamundaClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -29130,7 +30236,7 @@ class CamundaClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return search_variables_sync(**_kwargs)
+                _kept[:] = [search_variables_sync(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -29158,7 +30264,7 @@ class CamundaClient:
 
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return call_with_retry_sync(
+                    call_with_retry_sync(
                         _invoke,
                         _budget,
                         self._clock,
@@ -29166,6 +30272,7 @@ class CamundaClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = eventual_poll(
                     "search_variables",
@@ -29183,9 +30290,10 @@ class CamundaClient:
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(
+            call_with_retry_sync(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29626,13 +30734,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+                _kept[:] = [
+                    await activate_ad_hoc_sub_process_activities_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -29648,9 +30761,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29717,6 +30831,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -29733,7 +30850,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_agent_definition_asyncio(**_kwargs)
+                _kept[:] = [await get_agent_definition_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -29761,7 +30878,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -29769,6 +30886,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_agent_definition",
@@ -29786,9 +30904,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -29852,6 +30971,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -29868,7 +30990,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_agent_definitions_asyncio(**_kwargs)
+                _kept[:] = [await search_agent_definitions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -29896,7 +31018,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -29904,6 +31026,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_agent_definitions",
@@ -29921,9 +31044,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30017,13 +31141,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_agent_instance_asyncio(**_kwargs)
+                _kept[:] = [await create_agent_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30039,9 +31166,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30107,6 +31235,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -30123,7 +31254,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_agent_instance_asyncio(**_kwargs)
+                _kept[:] = [await get_agent_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30151,7 +31282,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -30159,6 +31290,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_agent_instance",
@@ -30176,9 +31308,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30249,6 +31382,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -30265,7 +31401,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_agent_instance_history_asyncio(**_kwargs)
+                _kept[:] = [await search_agent_instance_history_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30293,7 +31429,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -30301,6 +31437,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_agent_instance_history",
@@ -30318,9 +31455,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30385,6 +31523,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -30401,7 +31542,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_agent_instances_asyncio(**_kwargs)
+                _kept[:] = [await search_agent_instances_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30429,7 +31570,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -30437,6 +31578,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_agent_instances",
@@ -30454,9 +31596,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30552,13 +31695,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_agent_instance_asyncio(**_kwargs)
+                _kept[:] = [await update_agent_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30574,9 +31720,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30638,6 +31785,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -30654,7 +31804,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_audit_log_asyncio(**_kwargs)
+                _kept[:] = [await get_audit_log_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30682,7 +31832,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -30690,6 +31840,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_audit_log",
@@ -30707,9 +31858,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30776,6 +31928,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -30792,7 +31947,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_audit_logs_asyncio(**_kwargs)
+                _kept[:] = [await search_audit_logs_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30820,7 +31975,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -30828,6 +31983,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_audit_logs",
@@ -30845,9 +32001,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30902,13 +32059,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_authentication_asyncio(**_kwargs)
+                _kept[:] = [await get_authentication_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -30924,9 +32084,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -30999,6 +32160,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -31015,7 +32179,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_own_authorizations_asyncio(**_kwargs)
+                _kept[:] = [await search_own_authorizations_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31043,7 +32207,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -31051,6 +32215,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_own_authorizations",
@@ -31068,9 +32233,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31144,13 +32310,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_authorization_asyncio(**_kwargs)
+                _kept[:] = [await create_authorization_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31166,9 +32335,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31227,13 +32397,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_authorization_asyncio(**_kwargs)
+                _kept[:] = [await delete_authorization_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31249,9 +32422,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31317,6 +32491,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -31333,7 +32510,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_authorization_asyncio(**_kwargs)
+                _kept[:] = [await get_authorization_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31361,7 +32538,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -31369,6 +32546,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_authorization",
@@ -31386,9 +32564,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31455,6 +32634,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -31471,7 +32653,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_authorizations_asyncio(**_kwargs)
+                _kept[:] = [await search_authorizations_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31499,7 +32681,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -31507,6 +32689,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_authorizations",
@@ -31524,9 +32707,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31601,13 +32785,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_authorization_asyncio(**_kwargs)
+                _kept[:] = [await update_authorization_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31623,9 +32810,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31687,13 +32875,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_history_backup_asyncio(**_kwargs)
+                _kept[:] = [await delete_history_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31709,9 +32900,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31789,13 +32981,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await delete_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31811,9 +33008,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31871,13 +33069,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_runtime_backup_asyncio(**_kwargs)
+                _kept[:] = [await delete_runtime_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31893,9 +33094,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -31972,13 +33174,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await delete_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -31994,9 +33201,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32051,13 +33259,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_runtime_backup_state_asyncio(**_kwargs)
+                _kept[:] = [await delete_runtime_backup_state_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32073,9 +33284,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32145,15 +33357,20 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_runtime_backup_state_as_cluster_admin_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await delete_runtime_backup_state_as_cluster_admin_asyncio(
+                        **_kwargs
+                    )
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32169,9 +33386,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32235,13 +33453,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_history_backup_asyncio(**_kwargs)
+                _kept[:] = [await get_history_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32257,9 +33478,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32340,13 +33562,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await get_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32362,9 +33589,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32426,13 +33654,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_runtime_backup_asyncio(**_kwargs)
+                _kept[:] = [await get_runtime_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32448,9 +33679,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32531,13 +33763,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await get_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32553,9 +33790,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32621,13 +33859,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_runtime_backup_state_asyncio(**_kwargs)
+                _kept[:] = [await get_runtime_backup_state_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32643,9 +33884,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32724,15 +33966,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_runtime_backup_state_as_cluster_admin_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32748,9 +33993,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32822,13 +34068,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await list_history_backups_asyncio(**_kwargs)
+                _kept[:] = [await list_history_backups_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32844,9 +34093,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -32932,13 +34182,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await list_history_backups_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -32954,9 +34209,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33021,13 +34277,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await list_runtime_backups_asyncio(**_kwargs)
+                _kept[:] = [await list_runtime_backups_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33043,9 +34302,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33132,13 +34392,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await list_runtime_backups_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33154,9 +34419,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33214,13 +34480,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await sync_runtime_backup_state_asyncio(**_kwargs)
+                _kept[:] = [await sync_runtime_backup_state_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33236,9 +34505,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33312,15 +34582,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await sync_runtime_backup_state_as_cluster_admin_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await sync_runtime_backup_state_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33336,9 +34609,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33413,13 +34687,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await take_history_backup_asyncio(**_kwargs)
+                _kept[:] = [await take_history_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33435,9 +34712,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33526,13 +34804,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await take_history_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33548,9 +34831,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33623,13 +34907,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await take_runtime_backup_asyncio(**_kwargs)
+                _kept[:] = [await take_runtime_backup_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33645,9 +34932,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33746,13 +35034,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await take_runtime_backup_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33768,9 +35061,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33836,13 +35130,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await cancel_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await cancel_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33858,9 +35155,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -33925,6 +35223,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -33941,7 +35242,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await get_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -33969,7 +35270,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -33977,6 +35278,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_batch_operation",
@@ -33994,9 +35296,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34063,13 +35366,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await resume_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34085,9 +35391,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34153,6 +35460,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -34169,7 +35479,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_batch_operation_items_asyncio(**_kwargs)
+                _kept[:] = [await search_batch_operation_items_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34197,7 +35507,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -34205,6 +35515,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_batch_operation_items",
@@ -34222,9 +35533,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34289,6 +35601,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -34305,7 +35620,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_batch_operations_asyncio(**_kwargs)
+                _kept[:] = [await search_batch_operations_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34333,7 +35648,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -34341,6 +35656,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_batch_operations",
@@ -34358,9 +35674,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34427,13 +35744,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await suspend_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await suspend_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34449,9 +35769,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34523,6 +35844,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -34539,7 +35863,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_cases_asyncio(**_kwargs)
+                _kept[:] = [await search_cases_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34567,7 +35891,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -34575,6 +35899,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_cases",
@@ -34592,9 +35917,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34663,13 +35989,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await add_clock_asyncio(**_kwargs)
+                _kept[:] = [await add_clock_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34685,9 +36014,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34745,13 +36075,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_clock_asyncio(**_kwargs)
+                _kept[:] = [await get_clock_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34767,9 +36100,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34831,13 +36165,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await pin_clock_asyncio(**_kwargs)
+                _kept[:] = [await pin_clock_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34853,9 +36190,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -34910,13 +36248,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await reset_clock_asyncio(**_kwargs)
+                _kept[:] = [await reset_clock_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -34932,9 +36273,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35004,13 +36346,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await cancel_cluster_rebalance_asyncio(**_kwargs)
+                _kept[:] = [await cancel_cluster_rebalance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35026,9 +36371,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35096,13 +36442,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_cluster_rebalance_asyncio(**_kwargs)
+                _kept[:] = [await get_cluster_rebalance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35118,9 +36467,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35176,13 +36526,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_cluster_status_asyncio(**_kwargs)
+                _kept[:] = [await get_cluster_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35198,9 +36551,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35265,13 +36619,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_cluster_topology_asyncio(**_kwargs)
+                _kept[:] = [await get_cluster_topology_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35287,9 +36644,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35344,13 +36702,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_cluster_upgrade_status_asyncio(**_kwargs)
+                _kept[:] = [await get_cluster_upgrade_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35366,9 +36727,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35414,13 +36776,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_status_asyncio(**_kwargs)
+                _kept[:] = [await get_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35436,9 +36801,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35487,13 +36853,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_topology_asyncio(**_kwargs)
+                _kept[:] = [await get_topology_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35509,9 +36878,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35600,13 +36970,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await trigger_cluster_rebalance_asyncio(**_kwargs)
+                _kept[:] = [await trigger_cluster_rebalance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35622,9 +36995,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35688,13 +37062,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_global_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await create_global_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35710,9 +37087,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35779,13 +37157,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_tenant_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await create_tenant_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35801,9 +37182,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35859,13 +37241,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_global_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await delete_global_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35881,9 +37266,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -35945,13 +37331,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_tenant_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await delete_tenant_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -35967,9 +37356,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36030,6 +37420,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -36046,7 +37439,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_global_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await get_global_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36074,7 +37467,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -36082,6 +37475,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_global_cluster_variable",
@@ -36099,9 +37493,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36171,6 +37566,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -36187,7 +37585,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_tenant_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await get_tenant_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36215,7 +37613,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -36223,6 +37621,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_tenant_cluster_variable",
@@ -36240,9 +37639,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36310,6 +37710,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -36326,7 +37729,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_cluster_variables_asyncio(**_kwargs)
+                _kept[:] = [await search_cluster_variables_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36354,7 +37757,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -36362,6 +37765,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_cluster_variables",
@@ -36379,9 +37783,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36448,13 +37853,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_global_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await update_global_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36470,9 +37878,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36546,13 +37955,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_tenant_cluster_variable_asyncio(**_kwargs)
+                _kept[:] = [await update_tenant_cluster_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36568,9 +37980,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36647,13 +38060,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await evaluate_conditionals_asyncio(**_kwargs)
+                _kept[:] = [await evaluate_conditionals_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36669,9 +38085,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36761,13 +38178,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await evaluate_decision_asyncio(**_kwargs)
+                _kept[:] = [await evaluate_decision_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36783,9 +38203,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36852,6 +38273,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -36868,7 +38292,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_decision_definition_asyncio(**_kwargs)
+                _kept[:] = [await get_decision_definition_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -36896,7 +38320,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -36904,6 +38328,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_decision_definition",
@@ -36921,9 +38346,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -36990,6 +38416,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37006,7 +38435,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_decision_definition_xml_asyncio(**_kwargs)
+                _kept[:] = [await get_decision_definition_xml_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37034,7 +38463,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37042,6 +38471,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_decision_definition_xml",
@@ -37059,9 +38489,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37128,6 +38559,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37144,7 +38578,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_decision_definitions_asyncio(**_kwargs)
+                _kept[:] = [await search_decision_definitions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37172,7 +38606,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37180,6 +38614,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_decision_definitions",
@@ -37197,9 +38632,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37264,13 +38700,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_decision_instance_asyncio(**_kwargs)
+                _kept[:] = [await delete_decision_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37286,9 +38725,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37353,15 +38793,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_decision_instances_batch_operation_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await delete_decision_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37377,9 +38820,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37449,6 +38893,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37465,7 +38912,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_decision_instance_asyncio(**_kwargs)
+                _kept[:] = [await get_decision_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37493,7 +38940,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37501,6 +38948,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_decision_instance",
@@ -37518,9 +38966,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37587,6 +39036,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37603,7 +39055,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_decision_instances_asyncio(**_kwargs)
+                _kept[:] = [await search_decision_instances_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37631,7 +39083,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37639,6 +39091,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_decision_instances",
@@ -37656,9 +39109,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37725,6 +39179,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37741,7 +39198,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_decision_requirements_asyncio(**_kwargs)
+                _kept[:] = [await get_decision_requirements_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37769,7 +39226,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37777,6 +39234,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_decision_requirements",
@@ -37794,9 +39252,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -37863,6 +39322,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -37879,7 +39341,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_decision_requirements_xml_asyncio(**_kwargs)
+                _kept[:] = [await get_decision_requirements_xml_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -37907,7 +39369,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -37915,6 +39377,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_decision_requirements_xml",
@@ -37932,9 +39395,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38001,6 +39465,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -38017,7 +39484,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_decision_requirements_asyncio(**_kwargs)
+                _kept[:] = [await search_decision_requirements_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38045,7 +39512,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -38053,6 +39520,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_decision_requirements",
@@ -38070,9 +39538,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38140,13 +39609,16 @@ class CamundaAsyncClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_document_asyncio(**_kwargs)
+                _kept[:] = [await create_document_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38162,9 +39634,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38233,13 +39706,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_document_link_asyncio(**_kwargs)
+                _kept[:] = [await create_document_link_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38255,9 +39731,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38342,13 +39819,16 @@ class CamundaAsyncClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_documents_asyncio(**_kwargs)
+                _kept[:] = [await create_documents_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38364,9 +39844,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38422,13 +39903,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_document_asyncio(**_kwargs)
+                _kept[:] = [await delete_document_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38444,9 +39928,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38510,13 +39995,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_document_asyncio(**_kwargs)
+                _kept[:] = [await get_document_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38532,9 +40020,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38610,13 +40099,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_element_instance_variables_asyncio(**_kwargs)
+                _kept[:] = [await create_element_instance_variables_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38632,9 +40124,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38701,6 +40194,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -38717,7 +40213,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_element_instance_asyncio(**_kwargs)
+                _kept[:] = [await get_element_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38745,7 +40241,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -38753,6 +40249,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_element_instance",
@@ -38770,9 +40267,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -38856,6 +40354,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -38872,7 +40373,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_element_instance_incidents_asyncio(**_kwargs)
+                _kept[:] = [await search_element_instance_incidents_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -38900,7 +40401,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -38908,6 +40409,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_element_instance_incidents",
@@ -38925,9 +40427,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39003,6 +40506,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -39019,7 +40525,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_element_instance_wait_states_asyncio(**_kwargs)
+                _kept[:] = [
+                    await search_element_instance_wait_states_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39047,7 +40555,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -39055,6 +40563,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_element_instance_wait_states",
@@ -39072,9 +40581,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39141,6 +40651,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -39157,7 +40670,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_element_instances_asyncio(**_kwargs)
+                _kept[:] = [await search_element_instances_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39185,7 +40698,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -39193,6 +40706,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_element_instances",
@@ -39210,9 +40724,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39277,13 +40792,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_cluster_exporting_status_asyncio(**_kwargs)
+                _kept[:] = [await get_cluster_exporting_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39299,9 +40817,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39363,13 +40882,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_exporting_status_asyncio(**_kwargs)
+                _kept[:] = [await get_exporting_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39385,9 +40907,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39452,13 +40975,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await pause_cluster_exporting_asyncio(**_kwargs)
+                _kept[:] = [await pause_cluster_exporting_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39474,9 +41000,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39539,13 +41066,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await pause_exporting_asyncio(**_kwargs)
+                _kept[:] = [await pause_exporting_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39561,9 +41091,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39619,13 +41150,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_cluster_exporting_asyncio(**_kwargs)
+                _kept[:] = [await resume_cluster_exporting_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39641,9 +41175,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39692,13 +41227,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_exporting_asyncio(**_kwargs)
+                _kept[:] = [await resume_exporting_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39714,9 +41252,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39791,13 +41330,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await evaluate_expression_asyncio(**_kwargs)
+                _kept[:] = [await evaluate_expression_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39813,9 +41355,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -39877,6 +41420,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -39893,7 +41439,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_form_by_key_asyncio(**_kwargs)
+                _kept[:] = [await get_form_by_key_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -39921,7 +41467,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -39929,6 +41475,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_form_by_key",
@@ -39946,9 +41493,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40014,13 +41562,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_global_task_listener_asyncio(**_kwargs)
+                _kept[:] = [await create_global_task_listener_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40036,9 +41587,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40094,13 +41646,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_global_task_listener_asyncio(**_kwargs)
+                _kept[:] = [await delete_global_task_listener_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40116,9 +41671,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40177,6 +41733,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -40193,7 +41752,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_global_task_listener_asyncio(**_kwargs)
+                _kept[:] = [await get_global_task_listener_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40221,7 +41780,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -40229,6 +41788,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_global_task_listener",
@@ -40246,9 +41806,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40315,6 +41876,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -40331,7 +41895,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_global_task_listeners_asyncio(**_kwargs)
+                _kept[:] = [await search_global_task_listeners_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40359,7 +41923,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -40367,6 +41931,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_global_task_listeners",
@@ -40384,9 +41949,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40453,13 +42019,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_global_task_listener_asyncio(**_kwargs)
+                _kept[:] = [await update_global_task_listener_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40475,9 +42044,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40545,13 +42115,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_client_to_group_asyncio(**_kwargs)
+                _kept[:] = [await assign_client_to_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40567,9 +42140,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40631,13 +42205,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_mapping_rule_to_group_asyncio(**_kwargs)
+                _kept[:] = [await assign_mapping_rule_to_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40653,9 +42230,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40718,13 +42296,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_user_to_group_asyncio(**_kwargs)
+                _kept[:] = [await assign_user_to_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40740,9 +42321,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40817,13 +42399,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_group_asyncio(**_kwargs)
+                _kept[:] = [await create_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40839,9 +42424,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40893,13 +42479,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_group_asyncio(**_kwargs)
+                _kept[:] = [await delete_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -40915,9 +42504,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -40978,6 +42568,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -40994,7 +42587,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_group_asyncio(**_kwargs)
+                _kept[:] = [await get_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41022,7 +42615,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41030,6 +42623,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_group",
@@ -41047,9 +42641,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41119,6 +42714,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -41135,7 +42733,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_clients_for_group_asyncio(**_kwargs)
+                _kept[:] = [await search_clients_for_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41163,7 +42761,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41171,6 +42769,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_clients_for_group",
@@ -41188,9 +42787,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41255,6 +42855,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -41271,7 +42874,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_groups_asyncio(**_kwargs)
+                _kept[:] = [await search_groups_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41299,7 +42902,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41307,6 +42910,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_groups",
@@ -41324,9 +42928,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41397,6 +43002,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -41413,7 +43021,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_mapping_rules_for_group_asyncio(**_kwargs)
+                _kept[:] = [await search_mapping_rules_for_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41441,7 +43049,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41449,6 +43057,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_group",
@@ -41466,9 +43075,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41539,6 +43149,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -41555,7 +43168,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_roles_for_group_asyncio(**_kwargs)
+                _kept[:] = [await search_roles_for_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41583,7 +43196,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41591,6 +43204,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_roles_for_group",
@@ -41608,9 +43222,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41680,6 +43295,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -41696,7 +43314,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_users_for_group_asyncio(**_kwargs)
+                _kept[:] = [await search_users_for_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41724,7 +43342,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -41732,6 +43350,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_users_for_group",
@@ -41749,9 +43368,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41819,13 +43439,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_client_from_group_asyncio(**_kwargs)
+                _kept[:] = [await unassign_client_from_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41841,9 +43464,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41904,13 +43528,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_mapping_rule_from_group_asyncio(**_kwargs)
+                _kept[:] = [await unassign_mapping_rule_from_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -41926,9 +43553,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -41991,13 +43619,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_user_from_group_asyncio(**_kwargs)
+                _kept[:] = [await unassign_user_from_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42013,9 +43644,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42074,13 +43706,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_group_asyncio(**_kwargs)
+                _kept[:] = [await update_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42096,9 +43731,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42160,6 +43796,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -42176,7 +43815,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_incident_asyncio(**_kwargs)
+                _kept[:] = [await get_incident_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42204,7 +43843,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -42212,6 +43851,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_incident",
@@ -42229,9 +43869,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42304,6 +43945,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -42320,9 +43964,11 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_statistics_by_definition_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_process_instance_statistics_by_definition_asyncio(
+                        **_kwargs
+                    )
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42350,7 +43996,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -42358,6 +44004,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_definition",
@@ -42375,9 +44022,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42445,6 +44093,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -42461,7 +44112,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_statistics_by_error_asyncio(**_kwargs)
+                _kept[:] = [
+                    await get_process_instance_statistics_by_error_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42489,7 +44142,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -42497,6 +44150,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics_by_error",
@@ -42514,9 +44168,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42577,13 +44232,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resolve_incident_asyncio(**_kwargs)
+                _kept[:] = [await resolve_incident_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42599,9 +44257,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42666,6 +44325,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -42682,7 +44344,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_incidents_asyncio(**_kwargs)
+                _kept[:] = [await search_incidents_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42710,7 +44372,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -42718,6 +44380,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_incidents",
@@ -42735,9 +44398,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -42815,13 +44479,16 @@ class CamundaAsyncClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await activate_jobs_asyncio(**_kwargs)
+                _kept[:] = [await activate_jobs_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -42837,9 +44504,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43010,6 +44678,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43026,7 +44697,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_global_job_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_global_job_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43054,7 +44725,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43062,6 +44733,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_global_job_statistics",
@@ -43079,9 +44751,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43154,6 +44827,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43170,7 +44846,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_job_error_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_job_error_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43198,7 +44874,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43206,6 +44882,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_job_error_statistics",
@@ -43223,9 +44900,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43300,6 +44978,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43316,7 +44997,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_job_time_series_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_job_time_series_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43344,7 +45025,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43352,6 +45033,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_job_time_series_statistics",
@@ -43369,9 +45051,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43438,6 +45121,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43454,7 +45140,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_job_type_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_job_type_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43482,7 +45168,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43490,6 +45176,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_job_type_statistics",
@@ -43507,9 +45194,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43582,6 +45270,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43598,7 +45289,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_job_worker_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_job_worker_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43626,7 +45317,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43634,6 +45325,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_job_worker_statistics",
@@ -43651,9 +45343,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43718,6 +45411,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -43734,7 +45430,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_jobs_asyncio(**_kwargs)
+                _kept[:] = [await search_jobs_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43762,7 +45458,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -43770,6 +45466,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_jobs",
@@ -43787,9 +45484,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43899,13 +45597,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_job_asyncio(**_kwargs)
+                _kept[:] = [await update_job_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -43921,9 +45622,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -43995,13 +45697,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_jobs_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await update_jobs_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44017,9 +45722,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44067,13 +45773,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_license_asyncio(**_kwargs)
+                _kept[:] = [await get_license_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44089,9 +45798,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44157,13 +45867,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await create_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44179,9 +45892,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44237,13 +45951,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await delete_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44259,9 +45976,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44323,6 +46041,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -44339,7 +46060,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await get_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44367,7 +46088,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -44375,6 +46096,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_mapping_rule",
@@ -44392,9 +46114,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44461,6 +46184,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -44477,7 +46203,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await search_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44505,7 +46231,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -44513,6 +46239,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_mapping_rule",
@@ -44530,9 +46257,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44601,13 +46329,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await update_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44623,9 +46354,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44701,13 +46433,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await correlate_message_asyncio(**_kwargs)
+                _kept[:] = [await correlate_message_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44723,9 +46458,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44800,13 +46536,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await publish_message_asyncio(**_kwargs)
+                _kept[:] = [await publish_message_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44822,9 +46561,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -44891,6 +46631,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -44907,7 +46650,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_correlated_message_subscriptions_asyncio(**_kwargs)
+                _kept[:] = [
+                    await search_correlated_message_subscriptions_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -44935,7 +46680,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -44943,6 +46688,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_correlated_message_subscriptions",
@@ -44960,9 +46706,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45041,6 +46788,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -45057,7 +46807,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_message_subscriptions_asyncio(**_kwargs)
+                _kept[:] = [await search_message_subscriptions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45085,7 +46835,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -45093,6 +46843,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_message_subscriptions",
@@ -45110,9 +46861,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45205,13 +46957,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await activate_probes_asyncio(**_kwargs)
+                _kept[:] = [await activate_probes_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45227,9 +46982,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45306,13 +47062,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await answer_probe_asyncio(**_kwargs)
+                _kept[:] = [await answer_probe_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45328,9 +47087,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45426,13 +47186,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_probe_asyncio(**_kwargs)
+                _kept[:] = [await create_probe_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45448,9 +47211,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45519,6 +47283,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -45535,7 +47302,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_asyncio(**_kwargs)
+                _kept[:] = [await get_process_definition_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45563,7 +47330,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -45571,6 +47338,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition",
@@ -45588,9 +47356,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45657,6 +47426,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -45673,9 +47445,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_instance_statistics_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_process_definition_instance_statistics_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45703,7 +47475,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -45711,6 +47483,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_statistics",
@@ -45728,9 +47501,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45804,6 +47578,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -45820,9 +47597,11 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_instance_version_statistics_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_process_definition_instance_version_statistics_asyncio(
+                        **_kwargs
+                    )
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45850,7 +47629,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -45858,6 +47637,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition_instance_version_statistics",
@@ -45875,9 +47655,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -45946,6 +47727,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -45962,9 +47746,11 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_message_subscription_statistics_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_process_definition_message_subscription_statistics_asyncio(
+                        **_kwargs
+                    )
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -45992,7 +47778,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46000,6 +47786,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition_message_subscription_statistics",
@@ -46017,9 +47804,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46093,6 +47881,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -46109,7 +47900,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_process_definition_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46137,7 +47928,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46145,6 +47936,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition_statistics",
@@ -46162,9 +47954,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46233,6 +48026,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -46249,7 +48045,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_definition_xml_asyncio(**_kwargs)
+                _kept[:] = [await get_process_definition_xml_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46277,7 +48073,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46285,6 +48081,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_definition_xml",
@@ -46302,9 +48099,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46375,6 +48173,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -46391,7 +48192,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_start_process_form_asyncio(**_kwargs)
+                _kept[:] = [await get_start_process_form_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46419,7 +48220,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46427,6 +48228,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_start_process_form",
@@ -46444,9 +48246,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46533,13 +48336,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_process_definitions_asyncio(**_kwargs)
+                _kept[:] = [await resume_process_definitions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46555,9 +48361,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46632,6 +48439,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -46648,7 +48458,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_process_definition_variable_names_asyncio(**_kwargs)
+                _kept[:] = [
+                    await search_process_definition_variable_names_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46676,7 +48488,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46684,6 +48496,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_process_definition_variable_names",
@@ -46701,9 +48514,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46770,6 +48584,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -46786,7 +48603,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_process_definitions_asyncio(**_kwargs)
+                _kept[:] = [await search_process_definitions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46814,7 +48631,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -46822,6 +48639,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_process_definitions",
@@ -46839,9 +48657,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -46931,13 +48750,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await suspend_process_definitions_asyncio(**_kwargs)
+                _kept[:] = [await suspend_process_definitions_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -46953,9 +48775,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47031,13 +48854,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_process_instance_business_id_asyncio(**_kwargs)
+                _kept[:] = [
+                    await assign_process_instance_business_id_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47053,9 +48881,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47131,13 +48960,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await cancel_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await cancel_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47153,9 +48985,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47224,13 +49057,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [
+                    await cancel_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47246,9 +49084,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47372,13 +49211,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await create_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47394,9 +49236,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47462,13 +49305,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await delete_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47484,9 +49330,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47552,13 +49399,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_process_instances_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [
+                    await delete_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47574,9 +49426,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47643,6 +49496,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -47659,7 +49515,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await get_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47687,7 +49543,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -47695,6 +49551,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance",
@@ -47712,9 +49569,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47785,6 +49643,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -47801,7 +49662,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_call_hierarchy_asyncio(**_kwargs)
+                _kept[:] = [
+                    await get_process_instance_call_hierarchy_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47829,7 +49692,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -47837,6 +49700,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_call_hierarchy",
@@ -47854,9 +49718,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -47926,6 +49791,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -47942,7 +49810,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_sequence_flows_asyncio(**_kwargs)
+                _kept[:] = [
+                    await get_process_instance_sequence_flows_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -47970,7 +49840,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -47978,6 +49848,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_sequence_flows",
@@ -47995,9 +49866,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48067,6 +49939,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -48083,7 +49958,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_statistics_asyncio(**_kwargs)
+                _kept[:] = [await get_process_instance_statistics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48111,7 +49986,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -48119,6 +49994,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_statistics",
@@ -48136,9 +50012,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48207,6 +50084,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -48223,9 +50103,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_process_instance_wait_state_statistics_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await get_process_instance_wait_state_statistics_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48253,7 +50133,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -48261,6 +50141,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_process_instance_wait_state_statistics",
@@ -48278,9 +50159,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48366,13 +50248,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await migrate_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await migrate_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48388,9 +50273,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48464,15 +50350,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await migrate_process_instances_batch_operation_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await migrate_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48488,9 +50377,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48560,13 +50450,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await modify_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await modify_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48582,9 +50475,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48660,13 +50554,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await modify_process_instances_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [
+                    await modify_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48682,9 +50581,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48753,13 +50653,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resolve_incidents_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [await resolve_incidents_batch_operation_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48775,9 +50678,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48841,13 +50745,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resolve_process_instance_incidents_asyncio(**_kwargs)
+                _kept[:] = [await resolve_process_instance_incidents_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48863,9 +50770,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -48933,13 +50841,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await resume_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -48955,9 +50866,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49027,13 +50939,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resume_process_instances_batch_operation_asyncio(**_kwargs)
+                _kept[:] = [
+                    await resume_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49049,9 +50966,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49134,6 +51052,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -49150,7 +51071,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_process_instance_incidents_asyncio(**_kwargs)
+                _kept[:] = [await search_process_instance_incidents_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49178,7 +51099,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -49186,6 +51107,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_process_instance_incidents",
@@ -49203,9 +51125,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49283,6 +51206,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -49299,7 +51225,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_process_instances_asyncio(**_kwargs)
+                _kept[:] = [await search_process_instances_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49327,7 +51253,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -49335,6 +51261,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_process_instances",
@@ -49352,9 +51279,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49422,13 +51350,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await suspend_process_instance_asyncio(**_kwargs)
+                _kept[:] = [await suspend_process_instance_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49444,9 +51375,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49516,15 +51448,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await suspend_process_instances_batch_operation_asyncio(
-                    **_kwargs
-                )
+                _kept[:] = [
+                    await suspend_process_instances_batch_operation_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49540,9 +51475,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49618,13 +51554,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await change_cluster_mode_asyncio(**_kwargs)
+                _kept[:] = [await change_cluster_mode_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49640,9 +51579,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49727,13 +51667,18 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [
+                    await change_cluster_mode_as_cluster_admin_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49749,9 +51694,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49806,13 +51752,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_restore_status_asyncio(**_kwargs)
+                _kept[:] = [await get_restore_status_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49828,9 +51777,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -49905,13 +51855,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await restore_asyncio(**_kwargs)
+                _kept[:] = [await restore_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -49927,9 +51880,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50027,13 +51981,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await restore_as_cluster_admin_asyncio(**_kwargs)
+                _kept[:] = [await restore_as_cluster_admin_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50049,9 +52006,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50140,13 +52098,16 @@ class CamundaAsyncClient:
 
         _budget = 1
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_deployment_asyncio(**_kwargs)
+                _kept[:] = [await create_deployment_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50162,9 +52123,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50250,13 +52212,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_resource_asyncio(**_kwargs)
+                _kept[:] = [await delete_resource_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50272,9 +52237,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50338,6 +52304,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -50354,7 +52323,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_resource_asyncio(**_kwargs)
+                _kept[:] = [await get_resource_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50382,7 +52351,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -50390,6 +52359,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_resource",
@@ -50407,9 +52377,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50478,6 +52449,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -50494,7 +52468,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_resource_content_asyncio(**_kwargs)
+                _kept[:] = [await get_resource_content_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50522,7 +52496,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -50530,6 +52504,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_resource_content",
@@ -50547,9 +52522,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50615,6 +52591,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -50631,7 +52610,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_resource_content_binary_asyncio(**_kwargs)
+                _kept[:] = [await get_resource_content_binary_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50659,7 +52638,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -50667,6 +52646,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_resource_content_binary",
@@ -50684,9 +52664,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50756,6 +52737,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -50772,7 +52756,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_resources_asyncio(**_kwargs)
+                _kept[:] = [await search_resources_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50800,7 +52784,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -50808,6 +52792,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_resources",
@@ -50825,9 +52810,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50895,13 +52881,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_role_to_client_asyncio(**_kwargs)
+                _kept[:] = [await assign_role_to_client_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -50917,9 +52906,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -50982,13 +52972,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_role_to_group_asyncio(**_kwargs)
+                _kept[:] = [await assign_role_to_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51004,9 +52997,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51068,13 +53062,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_role_to_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await assign_role_to_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51090,9 +53087,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51153,13 +53151,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_role_to_user_asyncio(**_kwargs)
+                _kept[:] = [await assign_role_to_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51175,9 +53176,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51237,13 +53239,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_role_asyncio(**_kwargs)
+                _kept[:] = [await create_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51259,9 +53264,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51313,13 +53319,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_role_asyncio(**_kwargs)
+                _kept[:] = [await delete_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51335,9 +53344,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51398,6 +53408,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -51414,7 +53427,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_role_asyncio(**_kwargs)
+                _kept[:] = [await get_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51442,7 +53455,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -51450,6 +53463,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_role",
@@ -51467,9 +53481,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51539,6 +53554,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -51555,7 +53573,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_clients_for_role_asyncio(**_kwargs)
+                _kept[:] = [await search_clients_for_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51583,7 +53601,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -51591,6 +53609,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_clients_for_role",
@@ -51608,9 +53627,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51681,6 +53701,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -51697,7 +53720,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_groups_for_role_asyncio(**_kwargs)
+                _kept[:] = [await search_groups_for_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51725,7 +53748,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -51733,6 +53756,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_groups_for_role",
@@ -51750,9 +53774,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51823,6 +53848,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -51839,7 +53867,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_mapping_rules_for_role_asyncio(**_kwargs)
+                _kept[:] = [await search_mapping_rules_for_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -51867,7 +53895,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -51875,6 +53903,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_role",
@@ -51892,9 +53921,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -51959,6 +53989,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -51975,7 +54008,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_roles_asyncio(**_kwargs)
+                _kept[:] = [await search_roles_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52003,7 +54036,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -52011,6 +54044,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_roles",
@@ -52028,9 +54062,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52100,6 +54135,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -52116,7 +54154,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_users_for_role_asyncio(**_kwargs)
+                _kept[:] = [await search_users_for_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52144,7 +54182,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -52152,6 +54190,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_users_for_role",
@@ -52169,9 +54208,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52238,13 +54278,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_role_from_client_asyncio(**_kwargs)
+                _kept[:] = [await unassign_role_from_client_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52260,9 +54303,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52324,13 +54368,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_role_from_group_asyncio(**_kwargs)
+                _kept[:] = [await unassign_role_from_group_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52346,9 +54393,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52409,13 +54457,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_role_from_mapping_rule_asyncio(**_kwargs)
+                _kept[:] = [await unassign_role_from_mapping_rule_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52431,9 +54482,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52495,13 +54547,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_role_from_user_asyncio(**_kwargs)
+                _kept[:] = [await unassign_role_from_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52517,9 +54572,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52578,13 +54634,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_role_asyncio(**_kwargs)
+                _kept[:] = [await update_role_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52600,9 +54659,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52685,13 +54745,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await list_secrets_asyncio(**_kwargs)
+                _kept[:] = [await list_secrets_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52707,9 +54770,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52797,13 +54861,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await resolve_secrets_asyncio(**_kwargs)
+                _kept[:] = [await resolve_secrets_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52819,9 +54886,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52886,13 +54954,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_admin_user_asyncio(**_kwargs)
+                _kept[:] = [await create_admin_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -52908,9 +54979,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -52980,13 +55052,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await broadcast_signal_asyncio(**_kwargs)
+                _kept[:] = [await broadcast_signal_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53002,9 +55077,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53061,13 +55137,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await get_system_configuration_asyncio(**_kwargs)
+                _kept[:] = [await get_system_configuration_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53083,9 +55162,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53155,6 +55235,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -53171,7 +55254,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_usage_metrics_asyncio(**_kwargs)
+                _kept[:] = [await get_usage_metrics_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53199,7 +55282,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -53207,6 +55290,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_usage_metrics",
@@ -53224,9 +55308,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53293,13 +55378,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_client_to_tenant_asyncio(**_kwargs)
+                _kept[:] = [await assign_client_to_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53315,9 +55403,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53379,13 +55468,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_group_to_tenant_asyncio(**_kwargs)
+                _kept[:] = [await assign_group_to_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53401,9 +55493,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53464,13 +55557,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_mapping_rule_to_tenant_asyncio(**_kwargs)
+                _kept[:] = [await assign_mapping_rule_to_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53486,9 +55582,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53551,13 +55648,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_role_to_tenant_asyncio(**_kwargs)
+                _kept[:] = [await assign_role_to_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53573,9 +55673,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53637,13 +55738,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_user_to_tenant_asyncio(**_kwargs)
+                _kept[:] = [await assign_user_to_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53659,9 +55763,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53724,13 +55829,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_tenant_asyncio(**_kwargs)
+                _kept[:] = [await create_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53746,9 +55854,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53801,13 +55910,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_tenant_asyncio(**_kwargs)
+                _kept[:] = [await delete_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53823,9 +55935,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -53887,6 +56000,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -53903,7 +56019,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_tenant_asyncio(**_kwargs)
+                _kept[:] = [await get_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -53931,7 +56047,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -53939,6 +56055,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_tenant",
@@ -53956,9 +56073,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54023,6 +56141,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54039,7 +56160,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_clients_for_tenant_asyncio(**_kwargs)
+                _kept[:] = [await search_clients_for_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54067,7 +56188,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54075,6 +56196,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_clients_for_tenant",
@@ -54092,9 +56214,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54160,6 +56283,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54176,7 +56302,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_group_ids_for_tenant_asyncio(**_kwargs)
+                _kept[:] = [await search_group_ids_for_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54204,7 +56330,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54212,6 +56338,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_group_ids_for_tenant",
@@ -54229,9 +56356,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54297,6 +56425,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54313,7 +56444,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_mapping_rules_for_tenant_asyncio(**_kwargs)
+                _kept[:] = [await search_mapping_rules_for_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54341,7 +56472,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54349,6 +56480,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_mapping_rules_for_tenant",
@@ -54366,9 +56498,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54434,6 +56567,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54450,7 +56586,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_roles_for_tenant_asyncio(**_kwargs)
+                _kept[:] = [await search_roles_for_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54478,7 +56614,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54486,6 +56622,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_roles_for_tenant",
@@ -54503,9 +56640,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54571,6 +56709,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54587,7 +56728,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_tenants_asyncio(**_kwargs)
+                _kept[:] = [await search_tenants_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54615,7 +56756,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54623,6 +56764,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_tenants",
@@ -54640,9 +56782,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54707,6 +56850,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -54723,7 +56869,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_users_for_tenant_asyncio(**_kwargs)
+                _kept[:] = [await search_users_for_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54751,7 +56897,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -54759,6 +56905,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_users_for_tenant",
@@ -54776,9 +56923,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54845,13 +56993,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_client_from_tenant_asyncio(**_kwargs)
+                _kept[:] = [await unassign_client_from_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54867,9 +57018,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -54932,13 +57084,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_group_from_tenant_asyncio(**_kwargs)
+                _kept[:] = [await unassign_group_from_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -54954,9 +57109,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55017,13 +57173,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)
+                _kept[:] = [await unassign_mapping_rule_from_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55039,9 +57198,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55104,13 +57264,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_role_from_tenant_asyncio(**_kwargs)
+                _kept[:] = [await unassign_role_from_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55126,9 +57289,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55190,13 +57354,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_user_from_tenant_asyncio(**_kwargs)
+                _kept[:] = [await unassign_user_from_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55212,9 +57379,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55273,13 +57441,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_tenant_asyncio(**_kwargs)
+                _kept[:] = [await update_tenant_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55295,9 +57466,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55362,13 +57534,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await create_user_asyncio(**_kwargs)
+                _kept[:] = [await create_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55384,9 +57559,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55438,13 +57614,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await delete_user_asyncio(**_kwargs)
+                _kept[:] = [await delete_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55460,9 +57639,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55523,6 +57703,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -55539,7 +57722,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_user_asyncio(**_kwargs)
+                _kept[:] = [await get_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55567,7 +57750,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -55575,6 +57758,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_user",
@@ -55592,9 +57776,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55659,6 +57844,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -55675,7 +57863,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_users_asyncio(**_kwargs)
+                _kept[:] = [await search_users_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55703,7 +57891,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -55711,6 +57899,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_users",
@@ -55728,9 +57917,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55792,13 +57982,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_user_asyncio(**_kwargs)
+                _kept[:] = [await update_user_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55814,9 +58007,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -55885,13 +58079,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await assign_user_task_asyncio(**_kwargs)
+                _kept[:] = [await assign_user_task_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -55907,9 +58104,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56030,6 +58228,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56046,7 +58247,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_user_task_asyncio(**_kwargs)
+                _kept[:] = [await get_user_task_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56074,7 +58275,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56082,6 +58283,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_user_task",
@@ -56099,9 +58301,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56169,6 +58372,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56185,7 +58391,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_user_task_form_asyncio(**_kwargs)
+                _kept[:] = [await get_user_task_form_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56213,7 +58419,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56221,6 +58427,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_user_task_form",
@@ -56238,9 +58445,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56324,13 +58532,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await lookup_user_task_asyncio(**_kwargs)
+                _kept[:] = [await lookup_user_task_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56346,9 +58557,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56416,6 +58628,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56432,7 +58647,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_user_task_audit_logs_asyncio(**_kwargs)
+                _kept[:] = [await search_user_task_audit_logs_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56460,7 +58675,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56468,6 +58683,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_user_task_audit_logs",
@@ -56485,9 +58701,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56562,6 +58779,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56578,7 +58798,9 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_user_task_effective_variables_asyncio(**_kwargs)
+                _kept[:] = [
+                    await search_user_task_effective_variables_asyncio(**_kwargs)
+                ]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56606,7 +58828,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56614,6 +58836,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_user_task_effective_variables",
@@ -56631,9 +58854,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56708,6 +58932,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56724,7 +58951,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_user_task_variables_asyncio(**_kwargs)
+                _kept[:] = [await search_user_task_variables_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56752,7 +58979,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56760,6 +58987,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_user_task_variables",
@@ -56777,9 +59005,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56846,6 +59075,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -56862,7 +59094,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_user_tasks_asyncio(**_kwargs)
+                _kept[:] = [await search_user_tasks_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -56890,7 +59122,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -56898,6 +59130,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_user_tasks",
@@ -56915,9 +59148,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -56978,13 +59212,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await unassign_user_task_asyncio(**_kwargs)
+                _kept[:] = [await unassign_user_task_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57000,9 +59237,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -57073,13 +59311,16 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
                 _try_no[0] += 1
-                return await update_user_task_asyncio(**_kwargs)
+                _kept[:] = [await update_user_task_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57095,9 +59336,10 @@ class CamundaAsyncClient:
                 await self._bp.release(_bp_permit)
 
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -57165,6 +59407,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -57181,7 +59426,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_variable_asyncio(**_kwargs)
+                _kept[:] = [await get_variable_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57209,7 +59454,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -57217,6 +59462,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_variable",
@@ -57234,9 +59480,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -57309,6 +59556,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -57325,7 +59575,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await get_variable_history_item_asyncio(**_kwargs)
+                _kept[:] = [await get_variable_history_item_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57353,7 +59603,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -57361,6 +59611,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "get_variable_history_item",
@@ -57378,9 +59629,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -57467,6 +59719,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -57483,7 +59738,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_variable_history_asyncio(**_kwargs)
+                _kept[:] = [await search_variable_history_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57511,7 +59766,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -57519,6 +59774,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_variable_history",
@@ -57536,9 +59792,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -57611,6 +59868,9 @@ class CamundaAsyncClient:
             self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         )
         _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
 
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
@@ -57627,7 +59887,7 @@ class CamundaAsyncClient:
                     )
                 _attempt_no[0] += 1
                 _try_no[0] += 1
-                return await search_variables_asyncio(**_kwargs)
+                _kept[:] = [await search_variables_asyncio(**_kwargs)]
             except Exception as _bp_exc:
                 # Record backpressure (and any not-applied failure that will be retried)
                 # while still holding the permit, so a queued caller never wakes and
@@ -57655,7 +59915,7 @@ class CamundaAsyncClient:
 
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    return await call_with_retry_async(
+                    await call_with_retry_async(
                         _invoke,
                         _budget,
                         self._clock,
@@ -57663,6 +59923,7 @@ class CamundaAsyncClient:
                         _on_not_applied,
                         deadline=_deadline,
                     )
+                    return _kept[-1]
 
                 _result = await eventual_poll_async(
                     "search_variables",
@@ -57680,9 +59941,10 @@ class CamundaAsyncClient:
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(
+            await call_with_retry_async(
                 _invoke, _budget, self._clock, self._random, _on_not_applied
             )
+            _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:

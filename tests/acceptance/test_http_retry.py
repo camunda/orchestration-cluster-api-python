@@ -220,6 +220,33 @@ def test_every_gated_operation_has_exactly_one_retry_layer() -> None:
             ), cmd
 
 
+def test_no_operation_result_flows_back_through_the_shared_retry_helper() -> None:
+    """Class guard: no generated method uses the value the shared retry helper returns.
+    CodeQL merges every caller of a shared helper, so a result returned through it (for
+    example list_secrets) taints every other method's result and raises false
+    py/clear-text-logging-sensitive-data alerts wherever a result is printed. Each
+    method keeps its result in its own list instead."""
+    helpers = {"call_with_retry_sync", "call_with_retry_async"}
+
+    def _is_helper_call(node: ast.AST | None) -> bool:
+        if isinstance(node, ast.Await):
+            node = node.value
+        return (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in helpers
+        )
+
+    offenders: list[str] = []
+    for name, fn in _client_methods().items():
+        for n in ast.walk(fn):
+            if isinstance(
+                n, (ast.Return, ast.Assign, ast.AnnAssign)
+            ) and _is_helper_call(n.value):
+                offenders.append(f"{name}:{n.lineno}")
+    assert offenders == []
+
+
 def test_every_gated_operation_takes_a_permit_per_attempt() -> None:
     """Class guard: the backpressure permit is acquired inside the per-attempt closure
     passed to the retry helper, never in the method body around the retry loop, so a

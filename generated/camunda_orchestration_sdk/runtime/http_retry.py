@@ -92,6 +92,15 @@ def call_with_retry_sync(
     on_retry: Callable[[BaseException], None] | None = None,
     deadline: float | None = None,
 ) -> T:
+    """Call ``invoke`` until it succeeds or a not-applied failure exhausts the budget.
+
+    The generated client methods do not use the return value: each method's ``invoke``
+    stores its result in a list local to that method. A value returned through this
+    shared helper is, to CodeQL's data-flow analysis, the result of every method that
+    calls it, so ``list_secrets`` would taint ``get_topology`` and raise false
+    py/clear-text-logging-sensitive-data alerts wherever a result is printed. The same
+    applies to ``call_with_retry_async``.
+    """
     attempt = 0
     while True:
         attempt += 1
