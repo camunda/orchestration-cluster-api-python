@@ -34,7 +34,9 @@ def _get(obj: object, key: str) -> Any:
 def _items(obj: object) -> list[tuple[str, Any]]:
     """Items of a mapping with string keys, or empty when ``obj`` is not one."""
     if isinstance(obj, dict):
-        return [(k, v) for k, v in cast("dict[str, Any]", obj).items() if isinstance(k, str)]
+        return [
+            (k, v) for k, v in cast("dict[str, Any]", obj).items() if isinstance(k, str)
+        ]
     return []
 
 
@@ -175,7 +177,9 @@ def _strip_symbol(path: Path, class_name: str, module: str) -> None:
     # Dedicated single-line import.
     text = re.sub(rf"(?m)^from \.{mod} import {cls}[ \t]*\n", "", text)
     # Dedicated multi-line import block importing only this class.
-    text = re.sub(rf"(?m)^from \.{mod} import \(\n[ \t]*{cls},?[ \t]*\n\)[ \t]*\n", "", text)
+    text = re.sub(
+        rf"(?m)^from \.{mod} import \(\n[ \t]*{cls},?[ \t]*\n\)[ \t]*\n", "", text
+    )
     # __all__ entry (quoted).
     text = re.sub(rf'(?m)^[ \t]*"{cls}",?[ \t]*\n', "", text)
     # Member of a shared grouped import (unquoted).

@@ -743,10 +743,12 @@ class _OrderLog:
 
 @pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
 @pytest.mark.parametrize("consistency", [False, True], ids=["plain", "consistency"])
-def test_429_recorded_once_before_permit_release(
-    is_async: bool, consistency: bool
+@pytest.mark.parametrize("code", [429, 503])
+def test_retryable_failure_recorded_once_before_permit_release(
+    is_async: bool, consistency: bool, code: int
 ) -> None:
-    """Every 429 attempt records backpressure while it still holds its permit, so a
+    """Every retried not-applied attempt (429, or 503 with a body lacking
+    ``RESOURCE_EXHAUSTED``) records backpressure while it still holds its permit, so a
     queued caller never wakes under the old cap, and each 429 is counted exactly once
     (not again by the retry callback or the outer handler)."""
     import asyncio
@@ -755,7 +757,7 @@ def test_429_recorded_once_before_permit_release(
     from camunda_orchestration_sdk.semantic_types import ProcessInstanceKey
 
     budget = 3
-    script = _Script("/process-instances/1", [429])
+    script = _Script("/process-instances/1", [code])
     kwargs: dict[str, Any] = {
         "configuration": _config(budget),
         "clock": ManualClock(),
@@ -775,4 +777,12 @@ def test_429_recorded_once_before_permit_release(
             client.get_process_instance(ProcessInstanceKey("1"), consistency=opts)
 
     assert script.hits == budget
-    assert log.events == ["acquire", "backpressure", "release"] * budget
+    retried = ["acquire", "backpressure", "release"] * (budget - 1)
+    # A 429 is a backpressure signal even on the last attempt; a 503 whose body lacks
+    # RESOURCE_EXHAUSTED only gates the client when it is retried.
+    final = (
+        ["acquire", "backpressure", "release"]
+        if code == 429
+        else ["acquire", "release"]
+    )
+    assert log.events == retried + final

@@ -93,7 +93,9 @@ def _isoparse_import_index(lines: list[str]) -> int:
     Falls back to after the last complete top-level import statement in the module header.
     Multi-line ``from x import (...)`` statements are skipped over as a unit.
     """
-    attrs_idx = [i for i, line in enumerate(lines) if line.startswith("from attrs import ")]
+    attrs_idx = [
+        i for i, line in enumerate(lines) if line.startswith("from attrs import ")
+    ]
     if attrs_idx:
         return attrs_idx[-1] + 1
     insert_at = 0

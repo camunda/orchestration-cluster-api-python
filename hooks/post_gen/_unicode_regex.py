@@ -60,8 +60,8 @@ def _category_class(prefix: str) -> str:
     parts: list[str] = []
     start = -1
     for cp in range(sys.maxunicode + 2):
-        inside = (
-            cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(prefix)
+        inside = cp <= sys.maxunicode and unicodedata.category(chr(cp)).startswith(
+            prefix
         )
         if inside and start < 0:
             start = cp
@@ -82,6 +82,7 @@ def _property_map() -> dict[str, str]:
         _PROPERTY_MAP[r"\p{L}"] = _category_class("L")
         _PROPERTY_MAP[r"\p{N}"] = _category_class("N")
     return _PROPERTY_MAP
+
 
 # One token of a pattern: a character class (optionally negated, honouring
 # backslash escapes in its body) or an escape outside a class. Matching escapes

@@ -106,9 +106,11 @@ def _emit_array_alias_model(
         # raises PydanticInvalidForJsonSchema on pydantic 2.8.x, which the published
         # pydantic>=2 requirement still supports (#395 review). WithJsonSchema pins
         # the item schema to the primitive JSON type on every supported pydantic.
-        json_type = {"integer": "integer", "number": "number", "boolean": "boolean"}.get(
-            item_type, "string"
-        )
+        json_type = {
+            "integer": "integer",
+            "number": "number",
+            "boolean": "boolean",
+        }.get(item_type, "string")
         root_item = (
             f"Annotated[{py_item}, PlainValidator(_as_{_snake(py_item)}), "
             f"WithJsonSchema({{'type': '{json_type}'}})]"

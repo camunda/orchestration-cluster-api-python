@@ -24,7 +24,9 @@ Json: TypeAlias = "dict[str, Json] | list[Json] | str | int | float | bool | Non
 _REF_PREFIX = "#/components/schemas/"
 
 
-def _properties(schemas: dict[str, Json], schema: Json, seen: frozenset[str]) -> dict[str, Json]:
+def _properties(
+    schemas: dict[str, Json], schema: Json, seen: frozenset[str]
+) -> dict[str, Json]:
     """A schema's own properties plus those from inline and referenced ``allOf`` parts.
 
     The generator flattens ``allOf`` into one model, so a field inherited from a parent gets
@@ -56,7 +58,11 @@ def nullable_enum_refs(schemas: dict[str, Json]) -> list[tuple[str, str, str]]:
             if not isinstance(prop, dict) or prop.get("nullable") is not True:
                 continue
             parts = prop.get("allOf")
-            if not isinstance(parts, list) or len(parts) != 1 or not isinstance(parts[0], dict):
+            if (
+                not isinstance(parts, list)
+                or len(parts) != 1
+                or not isinstance(parts[0], dict)
+            ):
                 continue
             ref = parts[0].get("$ref")
             if not isinstance(ref, str) or not ref.startswith(_REF_PREFIX):
@@ -108,10 +114,14 @@ def run(context: dict[str, str]) -> None:
     for owner, wire, enum_schema in refs:
         module = models / f"{snake_case(ClassName(owner, prefix=''))}.py"
         if not module.exists():
-            raise SystemExit(f"hook 1220: {module.name} not found for nullable enum {owner}.{wire}")
+            raise SystemExit(
+                f"hook 1220: {module.name} not found for nullable enum {owner}.{wire}"
+            )
         source = module.read_text(encoding="utf-8")
         attr = PythonIdentifier(wire, prefix="field_")
         updated = make_strict(source, attr, ClassName(enum_schema, prefix=""))
         if updated != source:
             module.write_text(updated, encoding="utf-8")
-    print(f"[1220_strict_nullable_enums] {len(refs)} nullable enum field(s) decode strictly")
+    print(
+        f"[1220_strict_nullable_enums] {len(refs)} nullable enum field(s) decode strictly"
+    )

@@ -193,7 +193,9 @@ def _pascal(name: str) -> str:
     return "".join(word[:1].upper() + word[1:] for word in words if word)
 
 
-def _extract_per_schema_semantic_mappings(spec: dict[str, Any]) -> dict[str, dict[str, str]]:
+def _extract_per_schema_semantic_mappings(
+    spec: dict[str, Any],
+) -> dict[str, dict[str, str]]:
     """
     Walk components/schemas and return {model_name: {property_name: semantic_type}}.
     This is the schema-aware version used to apply context-sensitive mappings.
@@ -219,7 +221,11 @@ def _extract_per_schema_semantic_mappings(spec: dict[str, Any]) -> dict[str, dic
     return result
 
 
-def _patch_model_file(file_path: Path, semantic_mappings: Dict[str, str], union_type_names: set[str] | None = None) -> None:
+def _patch_model_file(
+    file_path: Path,
+    semantic_mappings: Dict[str, str],
+    union_type_names: set[str] | None = None,
+) -> None:
     if not file_path.exists():
         return
 
@@ -285,7 +291,11 @@ def _patch_model_file(file_path: Path, semantic_mappings: Dict[str, str], union_
     # 3. Apply patches
     for json_prop, py_prop, semantic_type in fields_to_patch:
         # Union types are not callable; use the lift_* function for them.
-        constructor = _snake(f"lift_{semantic_type}") if semantic_type in _union_names else semantic_type
+        constructor = (
+            _snake(f"lift_{semantic_type}")
+            if semantic_type in _union_names
+            else semantic_type
+        )
 
         # Patch type hint
         type_hint_pattern = re.compile(
@@ -405,7 +415,9 @@ def run(context: dict[str, str]) -> None:
     # Determine which property names are schema-specific (ambiguous).
     # A name is ambiguous if it exists as a plain property (no x-semantic-type)
     # in schemas other than where it is annotated.
-    all_schemas: dict[str, Any] = spec.get("components", {}).get("schemas", {}) if spec else {}
+    all_schemas: dict[str, Any] = (
+        spec.get("components", {}).get("schemas", {}) if spec else {}
+    )
     ambiguous_props: set[str] = set()
     for prop_name in semantic_mappings:
         # Count schemas that have this property WITHOUT x-semantic-type
@@ -416,7 +428,10 @@ def run(context: dict[str, str]) -> None:
             props = cast(dict[str, Any], schema_dict.get("properties", {}))
             if prop_name in props:
                 prop_schema: Any = props[prop_name]
-                if isinstance(prop_schema, dict) and "x-semantic-type" not in prop_schema:
+                if (
+                    isinstance(prop_schema, dict)
+                    and "x-semantic-type" not in prop_schema
+                ):
                     ambiguous_props.add(prop_name)
                     break
 
@@ -425,7 +440,9 @@ def run(context: dict[str, str]) -> None:
         del semantic_mappings[prop_name]
 
     if ambiguous_props:
-        print(f"Excluded {len(ambiguous_props)} ambiguous property name(s) from global mapping: {sorted(ambiguous_props)}")
+        print(
+            f"Excluded {len(ambiguous_props)} ambiguous property name(s) from global mapping: {sorted(ambiguous_props)}"
+        )
 
     print(f"Found {len(semantic_mappings)} semantic property mappings (global).")
 

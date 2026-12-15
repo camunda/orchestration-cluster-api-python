@@ -640,9 +640,7 @@ def _compute_eventual_ops(metadata_path: Path | None) -> dict[str, bool]:
     return ops
 
 
-def generate_flat_client(
-    package_path: Path, metadata_path: Path | None = None
-) -> None:
+def generate_flat_client(package_path: Path, metadata_path: Path | None = None) -> None:
     api_dir = package_path / "api"
     if not api_dir.exists():
         print(f"API directory not found at {api_dir}")
@@ -705,7 +703,10 @@ def generate_flat_client(
             safe_py_identifier(method_name, "endpoint method name")
             # A multipart body can carry a one-shot stream (File.payload) that a
             # retry would re-send empty, so such calls get exactly one attempt.
-            _single_attempt = method_name in _SINGLE_ATTEMPT_METHODS or _has_non_replayable_body(file_path)
+            _single_attempt = (
+                method_name in _SINGLE_ATTEMPT_METHODS
+                or _has_non_replayable_body(file_path)
+            )
             safe_dotted_import_path(import_path, "endpoint import path")
 
             # Lift path parameter annotations from str to semantic types
@@ -837,6 +838,8 @@ def generate_flat_client(
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = _start + consistency.wait_up_to_ms / 1000.0
         _attempt_no = [0]
+        _budget = {attempts_expr}
+        _try_no = [0]
         def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
@@ -847,11 +850,13 @@ def generate_flat_client(
                 if _deadline is not None and self._clock.now() >= _deadline:
                     raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
                 _attempt_no[0] += 1
+                _try_no[0] += 1
                 return {method_name}_sync(**_kwargs)
             except Exception as _bp_exc:
-                # Record backpressure while still holding the permit, so a queued caller
-                # never wakes and sends under the old concurrency cap.
-                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     self._bp.record_backpressure()
                     mark_backpressure_recorded(_bp_exc)
                 raise
@@ -866,7 +871,8 @@ def generate_flat_client(
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
                 def _invoke_bounded():
-                    return call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    return call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
                 _result = eventual_poll("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 self._bp.record_healthy_hint()
                 return _result
@@ -875,7 +881,7 @@ def generate_flat_client(
                     self._bp.record_backpressure()
                 raise
         try:
-            _result = call_with_retry_sync(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+            _result = call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -895,22 +901,26 @@ def generate_flat_client(
         def _on_not_applied(_exc: BaseException) -> None:
             if not backpressure_recorded(_exc):
                 self._bp.record_backpressure()
+        _budget = {attempts_expr}
+        _try_no = [0]
         def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = self._bp.acquire()
             try:
+                _try_no[0] += 1
                 return {method_name}_sync(**_kwargs)
             except Exception as _bp_exc:
-                # Record backpressure while still holding the permit, so a queued caller
-                # never wakes and sends under the old concurrency cap.
-                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     self._bp.record_backpressure()
                     mark_backpressure_recorded(_bp_exc)
                 raise
             finally:
                 self._bp.release(_bp_permit)
         try:
-            _result = call_with_retry_sync(_invoke_once, {attempts_expr}, self._clock, self._random, _on_not_applied)
+            _result = call_with_retry_sync(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
             self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1039,6 +1049,8 @@ def generate_flat_client(
         if consistency is not None and consistency.wait_up_to_ms > 0:
             _deadline = _start + consistency.wait_up_to_ms / 1000.0
         _attempt_no = [0]
+        _budget = {attempts_expr}
+        _try_no = [0]
         async def _invoke():
             # One admission permit per HTTP attempt (never held across retry backoff),
             # so a reduced concurrency cap also gates retries.
@@ -1049,11 +1061,13 @@ def generate_flat_client(
                 if _deadline is not None and self._clock.now() >= _deadline:
                     raise EventualConsistencyTimeoutError(attempts=_attempt_no[0], elapsed_ms=int((self._clock.now() - _start) * 1000), operation_id="{method_name}")
                 _attempt_no[0] += 1
+                _try_no[0] += 1
                 return await {method_name}_asyncio(**_kwargs)
             except Exception as _bp_exc:
-                # Record backpressure while still holding the permit, so a queued caller
-                # never wakes and sends under the old concurrency cap.
-                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     await self._bp.record_backpressure()
                     mark_backpressure_recorded(_bp_exc)
                 raise
@@ -1068,7 +1082,8 @@ def generate_flat_client(
         if consistency is not None and consistency.wait_up_to_ms > 0:
             try:
                 async def _invoke_bounded():
-                    return await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    return await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
                 _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 await self._bp.record_healthy_hint()
                 return _result
@@ -1077,7 +1092,7 @@ def generate_flat_client(
                     await self._bp.record_backpressure()
                 raise
         try:
-            _result = await call_with_retry_async(_invoke, {attempts_expr}, self._clock, self._random, _on_not_applied)
+            _result = await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1097,22 +1112,26 @@ def generate_flat_client(
         async def _on_not_applied(_exc: BaseException) -> None:
             if not backpressure_recorded(_exc):
                 await self._bp.record_backpressure()
+        _budget = {attempts_expr}
+        _try_no = [0]
         async def _invoke_once():
             # One admission permit per HTTP attempt (never held across retry backoff).
             _bp_permit = await self._bp.acquire()
             try:
+                _try_no[0] += 1
                 return await {method_name}_asyncio(**_kwargs)
             except Exception as _bp_exc:
-                # Record backpressure while still holding the permit, so a queued caller
-                # never wakes and sends under the old concurrency cap.
-                if is_backpressure_error(_bp_exc) and not backpressure_recorded(_bp_exc):
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (is_backpressure_error(_bp_exc) or (is_not_applied(_bp_exc) and _try_no[0] < _budget)) and not backpressure_recorded(_bp_exc):
                     await self._bp.record_backpressure()
                     mark_backpressure_recorded(_bp_exc)
                 raise
             finally:
                 await self._bp.release(_bp_permit)
         try:
-            _result = await call_with_retry_async(_invoke_once, {attempts_expr}, self._clock, self._random, _on_not_applied)
+            _result = await call_with_retry_async(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
             await self._bp.record_healthy_hint()
             return _result
         except Exception as _exc:
@@ -1169,9 +1188,7 @@ def generate_flat_client(
         """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
         self._httpx_args = ensure_user_agent_hook(self._httpx_args)
 '''
-    ua_anchor = (
-        "    _async_client: httpx.AsyncClient | None = field(default=None, init=False)\n"
-    )
+    ua_anchor = "    _async_client: httpx.AsyncClient | None = field(default=None, init=False)\n"
     assert class_content.count(ua_anchor) == 2, (
         "expected exactly two generated client classes with an _async_client field"
     )
@@ -1223,7 +1240,7 @@ def generate_flat_client(
     imports_content += "\nfrom .runtime.user_agent import asyncify_user_agent_hooks, ensure_user_agent_hook, inject_user_agent_hook"
     imports_content += "\nfrom .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled"
     imports_content += "\nfrom .runtime.http_limits import apply_http_max_connections"
-    imports_content += "\nfrom .runtime.http_retry import call_with_retry_async, call_with_retry_sync, resolve_max_attempts"
+    imports_content += "\nfrom .runtime.http_retry import call_with_retry_async, call_with_retry_sync, is_not_applied, resolve_max_attempts"
     imports_content += "\nfrom .runtime.logging import CamundaLogger, NullLogger, SdkLogger, create_logger"
     imports_content += "\nfrom .runtime.backpressure import BackpressureManager, AsyncBackpressureManager, is_backpressure_error, backpressure_recorded, mark_backpressure_recorded"
     imports_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError, eventual_poll, eventual_poll_async"

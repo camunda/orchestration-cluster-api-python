@@ -5,7 +5,11 @@ from typing import Any, Dict, List, cast
 
 import yaml
 
-from _identifier_guard import safe_py_identifier, safe_py_identifiers, safe_numeric_value
+from _identifier_guard import (
+    safe_py_identifier,
+    safe_py_identifiers,
+    safe_numeric_value,
+)
 
 from _unicode_regex import convert_unicode_regex as _convert_unicode_regex
 
@@ -98,65 +102,67 @@ def _emit_semantic_types_py(
         class_def: List[str] = []
         class_def.append(f"class {alias_name}({py_base}):\n")
         class_def.append(f'\tdef __new__(cls, value: {py_base}) -> "{alias_name}":\n')
-        
+
         # Type check (always first)
-        class_def.append(f'\t\tif not isinstance(value, {py_base}):  # pyright: ignore[reportUnnecessaryIsInstance]\n')
+        class_def.append(
+            f"\t\tif not isinstance(value, {py_base}):  # pyright: ignore[reportUnnecessaryIsInstance]\n"
+        )
         class_def.append(
             f'\t\t\traise TypeError(f"{alias_name} must be {py_base}, got {{type(value).__name__}}: {{value!r}}")\n'
         )
-        
+
         # Pattern validation
         pattern = constraints.get("pattern")
         if pattern and isinstance(pattern, str):
-            class_def.append(f'\t\tif re.fullmatch({pattern!r}, value) is None:\n')
+            class_def.append(f"\t\tif re.fullmatch({pattern!r}, value) is None:\n")
             # Report the spec's pattern: the expanded \\p{..} classes run to KBs.
             spec_pattern = constraints.get("specPattern", pattern)
-            class_def.append(f'\t\t\tpat = {spec_pattern!r}\n')
+            class_def.append(f"\t\t\tpat = {spec_pattern!r}\n")
             class_def.append(
                 f'\t\t\traise ValueError(f"{alias_name} does not match pattern {{pat!r}}, got {{value!r}}")\n'
             )
-        
+
         # Length constraints (for string-like types)
         if py_base == "str":
             if "minLength" in constraints:
                 min_len = int(constraints["minLength"])
-                class_def.append(f'\t\tif len(value) < {min_len}:\n')
+                class_def.append(f"\t\tif len(value) < {min_len}:\n")
                 class_def.append(
                     f'\t\t\traise ValueError(f"{alias_name} shorter than minLength {min_len}, got {{value!r}}")\n'
                 )
             if "maxLength" in constraints:
                 max_len = int(constraints["maxLength"])
-                class_def.append(f'\t\tif len(value) > {max_len}:\n')
+                class_def.append(f"\t\tif len(value) > {max_len}:\n")
                 class_def.append(
                     f'\t\t\traise ValueError(f"{alias_name} longer than maxLength {max_len}, got {{value!r}}")\n'
                 )
-        
+
         # Numeric constraints
         if py_base in {"int", "float"}:
             if "minimum" in constraints:
                 min_val = safe_numeric_value(constraints["minimum"], "minimum")
-                class_def.append(f'\t\tif value < {min_val}:\n')
+                class_def.append(f"\t\tif value < {min_val}:\n")
                 class_def.append(
                     f'\t\t\traise ValueError(f"{alias_name} smaller than minimum {min_val}, got {{value!r}}")\n'
                 )
             if "maximum" in constraints:
                 max_val = safe_numeric_value(constraints["maximum"], "maximum")
-                class_def.append(f'\t\tif value > {max_val}:\n')
+                class_def.append(f"\t\tif value > {max_val}:\n")
                 class_def.append(
                     f'\t\t\traise ValueError(f"{alias_name} larger than maximum {max_val}, got {{value!r}}")\n'
                 )
-        
+
         # Enum constraints
         if "enum" in constraints and isinstance(constraints["enum"], list):
             enum_vals = constraints["enum"]
-            class_def.append(f'\t\tif value not in {enum_vals!r}:\n')
+            class_def.append(f"\t\tif value not in {enum_vals!r}:\n")
             class_def.append(
                 f'\t\t\traise ValueError(f"{alias_name} must be one of {enum_vals}, got {{value!r}}")\n'
             )
-        
+
         # Call parent class constructor
-        class_def.append('\t\treturn super().__new__(cls, value)\n\n')
-        
+        class_def.append("\t\treturn super().__new__(cls, value)\n\n")
+
         lines.extend(class_def)
 
         # Track exported names (class only; no lifter functions for concrete types)

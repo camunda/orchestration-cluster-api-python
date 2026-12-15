@@ -31,9 +31,7 @@ def safe_py_identifier(value: object, context: str = "") -> str:
             f"Spec-controlled value is not a safe Python identifier{ctx}: {value!r}"
         )
     if keyword.iskeyword(value):
-        raise ValueError(
-            f"Spec-controlled value is a Python keyword{ctx}: {value!r}"
-        )
+        raise ValueError(f"Spec-controlled value is a Python keyword{ctx}: {value!r}")
     return value
 
 
@@ -72,9 +70,7 @@ def safe_version_string(value: object, context: str = "") -> str:
     """
     ctx = f" ({context})" if context else ""
     # Use \Z (not $) to prevent trailing-newline bypass
-    if not isinstance(value, str) or not re.match(
-        r"\A[A-Za-z0-9._\-]+\Z", value
-    ):
+    if not isinstance(value, str) or not re.match(r"\A[A-Za-z0-9._\-]+\Z", value):
         raise ValueError(
             f"Spec-controlled value is not a safe version string{ctx}: {value!r}"
         )
@@ -98,9 +94,7 @@ def safe_numeric_value(value: object, context: str = "") -> int | float:
                 f"Spec-controlled value is non-finite, expected finite numeric{ctx}: {value!r}"
             )
         return value
-    raise ValueError(
-        f"Spec-controlled value is not numeric{ctx}: {value!r}"
-    )
+    raise ValueError(f"Spec-controlled value is not numeric{ctx}: {value!r}")
 
 
 def safe_dotted_import_path(value: object, context: str = "") -> str:
@@ -111,9 +105,7 @@ def safe_dotted_import_path(value: object, context: str = "") -> str:
     """
     ctx = f" ({context})" if context else ""
     if not isinstance(value, str):
-        raise ValueError(
-            f"Spec-controlled value is not a string{ctx}: {value!r}"
-        )
+        raise ValueError(f"Spec-controlled value is not a string{ctx}: {value!r}")
     # Strip leading dots (relative import prefix)
     stripped = value.lstrip(".")
     if not stripped:
