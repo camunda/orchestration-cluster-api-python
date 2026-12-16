@@ -16975,7 +16975,15 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="publish_message",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19638,7 +19646,15 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="create_process_instance",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22503,7 +22519,15 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="create_deployment",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25447,7 +25471,15 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="broadcast_signal",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -46562,7 +46594,15 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="publish_message",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49237,7 +49277,15 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="create_process_instance",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52124,7 +52172,15 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="create_deployment",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55078,7 +55134,15 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                initiating="broadcast_signal",
+                retry_backpressure=bool(
+                    self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
