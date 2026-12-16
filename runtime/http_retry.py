@@ -71,7 +71,7 @@ class BackpressureError(Exception):
     applied, so it is safe to send again later. The server's error is ``__cause__``.
 
     Attributes:
-        status_code: HTTP status of the last answer (429 or 503, or 500 RESOURCE_EXHAUSTED).
+        status_code: HTTP status of the last answer (429 or 503).
         content: The raw response body of the last answer.
         operation_id: The SDK operation (e.g. ``create_process_instance``).
         attempts: Number of HTTP attempts sent.
@@ -96,9 +96,7 @@ class BackpressureError(Exception):
 
 
 def _is_backpressure_answer(exc: BaseException) -> bool:
-    """A 429 / 503 (any body) or 500 RESOURCE_EXHAUSTED answer from the server."""
-    if isinstance(exc, Exception) and is_backpressure_error(exc):
-        return True
+    """A 429 / 503 answer (any body). A 500 RESOURCE_EXHAUSTED keeps the ordinary retry."""
     status = getattr(exc, "status_code", None)
     return isinstance(status, int) and kernel.is_job_command_retryable(status, True)
 

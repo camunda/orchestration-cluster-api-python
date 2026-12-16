@@ -312,3 +312,62 @@ def test_only_initiating_methods_are_marked_initiating() -> None:
                         marked[cls.name].add(fn.name)
     assert marked["CamundaClient"] == set(INITIATING_METHODS)
     assert marked["CamundaAsyncClient"] == set(INITIATING_METHODS)
+
+
+class _ResourceExhaustedThenOk(_Script):
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        if not request.url.path.endswith(self.suffix):
+            return httpx.Response(204)
+        self.hits += 1
+        if self.hits == 1:
+            return httpx.Response(
+                500,
+                json={
+                    "type": "about:blank",
+                    "title": "RESOURCE_EXHAUSTED",
+                    "status": 500,
+                    "detail": "RESOURCE_EXHAUSTED",
+                    "instance": "/",
+                },
+            )
+        return httpx.Response(200, json=self.ok)
+
+
+@pytest.mark.parametrize(
+    ("method", "suffix", "ok", "kwargs"), _REPLAYABLE, ids=[o[0] for o in _REPLAYABLE]
+)
+def test_500_resource_exhausted_keeps_ordinary_retry_by_default(
+    method: str,
+    suffix: str,
+    ok: dict[str, Any],
+    kwargs: Callable[[], dict[str, Any]],
+) -> None:
+    # Only 429 / 503 fail fast; a 500 RESOURCE_EXHAUSTED keeps the previous retry.
+    script = _ResourceExhaustedThenOk(suffix, [], ok)
+    client = CamundaClient(
+        configuration=_config(None),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    getattr(client, method)(**kwargs())
+    assert script.hits == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("method", "suffix", "ok", "kwargs"), _REPLAYABLE, ids=[o[0] for o in _REPLAYABLE]
+)
+async def test_500_resource_exhausted_keeps_ordinary_retry_by_default_async(
+    method: str,
+    suffix: str,
+    ok: dict[str, Any],
+    kwargs: Callable[[], dict[str, Any]],
+) -> None:
+    script = _ResourceExhaustedThenOk(suffix, [], ok)
+    client = CamundaAsyncClient(
+        configuration=_config(None),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    await getattr(client, method)(**kwargs())
+    assert script.hits == 2

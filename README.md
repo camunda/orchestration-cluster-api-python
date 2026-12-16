@@ -1040,7 +1040,7 @@ with CamundaClient() as client:
         print(f"Backpressure (HTTP {exc.status_code}) after {exc.attempts} attempt(s)")
 ```
 
-`BackpressureError` is distinct from other failures: a 500 / 502 / 504 or a timeout (outcome unknown) still raises the usual API error and is never retried, and a 4xx is terminal. `e.__cause__` holds the server's original error.
+`BackpressureError` is distinct from other failures. A 500 with `RESOURCE_EXHAUSTED` in the body and a connection failure before the request was sent (`httpx.ConnectError`, `httpx.ConnectTimeout`, `httpx.PoolTimeout`) were not applied and are still retried as before. A 500 (other than `RESOURCE_EXHAUSTED`), 502 or 504 is outcome-unknown: it raises the usual SDK API error and is not retried. A read or write timeout after send is also outcome-unknown: it propagates as the `httpx` exception (for example `httpx.ReadTimeout`) and is not retried. A 4xx is terminal. `e.__cause__` holds the server's original error.
 
 To let the SDK retry these calls instead, set `CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE=true` (or pass it in the client `configuration`). A 429 / 503 is then retried with the usual backoff within `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS` (default 3); when the budget is spent the call raises `BackpressureError`. A `create_deployment` upload is always sent once, because its file stream cannot be replayed. Other operations keep retrying 429 / 503 as before.
 
