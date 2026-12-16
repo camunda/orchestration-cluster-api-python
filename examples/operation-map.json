@@ -1217,6 +1217,13 @@
       "label": "Search batch operations"
     }
   ],
+  "get_case": [
+    {
+      "file": "case.py",
+      "region": "GetCase",
+      "label": "Get a case"
+    }
+  ],
   "search_cases": [
     {
       "file": "case.py",
