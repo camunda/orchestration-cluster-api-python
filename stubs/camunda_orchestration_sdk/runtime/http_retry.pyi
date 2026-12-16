@@ -24,6 +24,10 @@ INITIATING_METHODS: frozenset[str] = frozenset(
 )
 
 class BackpressureError(Exception):
+    status_code: int
+    content: bytes
+    operation_id: str | None
+    attempts: int
     def __init__(
         self,
         *,
