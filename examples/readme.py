@@ -172,6 +172,28 @@ def readme_create_process_instance() -> None:
     # endregion ReadmeCreateProcessInstance
 
 
+def readme_initiation_backpressure() -> None:
+    # region ReadmeInitiationBackpressure
+    from camunda_orchestration_sdk import (
+        BackpressureError,
+        CamundaClient,
+        ProcessCreationById,
+    )
+    from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+    with CamundaClient() as client:
+        try:
+            client.create_process_instance(
+                data=ProcessCreationById(
+                    process_definition_id=ProcessDefinitionId("order-process")
+                )
+            )
+        except BackpressureError as exc:
+            # Not applied: safe to send again later, or shed the load.
+            print(f"Backpressure (HTTP {exc.status_code}) after {exc.attempts} attempt(s)")
+    # endregion ReadmeInitiationBackpressure
+
+
 def readme_create_from_storage() -> None:
     # region ReadmeCreateFromStorage
     from camunda_orchestration_sdk import CamundaClient, ProcessCreationByKey, ProcessDefinitionKey
