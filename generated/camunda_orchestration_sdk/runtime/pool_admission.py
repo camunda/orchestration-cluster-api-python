@@ -315,16 +315,25 @@ class AsyncPoolAdmission:
             raise error  # a failed acquisition surfaces, never a silent timeout
         return outcome
 
-    @staticmethod
-    async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> bool:
+    async def _abandon(self, acquire: "asyncio.Future[Literal[True]]") -> bool:
         """Cancel a pending acquisition; return whether it holds a permit anyway."""
         if not acquire.done():
             acquire.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
+            try:
                 await asyncio.wait({acquire})
+            except asyncio.CancelledError:
+                # asyncio.wait never raises the child's cancellation, so this is the
+                # caller's own: propagate it, and return a permit the abandoned
+                # acquisition may still take once it settles.
+                acquire.add_done_callback(self._release_if_acquired)
+                raise
         return (
             acquire.done() and not acquire.cancelled() and acquire.exception() is None
         )
+
+    def _release_if_acquired(self, acquire: "asyncio.Future[Literal[True]]") -> None:
+        if not acquire.cancelled() and acquire.exception() is None:
+            self._semaphore.release()
 
     def release(self) -> None:
         """Return one permit."""
