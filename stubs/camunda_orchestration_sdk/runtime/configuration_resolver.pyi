@@ -320,7 +320,7 @@ class CamundaSdkConfiguration(BaseModel):
         description=(
             "Deadline in milliseconds for a call waiting for pool capacity under "
             "CAMUNDA_HTTP_POOL_OVERFLOW=WAIT, after which it raises PoolOverflowError. "
-            "Default: the httpx pool timeout (5000 unless overridden via httpx_args)."
+            "Default: the client timeout argument (5000 when omitted)."
         ),
     )
     CAMUNDA_USER_AGENT: str | None = Field(
