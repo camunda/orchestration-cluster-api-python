@@ -14,6 +14,7 @@ PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
 DEFAULT_MAX_CONNECTIONS = 100
 DEFAULT_POOL_WAIT_TIMEOUT_S = 5.0
 TIMING_EXTENSION = "camunda_timing"
+_INJECTED_CLOCK_POLL_S = 0.005
 
 class PoolOverflowError(httpx.PoolTimeout): ...
 class AdmissionDeadlineExceeded(PoolOverflowError): ...
@@ -61,7 +62,7 @@ class AsyncPoolAdmission:
         self, request: httpx.Request | None
     ) -> float | None: ...
     async def _wait_for_permit(
-        self, deadlines: tuple[_CallerDeadline, ...], policy_s: float | None = None
+        self, deadlines: tuple[_CallerDeadline, ...], policy_at: float | None = None
     ) -> Literal["acquired", "caller", "policy"]: ...
     @staticmethod
     async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> bool: ...
