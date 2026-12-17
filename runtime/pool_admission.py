@@ -227,6 +227,14 @@ class AsyncPoolAdmission:
             ) from None
         finally:
             self._waiting -= 1
+        if deadline is not None and live_clock.now() >= deadline:
+            # A permit released before expiry can still resume us after it: the
+            # caller's budget is spent, so hand the permit back instead of sending.
+            self._semaphore.release()
+            raise AdmissionDeadlineExceeded(
+                "Caller deadline expired before the queued request was resumed",
+                request=request,
+            )
         self._in_flight += 1
 
     def release(self) -> None:

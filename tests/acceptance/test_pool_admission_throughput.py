@@ -373,6 +373,41 @@ def test_expired_caller_deadline_is_rechecked_before_sending() -> None:
     asyncio.run(run())
 
 
+def test_permit_acquired_after_caller_deadline_is_returned(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A permit released before expiry but resumed after it must not be used."""
+    from camunda_orchestration_sdk.runtime import pool_admission
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(1)
+        await admission.acquire()  # saturate
+        real_now = pool_admission.live_clock.now
+        late = {"on": False}
+
+        def now() -> float:
+            return real_now() + (3600.0 if late["on"] else 0.0)
+
+        monkeypatch.setattr(pool_admission.live_clock, "now", now)
+        with admission_deadline(30.0):
+            waiter = asyncio.ensure_future(admission.acquire())
+            await asyncio.sleep(0)
+            assert admission.waiting == 1
+            admission.release()  # released before expiry...
+            late["on"] = True  # ...but the waiter resumes after it
+            with pytest.raises(AdmissionDeadlineExceeded):
+                await waiter
+        assert admission.in_flight == 0 and admission.waiting == 0
+        assert not admission._semaphore.locked()  # permit was handed back
+
+    asyncio.run(run())
+
+
 def test_policy_timeout_still_wins_when_shorter_than_caller_deadline() -> None:
     from camunda_orchestration_sdk.runtime.pool_admission import (
         AdmissionDeadlineExceeded,
