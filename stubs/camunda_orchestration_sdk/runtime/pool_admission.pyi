@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal
+from typing import Literal
 import httpx
 
 PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
@@ -19,7 +19,7 @@ class CallTiming:
     queued_ms: float
     server_ms: float
 
-def pool_capacity(httpx_args: Mapping[str, Any] | None) -> int | None: ...
+def pool_capacity(httpx_args: Mapping[str, object] | None) -> int | None: ...
 
 _UNKNOWN = object()
 
@@ -63,7 +63,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
 
 def install_pool_admission(
     async_client: httpx.AsyncClient,
-    httpx_args: Mapping[str, Any] | None,
+    httpx_args: Mapping[str, object] | None,
     *,
     overflow: PoolOverflowPolicy | None = None,
     wait_timeout_ms: int | None = None,

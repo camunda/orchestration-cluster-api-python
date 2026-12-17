@@ -43,7 +43,7 @@ import time
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal
+from typing import Literal
 
 import httpx
 
@@ -77,7 +77,7 @@ class CallTiming:
     """Time from sending the request until the response headers arrived."""
 
 
-def pool_capacity(httpx_args: Mapping[str, Any] | None) -> int | None:
+def pool_capacity(httpx_args: Mapping[str, object] | None) -> int | None:
     """Return the wire capacity of the pool that ``httpx_args`` configures.
 
     Capacity is ``max_connections`` (httpx default 100). ``http2`` does not
@@ -251,7 +251,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
 
 def install_pool_admission(
     async_client: httpx.AsyncClient,
-    httpx_args: Mapping[str, Any] | None,
+    httpx_args: Mapping[str, object] | None,
     *,
     overflow: PoolOverflowPolicy | None = None,
     wait_timeout_ms: int | None = None,
@@ -271,8 +271,8 @@ def install_pool_admission(
     :data:`DEFAULT_POOL_WAIT_TIMEOUT_S` rather than unbounded.
     """
 
-    client: Any = async_client
-    mounts: dict[Any, httpx.AsyncBaseTransport | None] = client._mounts
+    client = async_client
+    mounts = client._mounts
     transports = [client._transport, *(t for t in mounts.values() if t is not None)]
     fallback = pool_capacity(httpx_args)
     capacities: list[int] = []
@@ -291,8 +291,10 @@ def install_pool_admission(
     elif not timeout_configured:
         wait_timeout_s = DEFAULT_POOL_WAIT_TIMEOUT_S
     else:
-        pool_timeout: Any = async_client.timeout.pool
-        wait_timeout_s = float(pool_timeout) if pool_timeout is not None else None
+        pool_timeout = async_client.timeout.pool
+        wait_timeout_s = (
+            float(pool_timeout) if isinstance(pool_timeout, (int, float)) else None
+        )
     admission = AsyncPoolAdmission(
         capacity, overflow=overflow or "WAIT", wait_timeout_s=wait_timeout_s
     )
