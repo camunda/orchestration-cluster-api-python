@@ -42,6 +42,7 @@ from .runtime.user_agent import (
 )
 from .runtime.tls import build_ssl_context, log_openssl_pq_note, warn_if_verify_disabled
 from .runtime.http_limits import apply_http_max_connections
+from .runtime.pool_admission import AsyncPoolAdmission, install_pool_admission
 from .runtime.http_retry import (
     call_with_retry_async,
     call_with_retry_sync,
@@ -30426,6 +30427,14 @@ class CamundaAsyncClient:
         )
 
         self.client = Client(base_url=self.configuration.CAMUNDA_REST_ADDRESS, **kwargs)
+        # Bound in-flight calls to the pool's wire capacity, so no caller ever queues
+        # inside httpcore's pool (whose queue scan is quadratic in waiting callers).
+        self._pool_admission: AsyncPoolAdmission | None = install_pool_admission(
+            self.client.get_async_httpx_client(),
+            kwargs.get("httpx_args"),
+            overflow=self.configuration.CAMUNDA_HTTP_POOL_OVERFLOW,
+            wait_timeout_ms=self.configuration.CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS,
+        )
         self._workers = []
         self._bp = AsyncBackpressureManager(
             profile=self.configuration.CAMUNDA_SDK_BACKPRESSURE_PROFILE,

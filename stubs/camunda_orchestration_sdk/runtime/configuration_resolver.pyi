@@ -73,6 +73,8 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_JOB_COMMAND_RETRY_UNFENCED: str
     CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: str
     CAMUNDA_HTTP_MAX_CONNECTIONS: str
+    CAMUNDA_HTTP_POOL_OVERFLOW: str
+    CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS: str
     CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: str
     CAMUNDA_USER_AGENT: str
     CAMUNDA_LOAD_ENVFILE: str
@@ -118,6 +120,8 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
     # HTTP connection pool
     "CAMUNDA_HTTP_MAX_CONNECTIONS",
+    "CAMUNDA_HTTP_POOL_OVERFLOW",
+    "CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS",
     # HTTP retry budget
     "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
     # Application user agent
@@ -293,11 +297,30 @@ class CamundaSdkConfiguration(BaseModel):
         default=None,
         gt=0,
         description=(
-            "Maximum number of connections in the httpx connection pool. When set, "
-            "the SDK builds its httpx clients with "
-            "``httpx.Limits(max_connections=N, max_keepalive_connections=N)``. "
+            "Maximum number of connections in the httpx connection pool (httpx default 100). "
+            "When set, the SDK builds its httpx clients with "
+            "``httpx.Limits(max_connections=N, max_keepalive_connections=N)``, and "
+            "the async client admits at most N requests in flight (N x 100 with "
+            "HTTP/2), so callers never queue inside httpx's pool. "
             "An explicit ``limits`` entry in ``httpx_args`` takes precedence over "
             "this setting."
+        ),
+    )
+    CAMUNDA_HTTP_POOL_OVERFLOW: Literal["WAIT", "FAIL_FAST"] | None = Field(
+        default=None,
+        description=(
+            "What the async client does with a call when all pool capacity is in use: "
+            "WAIT (default) waits for capacity up to CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS; "
+            "FAIL_FAST raises PoolOverflowError (an httpx.PoolTimeout) at once."
+        ),
+    )
+    CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Deadline in milliseconds for a call waiting for pool capacity under "
+            "CAMUNDA_HTTP_POOL_OVERFLOW=WAIT, after which it raises PoolOverflowError. "
+            "Default: the httpx pool timeout (5000 unless overridden via httpx_args)."
         ),
     )
     CAMUNDA_USER_AGENT: str | None = Field(
