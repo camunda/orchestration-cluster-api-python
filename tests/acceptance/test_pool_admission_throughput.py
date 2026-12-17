@@ -451,3 +451,60 @@ def test_eventual_poll_times_out_instead_of_sending_past_its_deadline() -> None:
 
     asyncio.run(run())
     assert sent == []
+
+
+def test_caller_deadline_follows_the_injected_clock() -> None:
+    """A queued request whose deadline expires on an injected clock is never sent.
+
+    The consistency poller measures its budget on its injected clock (ManualClock,
+    EngineClock); admission must expire on that same clock, not on wall time.
+    """
+    from camunda_orchestration_sdk.runtime.clock import ManualClock
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        clock = ManualClock(start=1000.0, auto_advance=False)
+        admission = AsyncPoolAdmission(1, wait_timeout_s=None)
+        await admission.acquire()  # saturate
+        with admission_deadline(1.0, clock=clock):
+            waiter = asyncio.ensure_future(admission.acquire())
+            for _ in range(3):
+                await asyncio.sleep(0)
+            assert admission.waiting == 1
+            await clock.advance(2.0)  # budget spent on the injected clock
+            done, _ = await asyncio.wait({waiter}, timeout=2.0)
+            assert done, "queued request still waiting after its injected-clock deadline"
+            with pytest.raises(AdmissionDeadlineExceeded):
+                await waiter
+        assert admission.waiting == 0 and admission.in_flight == 1
+
+    asyncio.run(run())
+
+
+def test_expired_injected_clock_deadline_is_rechecked_after_resume() -> None:
+    from camunda_orchestration_sdk.runtime.clock import ManualClock
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        clock = ManualClock(start=1000.0, auto_advance=False)
+        admission = AsyncPoolAdmission(1, wait_timeout_s=None)
+        await admission.acquire()
+        with admission_deadline(30.0, clock=clock):
+            waiter = asyncio.ensure_future(admission.acquire())
+            await asyncio.sleep(0)
+            admission.release()
+            clock.advance_sync(3600.0)
+            with pytest.raises(AdmissionDeadlineExceeded):
+                await waiter
+        assert admission.in_flight == 0
+        assert not admission._semaphore.locked()
+
+    asyncio.run(run())

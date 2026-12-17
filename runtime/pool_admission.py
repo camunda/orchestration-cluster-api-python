@@ -50,11 +50,11 @@ import time
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 
-from .clock import live_clock
+from .clock import Clock, live_clock
 
 PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
 
@@ -76,26 +76,38 @@ class AdmissionDeadlineExceeded(PoolOverflowError):
     before the request was admitted, so it was never sent."""
 
 
-#: Absolute ``live_clock.now()`` instant by which the current call must be admitted,
-#: set by callers with their own budget (the eventual-consistency poller).
-_admission_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
-    "camunda_admission_deadline", default=None
+@dataclass(frozen=True)
+class _CallerDeadline:
+    """Absolute instant on ``clock`` by which the current call must be admitted."""
+
+    at: float
+    clock: Clock
+
+    def remaining(self) -> float:
+        return self.at - self.clock.now()
+
+
+#: Caller deadlines set by callers with their own budget (the eventual-consistency
+#: poller), each measured on the caller's own clock so an injected clock
+#: (``ManualClock``, ``EngineClock``) governs admission expiry too.
+_admission_deadline: contextvars.ContextVar[tuple[_CallerDeadline, ...]] = (
+    contextvars.ContextVar("camunda_admission_deadline", default=())
 )
 
 
 @contextlib.contextmanager
-def admission_deadline(remaining_s: float) -> Iterator[None]:
+def admission_deadline(remaining_s: float, *, clock: Clock | None = None) -> Iterator[None]:
     """Bound admission waits inside this block to ``remaining_s`` seconds from now.
 
-    Nested deadlines keep the earliest one. A request that cannot be admitted in
-    time raises :class:`AdmissionDeadlineExceeded` and is never sent.
+    ``clock`` is the clock the caller measures its budget on (default: the live
+    clock); expiry and the wait both follow it. Nested deadlines all apply, so the
+    earliest one wins. A request that cannot be admitted in time raises
+    :class:`AdmissionDeadlineExceeded` and is never sent.
     """
 
-    deadline = live_clock.now() + max(0.0, remaining_s)
-    outer = _admission_deadline.get()
-    if outer is not None:
-        deadline = min(deadline, outer)
-    token = _admission_deadline.set(deadline)
+    c = clock if clock is not None else live_clock
+    deadline = _CallerDeadline(c.now() + max(0.0, remaining_s), c)
+    token = _admission_deadline.set((*_admission_deadline.get(), deadline))
     try:
         yield
     finally:
@@ -182,15 +194,12 @@ class AsyncPoolAdmission:
     async def acquire(self, request: httpx.Request | None = None) -> None:
         """Take one permit, applying the overflow policy when none is free."""
 
-        deadline = _admission_deadline.get()
-        caller_budget_s: float | None = None
-        if deadline is not None:
-            caller_budget_s = deadline - live_clock.now()
-            if caller_budget_s <= 0:
-                raise AdmissionDeadlineExceeded(
-                    "Caller deadline expired before the request was admitted",
-                    request=request,
-                )
+        deadlines = _admission_deadline.get()
+        if any(d.remaining() <= 0 for d in deadlines):
+            raise AdmissionDeadlineExceeded(
+                "Caller deadline expired before the request was admitted",
+                request=request,
+            )
         if not self._semaphore.locked():
             await self._semaphore.acquire()
             self._in_flight += 1
@@ -201,33 +210,24 @@ class AsyncPoolAdmission:
                 "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
                 request=request,
             )
-        timeout_s = self.wait_timeout_s
-        caller_bound = caller_budget_s is not None and (
-            timeout_s is None or caller_budget_s < timeout_s
-        )
-        if caller_bound:
-            timeout_s = caller_budget_s
         self._waiting += 1
         try:
-            if timeout_s is None:
-                await self._semaphore.acquire()
-            else:
-                await asyncio.wait_for(self._semaphore.acquire(), timeout_s)
-        except asyncio.TimeoutError:
-            if caller_bound:
-                raise AdmissionDeadlineExceeded(
-                    f"Caller deadline expired after {timeout_s:.3f}s waiting for HTTP "
-                    f"pool capacity ({self.capacity} in flight)",
-                    request=request,
-                ) from None
+            outcome = await self._wait_for_permit(deadlines)
+        finally:
+            self._waiting -= 1
+        if outcome == "caller":
+            raise AdmissionDeadlineExceeded(
+                f"Caller deadline expired waiting for HTTP pool capacity "
+                f"({self.capacity} in flight)",
+                request=request,
+            )
+        if outcome == "policy":
             raise PoolOverflowError(
                 f"Timed out after {self.wait_timeout_s}s waiting for HTTP pool capacity "
                 f"({self.capacity} in flight)",
                 request=request,
-            ) from None
-        finally:
-            self._waiting -= 1
-        if deadline is not None and live_clock.now() >= deadline:
+            )
+        if any(d.remaining() <= 0 for d in deadlines):
             # A permit released before expiry can still resume us after it: the
             # caller's budget is spent, so hand the permit back instead of sending.
             self._semaphore.release()
@@ -236,6 +236,64 @@ class AsyncPoolAdmission:
                 request=request,
             )
         self._in_flight += 1
+
+    async def _wait_for_permit(
+        self, deadlines: tuple[_CallerDeadline, ...]
+    ) -> Literal["acquired", "caller", "policy"]:
+        """Wait for a permit, racing the policy timeout (wall time) and every caller
+        deadline (each on its own clock). Returns which finished first; on a timeout
+        no permit is held."""
+
+        if all(d.clock is live_clock for d in deadlines):
+            # Fast path (every production call): one wall-clock bound, no extra tasks.
+            timeout_s = self.wait_timeout_s
+            kind: Literal["caller", "policy"] = "policy"
+            for d in deadlines:
+                remaining = max(0.0, d.remaining())
+                if timeout_s is None or remaining < timeout_s:
+                    timeout_s, kind = remaining, "caller"
+            try:
+                if timeout_s is None:
+                    await self._semaphore.acquire()
+                else:
+                    await asyncio.wait_for(self._semaphore.acquire(), timeout_s)
+            except asyncio.TimeoutError:
+                return kind
+            return "acquired"
+
+        # An injected clock bounds the wait: race the permit against a sleep on each
+        # caller's clock, and against the policy timeout on wall time.
+        acquire = asyncio.ensure_future(self._semaphore.acquire())
+        timers = {
+            asyncio.ensure_future(d.clock.sleep(max(0.0, d.remaining())))
+            for d in deadlines
+        }
+        try:
+            done, _ = await asyncio.wait(
+                {acquire, *timers},
+                timeout=self.wait_timeout_s,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        except BaseException:
+            await self._abandon(acquire)
+            raise
+        finally:
+            for timer in timers:
+                timer.cancel()
+        if acquire in done:
+            return "acquired"
+        await self._abandon(acquire)
+        if acquire.done() and not acquire.cancelled() and acquire.exception() is None:
+            return "acquired"  # won the race while being cancelled: keep the permit
+        return "caller" if done else "policy"
+
+    @staticmethod
+    async def _abandon(acquire: "asyncio.Future[Any]") -> None:
+        if acquire.done():
+            return
+        acquire.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await acquire
 
     def release(self) -> None:
         """Return one permit."""

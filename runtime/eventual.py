@@ -258,7 +258,7 @@ async def eventual_poll_async(
             # saturated pool cannot let the call run past wait_up_to_ms.
             budget_s = (options.wait_up_to_ms / 1000.0) - (_clock.now() - start)
             try:
-                with admission_deadline(budget_s):
+                with admission_deadline(budget_s, clock=_clock):
                     result = await invoke()
             except AdmissionDeadlineExceeded as exc:
                 raise EventualConsistencyTimeoutError(
