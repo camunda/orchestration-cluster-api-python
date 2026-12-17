@@ -30434,6 +30434,7 @@ class CamundaAsyncClient:
             kwargs.get("httpx_args"),
             overflow=self.configuration.CAMUNDA_HTTP_POOL_OVERFLOW,
             wait_timeout_ms=self.configuration.CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS,
+            timeout_configured="timeout" in kwargs,
         )
         self._workers = []
         self._bp = AsyncBackpressureManager(

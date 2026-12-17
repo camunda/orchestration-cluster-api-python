@@ -21,6 +21,7 @@ from collections.abc import Awaitable
 from dataclasses import dataclass
 import httpx
 from .clock import Clock
+from .pool_admission import is_pool_overflow
 from .random_source import RandomSource
 from .logging import SdkLogger, NullLogger, create_logger
 from camunda_orchestration_sdk.models.job_activation_request import JobActivationRequest
@@ -167,6 +168,9 @@ _NON_HTTP_STATUS = -1
 def _kernel_status(exc: BaseException) -> tuple[int, bool]:
     """Map a job command failure onto the kernel's ``(status, request_sent)``; status 0 is
     a transport error."""
+    if is_pool_overflow(exc):
+        # Local admission rejection (FAIL_FAST / WAIT deadline): never retried.
+        return _NON_HTTP_STATUS, False
     if isinstance(exc, Exception) and is_backpressure_error(exc):
         # 500/503 + RESOURCE_EXHAUSTED is backpressure: the command was rejected, not applied.
         return 429, True
