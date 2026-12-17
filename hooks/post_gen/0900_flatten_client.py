@@ -21,6 +21,28 @@ _BP_EXEMPT_METHODS: frozenset[str] = frozenset(
 # counting), so the client wrapper must not add a second, ordinary retry layer under it.
 _SINGLE_ATTEMPT_METHODS: frozenset[str] = frozenset({"activate_jobs"})
 
+# Initiating calls fail fast on 429 / 503 with a typed BackpressureError; retrying them is
+# opt-in (CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE). Mirrors runtime http_retry.INITIATING_METHODS
+# and the contract rows initiate.fail-fast / initiate.retry-backpressure (Ada #99).
+_INITIATING_METHODS: frozenset[str] = frozenset(
+    {
+        "create_process_instance",
+        "create_deployment",
+        "publish_message",
+        "broadcast_signal",
+    }
+)
+
+
+def _initiating_kwargs(method_name: str) -> str:
+    """Extra call_with_retry_* arguments for an initiating method ('' otherwise)."""
+    if method_name not in _INITIATING_METHODS:
+        return ""
+    return (
+        f', initiating="{method_name}", '
+        "retry_backpressure=bool(self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE)"
+    )
+
 
 def _has_non_replayable_body(file_path: Path) -> bool:
     """Whether the operation sends a multipart body (possibly a one-shot stream)."""
@@ -873,7 +895,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
             try:
                 def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                    call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline{_initiating_kwargs(method_name)})
                     return _kept[-1]
                 _result = eventual_poll("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 self._bp.record_healthy_hint()
@@ -883,7 +905,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
                     self._bp.record_backpressure()
                 raise
         try:
-            call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied)
+            call_with_retry_sync(_invoke, _budget, self._clock, self._random, _on_not_applied{_initiating_kwargs(method_name)})
             _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
@@ -924,7 +946,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
             finally:
                 self._bp.release(_bp_permit)
         try:
-            call_with_retry_sync(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
+            call_with_retry_sync(_invoke_once, _budget, self._clock, self._random, _on_not_applied{_initiating_kwargs(method_name)})
             _result = _kept[-1]
             self._bp.record_healthy_hint()
             return _result
@@ -1089,7 +1111,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
             try:
                 async def _invoke_bounded():
                     _try_no[0] = 0  # each bounded poll gets a fresh retry budget
-                    await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline)
+                    await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied, deadline=_deadline{_initiating_kwargs(method_name)})
                     return _kept[-1]
                 _result = await eventual_poll_async("{method_name}", {is_get_str}, _invoke_bounded, consistency, _on_retry, self._clock, retry_rate_limited=False)
                 await self._bp.record_healthy_hint()
@@ -1099,7 +1121,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
                     await self._bp.record_backpressure()
                 raise
         try:
-            await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied)
+            await call_with_retry_async(_invoke, _budget, self._clock, self._random, _on_not_applied{_initiating_kwargs(method_name)})
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
@@ -1140,7 +1162,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
             finally:
                 await self._bp.release(_bp_permit)
         try:
-            await call_with_retry_async(_invoke_once, _budget, self._clock, self._random, _on_not_applied)
+            await call_with_retry_async(_invoke_once, _budget, self._clock, self._random, _on_not_applied{_initiating_kwargs(method_name)})
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
             return _result
@@ -2001,9 +2023,13 @@ class CamundaAsyncClient:
         ):
             init_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError"
 
+        if "from .runtime.http_retry import BackpressureError" not in init_content:
+            init_content += "\nfrom .runtime.http_retry import BackpressureError"
+
         init_content = _ensure_all_tuple_exports(
             init_content,
             [
+                "BackpressureError",
                 "ConsistencyOptions",
                 "EventualConsistencyTimeoutError",
             ],

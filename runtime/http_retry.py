@@ -10,6 +10,13 @@ An outcome that may have been applied (500 / 502 / 504, read timeout, reset afte
 is NOT retried here: whether e.g. ``create_process_instance`` may be re-sent after a 504
 is an open contract question, because the instance may already exist.
 
+Initiating calls (``create_process_instance``, ``create_deployment``, ``publish_message``,
+``broadcast_signal``) fail fast on 429 / 503 (contract rows ``initiate.fail-fast`` and
+``initiate.retry-backpressure``, camunda/orchestration-cluster-api-ada#99): they are sent
+once and raise :class:`BackpressureError`. Retrying them within the same budget is opt-in
+(``CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE``); a spent budget also raises
+:class:`BackpressureError`. A connect failure before send is still retried.
+
 Job commands (``complete_job``, ``fail_job``, ``throw_job_error``) never go through this
 layer: the job worker owns their retry rule, so there is exactly one retry layer per call.
 """
@@ -21,7 +28,11 @@ from typing import Awaitable, Callable, TypeVar
 import httpx
 
 from . import contract_kernel as kernel
-from .backpressure import is_backpressure_error
+from .backpressure import (
+    backpressure_recorded,
+    is_backpressure_error,
+    mark_backpressure_recorded,
+)
 from .clock import Clock
 from .random_source import RandomSource
 
@@ -39,6 +50,76 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.ConnectTimeout,
     httpx.PoolTimeout,
 )
+
+
+INITIATING_METHODS: frozenset[str] = frozenset(
+    {
+        "create_process_instance",
+        "create_deployment",
+        "publish_message",
+        "broadcast_signal",
+    }
+)
+"""Initiating calls: fail fast on 429 / 503 unless the backpressure-retry opt-in is on."""
+
+
+class BackpressureError(Exception):
+    """An initiating call was rejected by cluster backpressure (429 / 503).
+
+    Raised with default settings after one attempt, or after the retry budget is spent
+    when ``CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE`` is on. The request was not
+    applied, so it is safe to send again later. The server's error is ``__cause__``.
+
+    Attributes:
+        status_code: HTTP status of the last answer (429 or 503).
+        content: The raw response body of the last answer.
+        operation_id: The SDK operation (e.g. ``create_process_instance``).
+        attempts: Number of HTTP attempts sent.
+    """
+
+    status_code: int
+    content: bytes
+    operation_id: str | None
+    attempts: int
+
+    def __init__(
+        self,
+        *,
+        status_code: int,
+        content: bytes,
+        operation_id: str | None,
+        attempts: int,
+    ) -> None:
+        self.status_code = status_code
+        self.content = content
+        self.operation_id = operation_id
+        self.attempts = attempts
+        super().__init__(
+            f"{operation_id or 'call'} rejected by backpressure "
+            f"(HTTP {status_code}) after {attempts} attempt(s)"
+        )
+
+
+def _is_backpressure_answer(exc: BaseException) -> bool:
+    """A 429 / 503 answer (any body). A 500 RESOURCE_EXHAUSTED keeps the ordinary retry."""
+    status = getattr(exc, "status_code", None)
+    return isinstance(status, int) and kernel.is_job_command_retryable(status, True)
+
+
+def _as_backpressure_error(
+    exc: BaseException, operation_id: str | None, attempts: int
+) -> BackpressureError:
+    status = getattr(exc, "status_code", 0)
+    content = getattr(exc, "content", b"")
+    err = BackpressureError(
+        status_code=status if isinstance(status, int) else 0,
+        content=content if isinstance(content, bytes) else b"",
+        operation_id=operation_id or getattr(exc, "operation_id", None),
+        attempts=attempts,
+    )
+    if backpressure_recorded(exc):
+        mark_backpressure_recorded(err)
+    return err
 
 
 def resolve_max_attempts(configured: object) -> int:
@@ -91,6 +172,8 @@ def call_with_retry_sync(
     random: RandomSource,
     on_retry: Callable[[BaseException], None] | None = None,
     deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
 ) -> T:
     """Call ``invoke`` until it succeeds or a not-applied failure exhausts the budget.
 
@@ -100,6 +183,10 @@ def call_with_retry_sync(
     calls it, so ``list_secrets`` would taint ``get_topology`` and raise false
     py/clear-text-logging-sensitive-data alerts wherever a result is printed. The same
     applies to ``call_with_retry_async``.
+
+    ``initiating`` names an initiating operation: a 429 / 503 then raises
+    :class:`BackpressureError` at once, or once the budget is spent when
+    ``retry_backpressure`` (the opt-in) is set.
     """
     attempt = 0
     while True:
@@ -107,10 +194,15 @@ def call_with_retry_sync(
         try:
             return invoke()
         except Exception as exc:
+            bp = initiating is not None and _is_backpressure_answer(exc)
+            if bp and not retry_backpressure:
+                raise _as_backpressure_error(exc, initiating, attempt) from exc
             if not is_not_applied(exc):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
+                if bp:
+                    raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
             if on_retry is not None:
                 on_retry(exc)
@@ -124,6 +216,8 @@ async def call_with_retry_async(
     random: RandomSource,
     on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
     deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
 ) -> T:
     attempt = 0
     while True:
@@ -131,10 +225,15 @@ async def call_with_retry_async(
         try:
             return await invoke()
         except Exception as exc:
+            bp = initiating is not None and _is_backpressure_answer(exc)
+            if bp and not retry_backpressure:
+                raise _as_backpressure_error(exc, initiating, attempt) from exc
             if not is_not_applied(exc):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
+                if bp:
+                    raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
             if on_retry is not None:
                 await on_retry(exc)

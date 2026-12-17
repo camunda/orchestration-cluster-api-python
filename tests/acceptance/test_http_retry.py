@@ -33,6 +33,7 @@ from camunda_orchestration_sdk.runtime.job_worker import (
     JobWorker,
     WorkerConfig,
 )
+from camunda_orchestration_sdk.runtime.http_retry import BackpressureError
 from camunda_orchestration_sdk.runtime.random_source import SeededRandom
 
 _CLIENT_PY = (
@@ -88,8 +89,14 @@ class _Script:
         return _problem(code)
 
 
-def _config(budget: int | None) -> CamundaSdkConfigPartial:
+def _config(
+    budget: int | None, retry_backpressure: bool = True
+) -> CamundaSdkConfigPartial:
+    # create_process_instance is an initiating call: it retries 429 / 503 only with the
+    # opt-in (issue #635), so these budget tests turn it on by default.
     cfg: CamundaSdkConfigPartial = {"CAMUNDA_REST_ADDRESS": "http://api.local/v2"}
+    if retry_backpressure:
+        cfg["CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE"] = "true"
     if budget is not None:
         cfg["CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS"] = str(budget)
     return cfg
@@ -136,7 +143,7 @@ def test_ordinary_call_attempts_never_exceed_budget(budget: int) -> None:
         clock=ManualClock(),
         httpx_args={"transport": httpx.MockTransport(script)},
     )
-    with pytest.raises(errors.ApiError):
+    with pytest.raises(BackpressureError):
         client.create_process_instance(
             data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
         )
@@ -150,7 +157,7 @@ def test_default_budget_is_three() -> None:
         clock=ManualClock(),
         httpx_args={"transport": httpx.MockTransport(script)},
     )
-    with pytest.raises(errors.ApiError):
+    with pytest.raises(BackpressureError):
         client.create_process_instance(
             data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
         )
@@ -711,7 +718,7 @@ def test_create_deployment_upload_not_retried(code: int) -> None:
         clock=ManualClock(),
         httpx_args={"transport": httpx.MockTransport(script)},
     )
-    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus, BackpressureError)):
         client.create_deployment(
             data=CreateDeploymentData(
                 resources=[File(payload=io.BytesIO(b"x"), file_name="a.bpmn")]

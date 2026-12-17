@@ -74,6 +74,7 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS: str
     CAMUNDA_HTTP_MAX_CONNECTIONS: str
     CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: str
+    CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE: str
     CAMUNDA_USER_AGENT: str
     CAMUNDA_LOAD_ENVFILE: str
     CAMUNDA_MTLS_CERT_PATH: str
@@ -120,6 +121,7 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     "CAMUNDA_HTTP_MAX_CONNECTIONS",
     # HTTP retry budget
     "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
+    "CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE",
     # Application user agent
     "CAMUNDA_USER_AGENT",
     # mTLS
@@ -287,6 +289,15 @@ class CamundaSdkConfiguration(BaseModel):
             "Total attempts (first try included) for a call the server did not apply "
             "(429, 503, connect failure) and for job commands (complete / fail / throw "
             "error). Default 3."
+        ),
+    )
+    CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE: bool = Field(
+        default=False,
+        description=(
+            "Retry initiating calls (create_process_instance, create_deployment, "
+            "publish_message, broadcast_signal) answered 429 / 503 within the HTTP "
+            "retry budget. Off by default: such a call is sent once and raises "
+            "BackpressureError."
         ),
     )
     CAMUNDA_HTTP_MAX_CONNECTIONS: int | None = Field(
