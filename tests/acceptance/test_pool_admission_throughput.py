@@ -214,3 +214,102 @@ def test_responses_report_queued_ms_separately_from_server_ms(server: _Server) -
     assert all(t.server_ms >= LATENCY_S * 1000 * 0.5 for t in timings)
     # With one connection, later calls wait for the earlier ones.
     assert max(t.queued_ms for t in timings) >= LATENCY_S * 1000
+
+
+def test_fail_fast_overflow_is_not_retried_with_default_budget(server: _Server) -> None:
+    """Admission rejections must not be retried (default retry budget, both paths)."""
+    from camunda_orchestration_sdk.runtime.http_retry import is_not_applied
+    from camunda_orchestration_sdk.runtime.job_worker import classify_job_command_error
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    err = PoolOverflowError("full")
+    assert not is_not_applied(err)
+    assert classify_job_command_error(err) != "retry"
+
+    async def run() -> tuple[list[Any], float]:
+        async with _client(
+            server.port,
+            CAMUNDA_HTTP_MAX_CONNECTIONS="1",
+            CAMUNDA_HTTP_POOL_OVERFLOW="FAIL_FAST",
+        ) as client:
+            start = time.perf_counter()
+            results = await asyncio.gather(
+                *(client.create_process_instance(data=_creation()) for _ in range(5)),
+                return_exceptions=True,
+            )
+            return results, time.perf_counter() - start
+
+    results, _ = asyncio.run(run())
+    # With retries the backoff would let some rejected calls succeed later.
+    assert sum(isinstance(r, PoolOverflowError) for r in results) == 4
+
+
+def _installed(httpx_args: dict[str, Any], **kw: Any) -> Any:
+    from camunda_orchestration_sdk.runtime.pool_admission import install_pool_admission
+
+    client = httpx.AsyncClient(**httpx_args)
+    return install_pool_admission(client, httpx_args, **kw)
+
+
+def test_http2_capacity_is_not_multiplied_by_streams() -> None:
+    pytest.importorskip("h2")
+    admission = _installed({"http2": True, "limits": httpx.Limits(max_connections=1)})
+    assert admission.capacity == 1
+
+
+def test_custom_transport_capacity_is_derived_from_its_pool() -> None:
+    transport = httpx.AsyncHTTPTransport(limits=httpx.Limits(max_connections=1))
+    admission = _installed({"transport": transport})
+    assert admission.capacity == 1
+
+
+def test_mount_capacity_bounds_admission() -> None:
+    mounts = {"http://": httpx.AsyncHTTPTransport(limits=httpx.Limits(max_connections=3))}
+    admission = _installed({"mounts": mounts})
+    assert admission.capacity == 3
+
+
+def test_unconfigured_timeout_defaults_wait_deadline() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import DEFAULT_POOL_WAIT_TIMEOUT_S
+
+    admission = _installed({"timeout": None}, timeout_configured=False)
+    assert admission.wait_timeout_s == DEFAULT_POOL_WAIT_TIMEOUT_S
+    explicit = _installed({"timeout": None}, timeout_configured=True)
+    assert explicit.wait_timeout_s is None
+
+
+def test_default_client_wait_deadline_is_bounded(server: _Server) -> None:
+    async def run() -> None:
+        async with _client(server.port, CAMUNDA_HTTP_MAX_CONNECTIONS="1") as client:
+            assert client._pool_admission.wait_timeout_s is not None
+
+    asyncio.run(run())
+
+
+def test_wrapped_transport_forwards_lifecycle_hooks() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import AdmittedTransport, AsyncPoolAdmission
+
+    events: list[str] = []
+
+    class Inner(httpx.AsyncBaseTransport):
+        async def __aenter__(self) -> "Inner":
+            events.append("enter")
+            return self
+
+        async def __aexit__(
+            self,
+            exc_type: type[BaseException] | None = None,
+            exc_value: BaseException | None = None,
+            traceback: Any = None,
+        ) -> None:
+            events.append("exit")
+
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200)
+
+    async def run() -> None:
+        async with AdmittedTransport(Inner(), AsyncPoolAdmission(1)):
+            pass
+
+    asyncio.run(run())
+    assert events == ["enter", "exit"]

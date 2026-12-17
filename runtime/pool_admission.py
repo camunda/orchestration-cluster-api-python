@@ -17,11 +17,19 @@ Overflow (all capacity in use) follows the configured policy:
 
 - ``WAIT`` (default): wait for admission in the SDK's own O(1) FIFO up to a
   deadline (``CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS``, else the client's httpx pool
-  timeout), then raise :class:`PoolOverflowError`.
+  timeout when one was configured, else :data:`DEFAULT_POOL_WAIT_TIMEOUT_S`),
+  then raise :class:`PoolOverflowError`.
 - ``FAIL_FAST``: raise :class:`PoolOverflowError` at once.
 
 :class:`PoolOverflowError` subclasses ``httpx.PoolTimeout``, the error httpx
-already raised when its own pool wait timed out.
+already raised when its own pool wait timed out. It is a local rejection, so
+the SDK's automatic retries never retry it (see :func:`is_pool_overflow`).
+
+Capacity is the smallest ``max_connections`` of the pools the client actually
+uses (its default transport and every mount, including a caller-supplied
+``transport``). HTTP/2 is only negotiated, never guaranteed, so capacity is
+never multiplied by the stream count: a server that answers with HTTP/1.1 still
+gets one request per connection.
 
 Each admitted response carries a :class:`CallTiming` in
 ``response.extensions["camunda_timing"]``: ``queued_ms`` (waiting for admission)
@@ -34,6 +42,7 @@ import asyncio
 import time
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
+from types import TracebackType
 from typing import Any, Literal
 
 import httpx
@@ -42,14 +51,20 @@ PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
 
 #: httpx's default ``max_connections``.
 DEFAULT_MAX_CONNECTIONS = 100
-#: httpcore's default HTTP/2 concurrent streams per connection.
-HTTP2_STREAMS_PER_CONNECTION = 100
+#: Admission deadline when no wait timeout and no httpx timeout were configured
+#: (httpx's own default pool timeout).
+DEFAULT_POOL_WAIT_TIMEOUT_S = 5.0
 
 TIMING_EXTENSION = "camunda_timing"
 
 
 class PoolOverflowError(httpx.PoolTimeout):
     """No pool capacity was free within the overflow policy's limit."""
+
+
+def is_pool_overflow(exc: BaseException) -> bool:
+    """Whether ``exc`` is the SDK's own admission rejection (never retried)."""
+    return isinstance(exc, PoolOverflowError)
 
 
 @dataclass(frozen=True)
@@ -63,24 +78,36 @@ class CallTiming:
 
 
 def pool_capacity(httpx_args: Mapping[str, Any] | None) -> int | None:
-    """Return the wire capacity of the pool that ``httpx_args`` builds.
+    """Return the wire capacity of the pool that ``httpx_args`` configures.
 
-    Capacity is ``max_connections`` (httpx default 100) for HTTP/1.1, times
-    the concurrent streams per connection when ``http2`` is enabled. ``None``
-    means the pool is unbounded, so no admission bound is needed.
+    Capacity is ``max_connections`` (httpx default 100). ``http2`` does not
+    raise it: HTTP/2 is negotiated, and an HTTP/1.1 server carries one request
+    per connection. ``None`` means the pool is unbounded.
     """
 
     args = httpx_args or {}
     limits = args.get("limits")
     if isinstance(limits, httpx.Limits):
-        max_connections = limits.max_connections
-    else:
-        max_connections = DEFAULT_MAX_CONNECTIONS
-    if max_connections is None:
+        return limits.max_connections
+    return DEFAULT_MAX_CONNECTIONS
+
+
+_UNKNOWN = object()
+
+
+def transport_capacity(transport: httpx.AsyncBaseTransport) -> int | None | object:
+    """``max_connections`` of a transport's httpcore pool, ``None`` if unbounded,
+    or ``_UNKNOWN`` when the transport does not expose one."""
+
+    pool = getattr(transport, "_pool", None)
+    if pool is None or not hasattr(pool, "_max_connections"):
+        return _UNKNOWN
+    value = pool._max_connections
+    if value is None:
         return None
-    if args.get("http2"):
-        return max_connections * HTTP2_STREAMS_PER_CONNECTION
-    return max_connections
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return _UNKNOWN
 
 
 class AsyncPoolAdmission:
@@ -200,6 +227,18 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         response.stream = _ReleasingStream(stream, self.admission)
         return response
 
+    async def __aenter__(self) -> "AdmittedTransport":
+        await self.inner.__aenter__()
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None = None,
+        exc_value: BaseException | None = None,
+        traceback: TracebackType | None = None,
+    ) -> None:
+        await self.inner.__aexit__(exc_type, exc_value, traceback)
+
     async def aclose(self) -> None:
         await self.inner.aclose()
 
@@ -210,21 +249,41 @@ def install_pool_admission(
     *,
     overflow: PoolOverflowPolicy | None = None,
     wait_timeout_ms: int | None = None,
+    timeout_configured: bool = True,
 ) -> AsyncPoolAdmission | None:
     """Wrap ``async_client``'s transports so admission is bounded to pool capacity.
 
-    Returns the shared :class:`AsyncPoolAdmission`, or ``None`` when the pool is
-    unbounded (``limits.max_connections=None``) and nothing was installed. A
-    caller-supplied ``transport`` is wrapped as well, sized from ``limits`` in
-    ``httpx_args`` (httpx default 100 when absent).
+    Capacity is the smallest ``max_connections`` across the client's actual
+    transports (default and mounts, including a caller-supplied ``transport``).
+    A transport that exposes no httpcore pool falls back to ``limits`` in
+    ``httpx_args`` (httpx default 100). Returns the shared
+    :class:`AsyncPoolAdmission`, or ``None`` when every pool is unbounded and
+    nothing was installed.
+
+    ``timeout_configured=False`` says the caller did not set a client timeout
+    (the SDK passes ``timeout=None`` by default), so the admission deadline is
+    :data:`DEFAULT_POOL_WAIT_TIMEOUT_S` rather than unbounded.
     """
 
-    capacity = pool_capacity(httpx_args)
-    if capacity is None:
+    client: Any = async_client
+    mounts: dict[Any, httpx.AsyncBaseTransport | None] = client._mounts
+    transports = [client._transport, *(t for t in mounts.values() if t is not None)]
+    fallback = pool_capacity(httpx_args)
+    capacities: list[int] = []
+    for transport in transports:
+        cap = transport_capacity(transport)
+        if cap is _UNKNOWN:
+            cap = fallback
+        if isinstance(cap, int):
+            capacities.append(cap)
+    if not capacities:
         return None
+    capacity = min(capacities)
     wait_timeout_s: float | None
     if wait_timeout_ms is not None:
         wait_timeout_s = wait_timeout_ms / 1000.0
+    elif not timeout_configured:
+        wait_timeout_s = DEFAULT_POOL_WAIT_TIMEOUT_S
     else:
         pool_timeout: Any = async_client.timeout.pool
         wait_timeout_s = float(pool_timeout) if pool_timeout is not None else None
@@ -233,9 +292,7 @@ def install_pool_admission(
     )
     # httpx keeps the default transport and per-proxy mounts on private attributes;
     # wrapping them in place keeps every other client setting (TLS, proxies, limits).
-    client: Any = async_client
     client._transport = AdmittedTransport(client._transport, admission)
-    mounts: dict[Any, httpx.AsyncBaseTransport | None] = client._mounts
     client._mounts = {
         pattern: (AdmittedTransport(t, admission) if t is not None else None)
         for pattern, t in mounts.items()
