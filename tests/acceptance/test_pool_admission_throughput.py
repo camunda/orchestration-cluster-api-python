@@ -7,9 +7,9 @@ than pooled connections its cost grows quadratically and throughput collapses
 
 The SDK bounds in-flight calls to the pool's wire capacity before they reach
 httpx. These tests cover the defect class on a real local HTTP/1.1 server:
-1,000 concurrent calls must all complete without the transport ever seeing
-more than the pool's capacity in flight (deterministic; throughput is only an
-opt-in, non-gating benchmark), admitted in-flight requests must never exceed the pool size, and the overflow
+1,000 concurrent calls must all complete without any request ever queueing inside
+httpcore's connection pool (deterministic; throughput is only an opt-in,
+non-gating benchmark), admitted in-flight requests must never exceed the pool size, and the overflow
 policy and timing split must behave as configured.
 """
 
@@ -222,6 +222,80 @@ def test_concurrent_calls_never_exceed_pool_capacity() -> None:
     assert errors == []
     assert transport.completed == N_CONCURRENT
     assert transport.max_in_flight <= POOL_CAPACITY
+
+
+class _QueueProbe:
+    """Records the peak number of requests waiting inside httpcore's pool.
+
+    httpcore marks a request queued until ``_assign_requests_to_connections``
+    hands it a connection; sampling right after every assignment gives the
+    deterministic queue depth the #642 collapse is driven by.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import httpcore
+
+        self.peak_queued = 0
+        original = httpcore.AsyncConnectionPool._assign_requests_to_connections
+        probe = self
+
+        def assign(pool: Any) -> Any:
+            closing = original(pool)
+            queued = sum(1 for r in pool._requests if r.is_queued())
+            probe.peak_queued = max(probe.peak_queued, queued)
+            return closing
+
+        monkeypatch.setattr(httpcore.AsyncConnectionPool, "_assign_requests_to_connections", assign)
+
+
+def test_no_request_waits_inside_httpcore_pool(
+    server: _Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Deterministic guard for #642 on a real httpcore pool: 1,000 concurrent calls
+    never queue inside httpcore; the SDK admission absorbs the overflow."""
+    probe = _QueueProbe(monkeypatch)
+    peak_waiting = 0
+
+    async def run() -> list[Any]:
+        nonlocal peak_waiting
+        async with _client(server.port, CAMUNDA_HTTP_MAX_CONNECTIONS=str(POOL_CAPACITY)) as client:
+            admission = client._pool_admission
+            assert admission.capacity == POOL_CAPACITY
+            calls = asyncio.gather(
+                *(client.create_process_instance(data=_creation()) for _ in range(N_CONCURRENT)),
+                return_exceptions=True,
+            )
+            while not calls.done():
+                peak_waiting = max(peak_waiting, admission.waiting)
+                await asyncio.sleep(0)
+            return await calls
+
+    results = asyncio.run(run())
+    assert [r for r in results if isinstance(r, BaseException)] == []
+    assert probe.peak_queued == 0
+    assert peak_waiting > 0, "admission did not absorb the overflow"
+
+
+def test_httpcore_pool_queues_without_admission(
+    server: _Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Red check: the same load with no admission bound queues inside httpcore,
+    so the assertion above detects a disabled bound."""
+    probe = _QueueProbe(monkeypatch)
+
+    async def run() -> None:
+        async with httpx.AsyncClient(
+            base_url=f"http://127.0.0.1:{server.port}",
+            limits=httpx.Limits(max_connections=POOL_CAPACITY),
+            timeout=120,
+        ) as client:
+            responses = await asyncio.gather(
+                *(client.post("/v2/process-instances", json={}) for _ in range(N_CONCURRENT))
+            )
+            assert all(r.status_code == 200 for r in responses)
+
+    asyncio.run(run())
+    assert probe.peak_queued > 0
 
 
 def test_unbounded_transport_exceeds_capacity_without_admission() -> None:
