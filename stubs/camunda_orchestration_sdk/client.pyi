@@ -78,6 +78,7 @@ from .models.batch_operation_search_query import BatchOperationSearchQuery
 from .models.batch_operation_search_query_result import BatchOperationSearchQueryResult
 from .models.camunda_user_result import CamundaUserResult
 from .models.cancel_process_instance_request import CancelProcessInstanceRequest
+from .models.case_result import CaseResult
 from .models.case_search_query import CaseSearchQuery
 from .models.case_search_query_result import CaseSearchQueryResult
 from .models.clock_add_request import ClockAddRequest
@@ -436,6 +437,7 @@ from .semantic_types import (
     AuditLogKey,
     AuthorizationKey,
     BatchOperationKey,
+    CaseKey,
     ClientId,
     DecisionDefinitionKey,
     DecisionEvaluationInstanceKey,
@@ -800,6 +802,13 @@ class CamundaClient:
         data: Any | Unset = UNSET,
         **kwargs: Any,
     ) -> None: ...
+    def get_case(
+        self,
+        case_key: CaseKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseResult: ...
     def search_cases(
         self,
         *,
@@ -2153,6 +2162,13 @@ class CamundaAsyncClient:
         data: Any | Unset = UNSET,
         **kwargs: Any,
     ) -> None: ...
+    async def get_case(
+        self,
+        case_key: CaseKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseResult: ...
     async def search_cases(
         self,
         *,

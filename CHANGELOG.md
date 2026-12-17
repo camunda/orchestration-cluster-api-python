@@ -2,6 +2,74 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.39 (2026-12-17)
+
+### Bug Fixes
+
+- Declare BackpressureError attributes for stubs
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+- Restrict initiation fail-fast to http 429 and 503
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+- **examples**: Add a getCase example
+  ([#648](https://github.com/camunda/orchestration-cluster-api-python/pull/648),
+  [`53aadee`](https://github.com/camunda/orchestration-cluster-api-python/commit/53aadeebd4246a7ec987558ebe33ec88722f345f))
+
+### Chores
+
+- **deps**: Update actions/upload-pages-artifact action to v5.0.1
+  ([#650](https://github.com/camunda/orchestration-cluster-api-python/pull/650),
+  [`51802df`](https://github.com/camunda/orchestration-cluster-api-python/commit/51802dfe65afc5077b11f3113d4fcfd1eaea4de2))
+
+- **deps**: Update camunda/sdk-infra digest to 1fb40f1
+  ([#622](https://github.com/camunda/orchestration-cluster-api-python/pull/622),
+  [`f6716c8`](https://github.com/camunda/orchestration-cluster-api-python/commit/f6716c8f0678b7689f2f55d2f25defcd7b9c44f5))
+
+- **deps**: Update camunda/sdk-infra digest to 49adcac
+  ([#625](https://github.com/camunda/orchestration-cluster-api-python/pull/625),
+  [`dd380fe`](https://github.com/camunda/orchestration-cluster-api-python/commit/dd380fe27c056ba08a97e459e84d50187fec6dec))
+
+- **generation**: Regenerate SDK for 429/503-only initiation fail-fast
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+- **generation**: Regenerate SDK for BackpressureError attribute annotations
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+- **generation**: Regenerate SDK for initiation fail-fast on backpressure
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`9e3a0b7`](https://github.com/camunda/orchestration-cluster-api-python/commit/9e3a0b79e4890bfd8d0e84ac046c77b2400d3e6d))
+
+### Continuous Integration
+
+- Analyse release failures and reply in the slack thread
+  ([#620](https://github.com/camunda/orchestration-cluster-api-python/pull/620),
+  [`34ee36a`](https://github.com/camunda/orchestration-cluster-api-python/commit/34ee36a2bba2bc75e901f9b44b84de0ec831c725))
+
+- Declare the agent settings once in .github/sdk-agent.yml
+  ([#620](https://github.com/camunda/orchestration-cluster-api-python/pull/620),
+  [`34ee36a`](https://github.com/camunda/orchestration-cluster-api-python/commit/34ee36a2bba2bc75e901f9b44b84de0ec831c725))
+
+### Features
+
+- **retry**: Fail fast on 429/503 for initiating calls, opt-in retry
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+### Testing
+
+- Add get_case example for example coverage
+  ([#637](https://github.com/camunda/orchestration-cluster-api-python/pull/637),
+  [`8c433a4`](https://github.com/camunda/orchestration-cluster-api-python/commit/8c433a41a161e4bcc47cba0e9998d7ad8676308d))
+
+
 ## v11.0.0-dev.38 (2026-12-15)
 
 ### Bug Fixes

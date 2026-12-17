@@ -248,6 +248,7 @@ __all__: list[str] = [
     "AuthorizationSearchQuerySortRequest",
     "AuthorizationSearchQuerySortRequestField",
     "AuthorizationSearchResult",
+    "BackpressureError",
     "BackupInfo",
     "BackupInfoRuntimeBackupState",
     "BackupType",
@@ -1153,6 +1154,7 @@ from .runtime.random_source import (
     live_random,
 )
 from .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError
+from .runtime.http_retry import BackpressureError
 
 from camunda_orchestration_sdk.models import (
     ActivatedJobResult,

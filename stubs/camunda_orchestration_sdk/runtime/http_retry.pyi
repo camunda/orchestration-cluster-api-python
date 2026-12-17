@@ -14,7 +14,33 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.ConnectTimeout,
     httpx.PoolTimeout,
 )
+INITIATING_METHODS: frozenset[str] = frozenset(
+    {
+        "create_process_instance",
+        "create_deployment",
+        "publish_message",
+        "broadcast_signal",
+    }
+)
 
+class BackpressureError(Exception):
+    status_code: int
+    content: bytes
+    operation_id: str | None
+    attempts: int
+    def __init__(
+        self,
+        *,
+        status_code: int,
+        content: bytes,
+        operation_id: str | None,
+        attempts: int,
+    ) -> None: ...
+
+def _is_backpressure_answer(exc: BaseException) -> bool: ...
+def _as_backpressure_error(
+    exc: BaseException, operation_id: str | None, attempts: int
+) -> BackpressureError: ...
 def resolve_max_attempts(configured: object) -> int: ...
 def is_not_applied(exc: BaseException) -> bool: ...
 def _next_delay_s(
@@ -28,6 +54,8 @@ def call_with_retry_sync(
     random: RandomSource,
     on_retry: Callable[[BaseException], None] | None = None,
     deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
 ) -> T: ...
 async def call_with_retry_async(
     invoke: Callable[[], Awaitable[T]],
@@ -36,4 +64,6 @@ async def call_with_retry_async(
     random: RandomSource,
     on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
     deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
 ) -> T: ...

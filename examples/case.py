@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from camunda_orchestration_sdk import (
     CamundaClient,
+    CaseKey,
     CaseSearchQuery,
     CaseSearchQueryFilter,
     LimitBasedPagination,
@@ -29,3 +30,15 @@ def search_cases_example() -> None:
             print(f"  Stage {stage.element_id}: {stage.state}")
     print(f"Total: {result.page.total_items}")
 # endregion SearchCases
+
+
+# region GetCase
+def get_case_example(case_key: CaseKey) -> None:
+    client = CamundaClient()
+
+    case = client.get_case(case_key=case_key)
+
+    print(f"{case.case_key}: {case.title} ({case.state})")
+    for stage in case.stages:
+        print(f"  Stage {stage.element_id}: {stage.state}")
+# endregion GetCase

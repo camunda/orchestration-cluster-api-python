@@ -1015,6 +1015,35 @@ Set the profile via the `CAMUNDA_SDK_BACKPRESSURE_PROFILE` environment variable.
 For detailed algorithm documentation, see [docs/backpressure.md](docs/backpressure.md).
 <!-- docs:cut:end -->
 
+### Initiating calls fail fast on backpressure
+
+Initiating calls — `create_process_instance`, `create_deployment` (and `deploy_resources_from_files`), `publish_message` and `broadcast_signal` — are **not retried** on HTTP 429 or 503 by default. The call is sent once and raises `BackpressureError`, so the SDK never builds a hidden queue on your producer path. The request was not applied, so it is safe to send again; decide in your application whether to retry, shed load or slow down.
+
+<!-- snippet-source: examples/readme.py | regions: ReadmeInitiationBackpressure -->
+```python
+from camunda_orchestration_sdk import (
+    BackpressureError,
+    CamundaClient,
+    ProcessCreationById,
+)
+from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+with CamundaClient() as client:
+    try:
+        client.create_process_instance(
+            data=ProcessCreationById(
+                process_definition_id=ProcessDefinitionId("order-process")
+            )
+        )
+    except BackpressureError as exc:
+        # Not applied: safe to send again later, or shed the load.
+        print(f"Backpressure (HTTP {exc.status_code}) after {exc.attempts} attempt(s)")
+```
+
+`BackpressureError` is distinct from other failures. A 500 with `RESOURCE_EXHAUSTED` in the body and a connection failure before the request was sent (`httpx.ConnectError`, `httpx.ConnectTimeout`, `httpx.PoolTimeout`) were not applied and are still retried as before. A 500 (other than `RESOURCE_EXHAUSTED`), 502 or 504 is outcome-unknown: it raises the usual SDK API error and is not retried. A read or write timeout after send is also outcome-unknown: it propagates as the `httpx` exception (for example `httpx.ReadTimeout`) and is not retried. A 4xx is terminal. `e.__cause__` holds the server's original error.
+
+To let the SDK retry these calls instead, set `CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE=true` (or pass it in the client `configuration`). A 429 / 503 is then retried with the usual backoff within `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS` (default 3); when the budget is spent the call raises `BackpressureError`. A `create_deployment` upload is always sent once, because its file stream cannot be replayed. Other operations keep retrying 429 / 503 as before.
+
 ### Job command retries in the job worker
 
 Job commands (complete, fail, throw error) are not idempotent: if one was applied but its response was lost, a retry gets `404 Job not found`. The job worker therefore follows one rule for them:
@@ -1213,6 +1242,7 @@ All `CAMUNDA_*` environment variables recognised by the SDK. These can also be p
 | `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED` | — | Retry of fail_job / throw_job_error without a job lease token after an unknown outcome: off (default) or within-lease (retry only until the job deadline minus the lease margin). |
 | `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS` | — | Safety margin in milliseconds before the job deadline at which within-lease retries stop. Default 2000. |
 | `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS` | — | Total attempts (first try included) for a call the server did not apply (429, 503, connect failure) and for job commands (complete / fail / throw error). Default 3. |
+| `CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE` | `false` | Retry initiating calls (create_process_instance, create_deployment, publish_message, broadcast_signal) answered 429 / 503 within the HTTP retry budget. Off by default: such a call is sent once and raises BackpressureError. |
 | `CAMUNDA_HTTP_MAX_CONNECTIONS` | — | Maximum number of connections in the httpx connection pool (httpx default 100). When set, the SDK builds its httpx clients with ``httpx.Limits(max_connections=N, max_keepalive_connections=N)``, and the async client admits at most N requests in flight (also with HTTP/2), so callers never queue inside httpx's pool. An explicit ``limits`` entry in ``httpx_args`` takes precedence over this setting. |
 | `CAMUNDA_HTTP_POOL_OVERFLOW` | — | What the async client does with a call when all pool capacity is in use: WAIT (default) waits for capacity up to CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS; FAIL_FAST raises PoolOverflowError (an httpx.PoolTimeout) at once. |
 | `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` | — | Deadline in milliseconds for a call waiting for pool capacity under CAMUNDA_HTTP_POOL_OVERFLOW=WAIT, after which it raises PoolOverflowError. Default: the client timeout argument (5000 when omitted). |
