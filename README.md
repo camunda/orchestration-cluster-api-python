@@ -1057,10 +1057,12 @@ async with CamundaAsyncClient(
     ...
 ```
 
-`CamundaAsyncClient` admits at most as many requests as the pool can carry (`max_connections`, or `max_connections × 100` with `http2=True`) and keeps any further calls waiting in its own queue, so no caller ever waits inside httpx's pool (whose bookkeeping grows quadratically with the number of waiting callers). What happens to a call when the pool is full is set by `CAMUNDA_HTTP_POOL_OVERFLOW`:
+`CamundaAsyncClient` admits at most as many requests as the pool can carry (`max_connections`, also with `http2=True`) and keeps any further calls waiting in its own queue, so no caller ever waits inside httpx's pool (whose bookkeeping grows quadratically with the number of waiting callers). What happens to a call when the pool is full is set by `CAMUNDA_HTTP_POOL_OVERFLOW`:
 
 - `WAIT` (default): the call waits for a free slot, up to `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` (default: the client's `timeout` argument, 5 seconds when omitted), then raises `PoolOverflowError`.
 - `FAIL_FAST`: the call raises `PoolOverflowError` at once.
+
+Admission bounds HTTP/1.1 connection capacity only. With `http2=True`, a request that has been admitted can still wait inside httpx for a free HTTP/2 stream when the server allows fewer concurrent streams than the admission capacity. That wait is outside `FAIL_FAST` and the `WAIT` deadline, and it is counted in `server_ms`.
 
 `PoolOverflowError` (from `camunda_orchestration_sdk.runtime.pool_admission`) subclasses `httpx.PoolTimeout`, so existing handlers for httpx pool timeouts still catch it.
 
@@ -1211,7 +1213,7 @@ All `CAMUNDA_*` environment variables recognised by the SDK. These can also be p
 | `CAMUNDA_JOB_COMMAND_RETRY_UNFENCED` | — | Retry of fail_job / throw_job_error without a job lease token after an unknown outcome: off (default) or within-lease (retry only until the job deadline minus the lease margin). |
 | `CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS` | — | Safety margin in milliseconds before the job deadline at which within-lease retries stop. Default 2000. |
 | `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS` | — | Total attempts (first try included) for a call the server did not apply (429, 503, connect failure) and for job commands (complete / fail / throw error). Default 3. |
-| `CAMUNDA_HTTP_MAX_CONNECTIONS` | — | Maximum number of connections in the httpx connection pool (httpx default 100). When set, the SDK builds its httpx clients with ``httpx.Limits(max_connections=N, max_keepalive_connections=N)``, and the async client admits at most N requests in flight (N x 100 with HTTP/2), so callers never queue inside httpx's pool. An explicit ``limits`` entry in ``httpx_args`` takes precedence over this setting. |
+| `CAMUNDA_HTTP_MAX_CONNECTIONS` | — | Maximum number of connections in the httpx connection pool (httpx default 100). When set, the SDK builds its httpx clients with ``httpx.Limits(max_connections=N, max_keepalive_connections=N)``, and the async client admits at most N requests in flight (also with HTTP/2), so callers never queue inside httpx's pool. An explicit ``limits`` entry in ``httpx_args`` takes precedence over this setting. |
 | `CAMUNDA_HTTP_POOL_OVERFLOW` | — | What the async client does with a call when all pool capacity is in use: WAIT (default) waits for capacity up to CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS; FAIL_FAST raises PoolOverflowError (an httpx.PoolTimeout) at once. |
 | `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` | — | Deadline in milliseconds for a call waiting for pool capacity under CAMUNDA_HTTP_POOL_OVERFLOW=WAIT, after which it raises PoolOverflowError. Default: the client timeout argument (5000 when omitted). |
 | `CAMUNDA_USER_AGENT` | — | Application user agent appended to the SDK ``User-Agent`` header. Every request leads with ``camunda-orchestration-sdk-python/<version>``; this value is appended after it, never replacing it. |

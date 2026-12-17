@@ -31,6 +31,11 @@ uses (its default transport and every mount, including a caller-supplied
 never multiplied by the stream count: a server that answers with HTTP/1.1 still
 gets one request per connection.
 
+Admission bounds HTTP/1.1 connection capacity only. Over HTTP/2, an admitted
+request can still wait inside httpcore for a free stream when the server allows
+fewer concurrent streams than the capacity. That wait is outside ``FAIL_FAST``
+and the ``WAIT`` deadline, and it is counted in ``server_ms``.
+
 Each admitted response carries a :class:`CallTiming` in
 ``response.extensions["camunda_timing"]``: ``queued_ms`` (waiting for admission)
 separate from ``server_ms`` (request sent until response headers received).
