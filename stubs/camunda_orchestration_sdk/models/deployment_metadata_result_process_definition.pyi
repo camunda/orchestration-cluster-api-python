@@ -18,6 +18,7 @@ class DeploymentMetadataResultProcessDefinition:
     process_definition_id: ProcessDefinitionId
     process_definition_version: int
     resource_name: str
+    process_name: None | str
     tenant_id: TenantId
     process_definition_key: ProcessDefinitionKey
     additional_properties: dict[str, Any] = _attrs_field(

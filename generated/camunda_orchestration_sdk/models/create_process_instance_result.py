@@ -48,6 +48,9 @@ class CreateProcessInstanceResult:
         tags (list[str]): List of tags. Tags need to start with a letter; then alphanumerics, `_`, `-`, `:`, or `.`;
             length ≤ 100. Example: ['high-touch', 'remediation'].
         business_id (None | str): Business id as provided on creation. Example: order-12345.
+        process_name (str): The name of the process which this instance was created for, as defined in the BPMN.
+            Returns an empty string if no name was defined in the BPMN.
+             Example: My Process.
     """
 
     process_definition_id: ProcessDefinitionId
@@ -58,6 +61,7 @@ class CreateProcessInstanceResult:
     process_instance_key: ProcessInstanceKey
     tags: list[str]
     business_id: None | BusinessId
+    process_name: str
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )
@@ -80,6 +84,8 @@ class CreateProcessInstanceResult:
         business_id: None | BusinessId
         business_id = self.business_id
 
+        process_name = self.process_name
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -92,6 +98,7 @@ class CreateProcessInstanceResult:
                 "processInstanceKey": process_instance_key,
                 "tags": tags,
                 "businessId": business_id,
+                "processName": process_name,
             }
         )
 
@@ -137,6 +144,8 @@ class CreateProcessInstanceResult:
             else _raw_business_id
         )
 
+        process_name = d.pop("processName", "")
+
         create_process_instance_result = cls(
             process_definition_id=process_definition_id,
             process_definition_version=process_definition_version,
@@ -146,6 +155,7 @@ class CreateProcessInstanceResult:
             process_instance_key=process_instance_key,
             tags=tags,
             business_id=business_id,
+            process_name=process_name,
         )
 
         create_process_instance_result.additional_properties = d

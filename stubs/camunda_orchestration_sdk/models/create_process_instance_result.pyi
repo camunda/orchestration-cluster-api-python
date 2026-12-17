@@ -28,6 +28,7 @@ class CreateProcessInstanceResult:
     process_instance_key: ProcessInstanceKey
     tags: list[str]
     business_id: None | BusinessId
+    process_name: str
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )

@@ -27850,6 +27850,7 @@ components:
       - processDefinitionId
       - processDefinitionKey
       - processDefinitionVersion
+      - processName
       - resourceName
       - tenantId
       properties:
@@ -27874,6 +27875,10 @@ components:
         resourceName:
           type: string
           description: The resource name from which this process was parsed.
+        processName:
+          type: string
+          nullable: true
+          description: The name of the process.
         tenantId:
           description: The tenant ID of the deployed process.
           example: customer-service
@@ -27894,6 +27899,9 @@ components:
           pattern: ^-?[0-9]+$
           minLength: 1
           maxLength: 25
+      x-properties-added-in-version:
+      - propertyName: processName
+        addedInVersion: '8.11'
     DeploymentDecisionResult:
       description: A deployed decision.
       type: object
@@ -37893,6 +37901,7 @@ components:
       - processDefinitionKey
       - processDefinitionVersion
       - processInstanceKey
+      - processName
       - tags
       - tenantId
       - variables
@@ -37969,11 +37978,22 @@ components:
           minLength: 1
           maxLength: 256
           example: order-12345
+        processName:
+          type: string
+          description: 'The name of the process which this instance was created for,
+            as defined in the BPMN.
+
+            Returns an empty string if no name was defined in the BPMN.
+
+            '
+          example: My Process
       x-properties-added-in-version:
       - propertyName: tags
         addedInVersion: '8.8'
       - propertyName: businessId
         addedInVersion: '8.9'
+      - propertyName: processName
+        addedInVersion: '8.11'
     ProcessInstanceSearchQuerySortRequest:
       type: object
       properties:
@@ -46366,6 +46386,9 @@ components:
       x-semantic-provider:
       - processDefinitionKey
       - processDefinitionId
+      x-properties-added-in-version:
+      - propertyName: processName
+        addedInVersion: '8.11'
       properties:
         processDefinitionId:
           description: 'The bpmn process ID, as parsed during deployment, together
@@ -46388,6 +46411,10 @@ components:
         resourceName:
           type: string
           description: The resource name from which this process was parsed.
+        processName:
+          type: string
+          nullable: true
+          description: The name of the process.
         tenantId:
           description: The tenant ID of the deployed process.
           example: customer-service
@@ -46412,6 +46439,7 @@ components:
       - processDefinitionId
       - processDefinitionKey
       - processDefinitionVersion
+      - processName
       - resourceName
       - tenantId
       title: DeploymentMetadataResultProcessDefinition
