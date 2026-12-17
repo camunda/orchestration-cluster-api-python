@@ -1059,7 +1059,7 @@ async with CamundaAsyncClient(
 
 `CamundaAsyncClient` admits at most as many requests as the pool can carry (`max_connections`, or `max_connections × 100` with `http2=True`) and keeps any further calls waiting in its own queue, so no caller ever waits inside httpx's pool (whose bookkeeping grows quadratically with the number of waiting callers). What happens to a call when the pool is full is set by `CAMUNDA_HTTP_POOL_OVERFLOW`:
 
-- `WAIT` (default): the call waits for a free slot, up to `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` (default: the httpx pool timeout, 5 seconds unless you override `timeout` in `httpx_args`), then raises `PoolOverflowError`.
+- `WAIT` (default): the call waits for a free slot, up to `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` (default: the client's `timeout` argument, 5 seconds when omitted), then raises `PoolOverflowError`.
 - `FAIL_FAST`: the call raises `PoolOverflowError` at once.
 
 `PoolOverflowError` (from `camunda_orchestration_sdk.runtime.pool_admission`) subclasses `httpx.PoolTimeout`, so existing handlers for httpx pool timeouts still catch it.
