@@ -6,7 +6,7 @@ import contextvars
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal
+from typing import Literal
 import httpx
 from .clock import Clock
 
@@ -61,7 +61,7 @@ class AsyncPoolAdmission:
         self, deadlines: tuple[_CallerDeadline, ...]
     ) -> Literal["acquired", "caller", "policy"]: ...
     @staticmethod
-    async def _abandon(acquire: "asyncio.Future[Any]") -> None: ...
+    async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> None: ...
     def release(self) -> None: ...
 
 class _ReleasingStream(httpx.AsyncByteStream):
