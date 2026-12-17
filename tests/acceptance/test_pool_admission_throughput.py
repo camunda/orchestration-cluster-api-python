@@ -19,7 +19,7 @@ import json
 import threading
 import time
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -101,17 +101,23 @@ def server() -> Iterator[_Server]:
         yield s
 
 
-def _client(port: int, **config: str) -> Any:
+def _client(port: int, *, sdk_default_wait: bool = False, **config: str) -> Any:
     from camunda_orchestration_sdk import CamundaAsyncClient
 
-    return CamundaAsyncClient(
-        configuration={
-            "CAMUNDA_REST_ADDRESS": f"http://127.0.0.1:{port}/v2",
-            "CAMUNDA_AUTH_STRATEGY": "NONE",
-            "CAMUNDA_SDK_BACKPRESSURE_PROFILE": "LEGACY",
-            **config,
-        }
-    )
+    configuration: dict[str, Any] = {
+        "CAMUNDA_REST_ADDRESS": f"http://127.0.0.1:{port}/v2",
+        "CAMUNDA_AUTH_STRATEGY": "NONE",
+        "CAMUNDA_SDK_BACKPRESSURE_PROFILE": "LEGACY",
+        # These tests measure throughput shape, not the admission deadline. On a
+        # loaded runner 1,000 queued calls can exceed the 5 s default, which is a
+        # test-timing race, so the deadline here is a generous safety net only.
+        # Tests of the deadline itself override this via **config.
+        "CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS": "120000",
+        **config,
+    }
+    if sdk_default_wait:
+        configuration.pop("CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS")
+    return CamundaAsyncClient(configuration=cast(Any, configuration))
 
 
 def _creation() -> Any:
@@ -280,7 +286,9 @@ def test_unconfigured_timeout_defaults_wait_deadline() -> None:
 
 def test_default_client_wait_deadline_is_bounded(server: _Server) -> None:
     async def run() -> None:
-        async with _client(server.port, CAMUNDA_HTTP_MAX_CONNECTIONS="1") as client:
+        async with _client(
+            server.port, sdk_default_wait=True, CAMUNDA_HTTP_MAX_CONNECTIONS="1"
+        ) as client:
             assert client._pool_admission.wait_timeout_s is not None
 
     asyncio.run(run())
@@ -313,3 +321,98 @@ def test_wrapped_transport_forwards_lifecycle_hooks() -> None:
 
     asyncio.run(run())
     assert events == ["enter", "exit"]
+
+
+# Caller deadlines (e.g. ConsistencyOptions.wait_up_to_ms) must bound the admission
+# wait: a saturated pool must never let a call be sent after its budget ran out.
+
+
+def _saturated(wait_timeout_s: float | None) -> Any:
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    admission = AsyncPoolAdmission(1, wait_timeout_s=wait_timeout_s)
+    admission._semaphore = asyncio.Semaphore(0)  # pool full, nothing releases
+    return admission
+
+
+@pytest.mark.parametrize("policy_timeout_s", [None, 10.0])
+def test_admission_wait_is_bounded_by_caller_deadline(policy_timeout_s: float | None) -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        admission_deadline,
+    )
+
+    async def run() -> float:
+        admission = _saturated(policy_timeout_s)
+        start = time.monotonic()
+        with admission_deadline(0.05):
+            with pytest.raises(AdmissionDeadlineExceeded):
+                await admission.acquire()
+        assert admission.waiting == 0 and admission.in_flight == 0
+        return time.monotonic() - start
+
+    # Generous upper bound is a safety net against runner load, not the assertion
+    # itself: without the fix the wait is unbounded (None) or 10s.
+    assert asyncio.run(run()) < 2.0
+
+
+def test_expired_caller_deadline_is_rechecked_before_sending() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(4)  # free capacity
+        with admission_deadline(0.0):
+            with pytest.raises(AdmissionDeadlineExceeded):
+                await admission.acquire()
+        assert admission.in_flight == 0
+
+    asyncio.run(run())
+
+
+def test_policy_timeout_still_wins_when_shorter_than_caller_deadline() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        PoolOverflowError,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        admission = _saturated(0.02)
+        with admission_deadline(30.0):
+            with pytest.raises(PoolOverflowError) as info:
+                await admission.acquire()
+        assert not isinstance(info.value, AdmissionDeadlineExceeded)
+
+    asyncio.run(run())
+
+
+def test_eventual_poll_times_out_instead_of_sending_past_its_deadline() -> None:
+    from camunda_orchestration_sdk.runtime.eventual import (
+        ConsistencyOptions,
+        EventualConsistencyTimeoutError,
+        eventual_poll_async,
+    )
+
+    admission = _saturated(None)
+    sent: list[bool] = []
+
+    async def invoke() -> dict[str, Any]:
+        await admission.acquire()
+        sent.append(True)
+        return {"ok": True}
+
+    async def run() -> None:
+        with pytest.raises(EventualConsistencyTimeoutError):
+            await asyncio.wait_for(
+                eventual_poll_async(
+                    "getThing", True, invoke, ConsistencyOptions(wait_up_to_ms=50)
+                ),
+                timeout=5.0,  # safety net only; the poller must stop at ~50 ms
+            )
+
+    asyncio.run(run())
+    assert sent == []
