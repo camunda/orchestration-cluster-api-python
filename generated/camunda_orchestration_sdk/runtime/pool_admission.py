@@ -288,6 +288,7 @@ class AsyncPoolAdmission:
         try:
             while True:
                 if acquire.done():
+                    acquire.result()  # a failed acquisition raises, never admits
                     return "acquired"
                 if any(d.remaining() <= 0 for d in deadlines):
                     outcome: Literal["caller", "policy"] = "caller"
@@ -309,6 +310,9 @@ class AsyncPoolAdmission:
             raise
         if await self._abandon(acquire):
             return "acquired"  # won the race while timing out: keep the permit
+        error = None if acquire.cancelled() else acquire.exception()
+        if error is not None:
+            raise error  # a failed acquisition surfaces, never a silent timeout
         return outcome
 
     @staticmethod
