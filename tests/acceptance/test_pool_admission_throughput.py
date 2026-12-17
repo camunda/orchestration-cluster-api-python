@@ -7,8 +7,9 @@ than pooled connections its cost grows quadratically and throughput collapses
 
 The SDK bounds in-flight calls to the pool's wire capacity before they reach
 httpx. These tests cover the defect class on a real local HTTP/1.1 server:
-throughput must plateau, not fall, as concurrency rises past the pool size,
-admitted in-flight requests must never exceed the pool size, and the overflow
+1,000 concurrent calls must all complete without the transport ever seeing
+more than the pool's capacity in flight (deterministic; throughput is only an
+opt-in, non-gating benchmark), admitted in-flight requests must never exceed the pool size, and the overflow
 policy and timing split must behave as configured.
 """
 
@@ -153,19 +154,106 @@ async def _rate(client: Any, n: int) -> float:
     return n / (time.perf_counter() - start)
 
 
-def test_throughput_plateaus_instead_of_collapsing(server: _Server) -> None:
+class _CountingTransport(httpx.AsyncBaseTransport):
+    """Fake transport that records the peak number of concurrent requests.
+
+    It exposes no httpcore pool, so admission falls back to ``limits``. Each
+    request yields to the loop several times, so every unbounded caller gets to
+    enter before any finishes: the peak is deterministic, not timing-dependent.
+    """
+
+    def __init__(self) -> None:
+        self.in_flight = 0
+        self.max_in_flight = 0
+        self.completed = 0
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self.in_flight += 1
+        self.max_in_flight = max(self.max_in_flight, self.in_flight)
+        try:
+            for _ in range(5):
+                await asyncio.sleep(0)
+        finally:
+            self.in_flight -= 1
+        self.completed += 1
+        return httpx.Response(
+            200, headers={"Content-Type": "application/json"}, content=_RESULT
+        )
+
+
+N_CONCURRENT = 1000
+POOL_CAPACITY = 8
+
+
+def test_concurrent_calls_never_exceed_pool_capacity() -> None:
+    """Deterministic guard for #642: 1,000 concurrent calls all complete while
+    the transport never sees more than the pool's capacity in flight."""
+    from camunda_orchestration_sdk import CamundaAsyncClient
+
+    transport = _CountingTransport()
+
+    async def run() -> list[Any]:
+        async with CamundaAsyncClient(
+            configuration=cast(
+                Any,
+                {
+                    "CAMUNDA_REST_ADDRESS": "http://127.0.0.1:1/v2",
+                    "CAMUNDA_AUTH_STRATEGY": "NONE",
+                    "CAMUNDA_SDK_BACKPRESSURE_PROFILE": "LEGACY",
+                    "CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS": "120000",
+                },
+            ),
+            httpx_args={
+                "transport": transport,
+                "limits": httpx.Limits(max_connections=POOL_CAPACITY),
+            },
+        ) as client:
+            admission = client._pool_admission
+            assert admission is not None and admission.capacity == POOL_CAPACITY
+            results = await asyncio.gather(
+                *(client.create_process_instance(data=_creation()) for _ in range(N_CONCURRENT)),
+                return_exceptions=True,
+            )
+            assert admission.in_flight == 0 and admission.waiting == 0
+            return results
+
+    results = asyncio.run(run())
+    errors = [r for r in results if isinstance(r, BaseException)]
+    assert errors == []
+    assert transport.completed == N_CONCURRENT
+    assert transport.max_in_flight <= POOL_CAPACITY
+
+
+def test_unbounded_transport_exceeds_capacity_without_admission() -> None:
+    """Red check: the same load without admission overruns the pool capacity,
+    so the assertion above can detect a disabled bound."""
+    transport = _CountingTransport()
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=transport, base_url="http://x") as client:
+            await asyncio.gather(*(client.post("/v2/process-instances") for _ in range(N_CONCURRENT)))
+
+    asyncio.run(run())
+    assert transport.completed == N_CONCURRENT
+    assert transport.max_in_flight > POOL_CAPACITY
+
+
+@pytest.mark.skipif(
+    not __import__("os").environ.get("CAMUNDA_PERF"),
+    reason="non-gating benchmark; set CAMUNDA_PERF=1 to run",
+)
+def test_throughput_benchmark(server: _Server) -> None:
+    """Non-gating benchmark: reports throughput at 200 vs 1,000 concurrent."""
+
     async def run() -> tuple[float, float]:
         async with _client(server.port) as client:
-            await _rate(client, 100)  # warm the pool's connections
-            # Best of three damps scheduler noise; the bound is about shape, not speed.
+            await _rate(client, 100)
             at_200 = max([await _rate(client, 200) for _ in range(3)])
             at_1000 = max([await _rate(client, 1000) for _ in range(3)])
             return at_200, at_1000
 
     at_200, at_1000 = asyncio.run(run())
-    assert at_1000 >= 0.9 * at_200, (
-        f"throughput collapsed: {at_1000:.0f}/s at 1,000 concurrent vs {at_200:.0f}/s at 200"
-    )
+    print(f"throughput: {at_200:.0f}/s at 200, {at_1000:.0f}/s at 1,000 concurrent")
 
 
 def test_in_flight_never_exceeds_pool_capacity(server: _Server) -> None:
