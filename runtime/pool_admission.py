@@ -50,7 +50,7 @@ import time
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Literal
+from typing import Literal
 
 import httpx
 
@@ -288,7 +288,7 @@ class AsyncPoolAdmission:
         return "caller" if done else "policy"
 
     @staticmethod
-    async def _abandon(acquire: "asyncio.Future[Any]") -> None:
+    async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> None:
         if acquire.done():
             return
         acquire.cancel()
