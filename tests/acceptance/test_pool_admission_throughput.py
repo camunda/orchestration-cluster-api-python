@@ -508,3 +508,38 @@ def test_expired_injected_clock_deadline_is_rechecked_after_resume() -> None:
         assert not admission._semaphore.locked()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("initial_s", "new_s"),
+    [(10.0, 0.05), (0.05, 10.0), (0.05, None)],
+)
+def test_with_timeout_bounds_saturated_admission(
+    initial_s: float, new_s: float | None
+) -> None:
+    """``client.with_timeout()`` bounds pool admission too: a saturated call waits at
+    most min(initial admission deadline, new timeout), never past the effective one."""
+
+    from camunda_orchestration_sdk.client import Client
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        PoolOverflowError,
+        install_pool_admission,
+    )
+
+    async def run() -> float:
+        client = Client(base_url="http://localhost", timeout=httpx.Timeout(initial_s))
+        async_client = client.get_async_httpx_client()
+        admission = install_pool_admission(async_client, {})
+        assert admission is not None and admission.wait_timeout_s == initial_s
+        admission._semaphore = asyncio.Semaphore(0)  # pool full, nothing releases
+        client.with_timeout(httpx.Timeout(new_s))
+        request = async_client.build_request("GET", "/v2/topology")
+        start = time.monotonic()
+        with pytest.raises(PoolOverflowError):
+            await admission.acquire(request)
+        assert admission.waiting == 0 and admission.in_flight == 0
+        await async_client.aclose()
+        return time.monotonic() - start
+
+    # Safety-net bound against runner load: without the fix the first case waits 10s.
+    assert asyncio.run(run()) < 2.0

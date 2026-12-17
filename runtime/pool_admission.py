@@ -210,9 +210,10 @@ class AsyncPoolAdmission:
                 "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
                 request=request,
             )
+        policy_s = self._effective_wait_timeout(request)
         self._waiting += 1
         try:
-            outcome = await self._wait_for_permit(deadlines)
+            outcome = await self._wait_for_permit(deadlines, policy_s)
         finally:
             self._waiting -= 1
         if outcome == "caller":
@@ -223,7 +224,7 @@ class AsyncPoolAdmission:
             )
         if outcome == "policy":
             raise PoolOverflowError(
-                f"Timed out after {self.wait_timeout_s}s waiting for HTTP pool capacity "
+                f"Timed out after {policy_s}s waiting for HTTP pool capacity "
                 f"({self.capacity} in flight)",
                 request=request,
             )
@@ -237,8 +238,26 @@ class AsyncPoolAdmission:
             )
         self._in_flight += 1
 
+    def _effective_wait_timeout(self, request: httpx.Request | None) -> float | None:
+        """The admission deadline for ``request``: the smaller of the deadline set at
+        install time and the request's own ``pool`` timeout. httpx stamps the client's
+        current timeout on each request, so a later ``client.with_timeout()`` (or a
+        per-request timeout) shortens admission too and never waits past it."""
+
+        initial = self.wait_timeout_s
+        if request is None:
+            return initial
+        timeout = request.extensions.get("timeout")
+        pool = timeout.get("pool") if isinstance(timeout, dict) else None
+        if not isinstance(pool, (int, float)) or isinstance(pool, bool):
+            return initial
+        pool_s = max(0.0, float(pool))
+        return pool_s if initial is None else min(initial, pool_s)
+
     async def _wait_for_permit(
-        self, deadlines: tuple[_CallerDeadline, ...]
+        self,
+        deadlines: tuple[_CallerDeadline, ...],
+        policy_s: float | None = None,
     ) -> Literal["acquired", "caller", "policy"]:
         """Wait for a permit, racing the policy timeout (wall time) and every caller
         deadline (each on its own clock). Returns which finished first; on a timeout
@@ -246,7 +265,7 @@ class AsyncPoolAdmission:
 
         if all(d.clock is live_clock for d in deadlines):
             # Fast path (every production call): one wall-clock bound, no extra tasks.
-            timeout_s = self.wait_timeout_s
+            timeout_s = policy_s
             kind: Literal["caller", "policy"] = "policy"
             for d in deadlines:
                 remaining = max(0.0, d.remaining())
@@ -271,7 +290,7 @@ class AsyncPoolAdmission:
         try:
             done, _ = await asyncio.wait(
                 {acquire, *timers},
-                timeout=self.wait_timeout_s,
+                timeout=policy_s,
                 return_when=asyncio.FIRST_COMPLETED,
             )
         except BaseException:
