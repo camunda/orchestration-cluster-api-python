@@ -19,7 +19,7 @@ import json
 import threading
 import time
 from collections.abc import Iterator
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import httpx
 import pytest
@@ -656,3 +656,31 @@ def test_injected_clock_deadline_waits_for_capacity_without_advancing_time() -> 
         assert clock.now() == 1000.0 and clock.sleeps == (), "admission advanced the clock"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("wait_timeout_s", [None, 30.0])
+def test_failed_queued_acquisition_raises_instead_of_admitting(
+    wait_timeout_s: float | None,
+) -> None:
+    """A queued acquisition that fails (e.g. a semaphore bound to another event
+    loop raises ``RuntimeError``) must propagate, not count as an admission."""
+
+    class _BrokenSemaphore(asyncio.Semaphore):
+        def locked(self) -> bool:
+            return True
+
+        async def acquire(self) -> Literal[True]:
+            await asyncio.sleep(0)
+            raise RuntimeError("bound to a different event loop")
+
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def scenario() -> None:
+        admission = AsyncPoolAdmission(1, wait_timeout_s=wait_timeout_s)
+        admission._semaphore = _BrokenSemaphore(1)
+        with pytest.raises(RuntimeError, match="different event loop"):
+            await admission.acquire()
+        assert admission.in_flight == 0
+        assert admission.waiting == 0
+
+    asyncio.run(scenario())
