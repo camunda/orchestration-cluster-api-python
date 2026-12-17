@@ -2,6 +2,146 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.40 (2026-12-17)
+
+### Bug Fixes
+
+- Keep pool admission rejections local and size capacity from real pools
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **hooks**: Default processName that older gateways omit in deployment and create-instance results
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Bound lease-gated job command retries' pool admission and keep caller cancellation
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Bound pool admission by the timeout set via with_timeout
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Bound pool admission wait by the eventual-consistency deadline
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Expire pool admission on the caller's injected clock
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Propagate a failed queued pool acquisition instead of admitting
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Re-check the WAIT deadline after a queued admission resumes
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Reject pool permits acquired after the caller deadline
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Release permits of cancelled admission waiters and never advance injected clocks
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+### Chores
+
+- Drop new Any escape hatches in pool admission runtime
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for admission cancellation and clock fixes
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for consistency-bounded pool admission
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for failed queued acquisition propagation
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for HTTP/1.1-only admission docs
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for injected-clock admission deadline
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for late-resumed pool permit rejection
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for lease-bounded admission and cancellation propagation
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for pool admission bound
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for pool admission escape-hatch cleanup
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for pool admission review fixes
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for pool admission typing fix
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for pool wait timeout docs fix
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for WAIT deadline re-check after queued admission
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Regenerate SDK for with_timeout admission bound
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`05674c3`](https://github.com/camunda/orchestration-cluster-api-python/commit/05674c3f7fb53a14da331cc59951286dfb3dbe6c))
+
+- **runtime**: Drop Any from pool admission abandon helper
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+### Documentation
+
+- Point pool wait timeout default at the client timeout argument
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- State that pool admission bounds HTTP/1.1 capacity only
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+### Performance Improvements
+
+- Bound async client in-flight calls to the httpx pool capacity
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+### Testing
+
+- **runtime**: Assert no request queues inside httpcore pool under 1,000 concurrent calls
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+- **runtime**: Replace wall-clock throughput gate with deterministic in-flight bound check
+  ([#647](https://github.com/camunda/orchestration-cluster-api-python/pull/647),
+  [`3dcf6f3`](https://github.com/camunda/orchestration-cluster-api-python/commit/3dcf6f3ae8bd7d5f828b96aca66de6bf154e7c7c))
+
+
 ## v11.0.0-dev.39 (2026-12-17)
 
 ### Bug Fixes
