@@ -35,6 +35,27 @@ VERSION_SKEW_DEFAULTS: list[tuple[str, str, str, str, str]] = [
         "False",
         "added in 8.10.10; older servers never answer an anonymous caller",
     ),
+    (
+        "DeploymentProcessResult",
+        "deployment_process_result",
+        "processName",
+        "None",
+        "added in 8.11; older servers omit the process name",
+    ),
+    (
+        "DeploymentMetadataResultProcessDefinition",
+        "deployment_metadata_result_process_definition",
+        "processName",
+        "None",
+        "added in 8.11; older servers omit the process name",
+    ),
+    (
+        "CreateProcessInstanceResult",
+        "create_process_instance_result",
+        "processName",
+        '""',
+        "added in 8.11; older servers omit the process name (empty when unnamed)",
+    ),
 ]
 
 

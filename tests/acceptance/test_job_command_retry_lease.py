@@ -667,3 +667,40 @@ def test_api_error_without_job_key_is_a_handler_error() -> None:
     assert _terminal_job_command_error(
         UnexpectedStatus(504, b"", operation_id="complete_job", job_key="12345"), "12345"
     ) is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command", ["fail", "error"])
+@pytest.mark.parametrize("token", [None, "lease-1"])
+async def test_lease_gated_retry_bounds_pool_admission_to_cutoff(
+    command: str, token: str | None
+) -> None:
+    """An unfenced fail / throw-error retried after an unknown outcome must not queue
+    for pool capacity past the lease cutoff; other attempts carry no such bound."""
+    from camunda_orchestration_sdk.runtime.pool_admission import _admission_deadline  # pyright: ignore[reportPrivateUsage]
+
+    callback, suffix = _COMMANDS[command]
+    clock = ManualClock(start=_START_S)
+    seen: list[tuple[float, ...]] = []
+
+    def responder(n: int) -> httpx.Response:
+        seen.append(tuple(d.at for d in _admission_deadline.get()))
+        return _problem(504) if n == 1 else httpx.Response(204)
+
+    recorder = _Recorder(suffix, responder)
+    worker = _worker(
+        recorder,
+        callback,
+        clock=clock,
+        job_command_retry_unfenced_fail_and_error="within-lease",
+    )
+    deadline_ms = int((_START_S + 10) * 1000)
+
+    await worker._execute_job(_job(token, deadline_ms=deadline_ms))  # pyright: ignore[reportPrivateUsage]
+
+    assert len(seen) == 2
+    assert seen[0] == ()  # first attempt: no lease gate yet
+    if token is None:
+        assert seen[1] == (pytest.approx((deadline_ms - 2000) / 1000),)
+    else:
+        assert seen[1] == ()  # fenced retries are not lease-gated

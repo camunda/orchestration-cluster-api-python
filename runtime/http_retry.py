@@ -34,6 +34,7 @@ from .backpressure import (
     mark_backpressure_recorded,
 )
 from .clock import Clock
+from .pool_admission import is_pool_overflow
 from .random_source import RandomSource
 
 T = TypeVar("T")
@@ -131,6 +132,8 @@ def resolve_max_attempts(configured: object) -> int:
 
 def is_not_applied(exc: BaseException) -> bool:
     """Whether a failed ordinary call was definitely NOT applied by the server."""
+    if is_pool_overflow(exc):
+        return False  # local admission rejection: retrying defeats FAIL_FAST / WAIT
     if isinstance(exc, Exception) and is_backpressure_error(exc):
         return True
     status = getattr(exc, "status_code", None)

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, TypeVar, cast
 
 from .clock import Clock, live_clock
+from .pool_admission import AdmissionDeadlineExceeded, admission_deadline
 
 T = TypeVar("T")
 
@@ -253,7 +254,19 @@ async def eventual_poll_async(
     while True:
         attempts += 1
         try:
-            result = await invoke()
+            # Bound any pool-admission wait by the remaining consistency budget, so a
+            # saturated pool cannot let the call run past wait_up_to_ms.
+            budget_s = (options.wait_up_to_ms / 1000.0) - (_clock.now() - start)
+            try:
+                with admission_deadline(budget_s, clock=_clock):
+                    result = await invoke()
+            except AdmissionDeadlineExceeded as exc:
+                raise EventualConsistencyTimeoutError(
+                    attempts=attempts,
+                    elapsed_ms=int((_clock.now() - start) * 1000),
+                    last_status=last_status,
+                    operation_id=operation_id,
+                ) from exc
             last_status = 200
 
             ok = predicate(result) if predicate else _default_predicate(result, is_get)
