@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Mapping
+import contextlib
+import contextvars
+from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Literal
@@ -12,7 +14,14 @@ DEFAULT_POOL_WAIT_TIMEOUT_S = 5.0
 TIMING_EXTENSION = "camunda_timing"
 
 class PoolOverflowError(httpx.PoolTimeout): ...
+class AdmissionDeadlineExceeded(PoolOverflowError): ...
 
+_admission_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "camunda_admission_deadline", default=None
+)
+
+@contextlib.contextmanager
+def admission_deadline(remaining_s: float) -> Iterator[None]: ...
 def is_pool_overflow(exc: BaseException) -> bool: ...
 @dataclass(frozen=True)
 class CallTiming:

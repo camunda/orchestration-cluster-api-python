@@ -44,13 +44,17 @@ separate from ``server_ms`` (request sent until response headers received).
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import contextvars
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Literal
 
 import httpx
+
+from .clock import live_clock
 
 PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
 
@@ -65,6 +69,37 @@ TIMING_EXTENSION = "camunda_timing"
 
 class PoolOverflowError(httpx.PoolTimeout):
     """No pool capacity was free within the overflow policy's limit."""
+
+
+class AdmissionDeadlineExceeded(PoolOverflowError):
+    """The caller's own deadline (e.g. ``ConsistencyOptions.wait_up_to_ms``) ran out
+    before the request was admitted, so it was never sent."""
+
+
+#: Absolute ``live_clock.now()`` instant by which the current call must be admitted,
+#: set by callers with their own budget (the eventual-consistency poller).
+_admission_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "camunda_admission_deadline", default=None
+)
+
+
+@contextlib.contextmanager
+def admission_deadline(remaining_s: float) -> Iterator[None]:
+    """Bound admission waits inside this block to ``remaining_s`` seconds from now.
+
+    Nested deadlines keep the earliest one. A request that cannot be admitted in
+    time raises :class:`AdmissionDeadlineExceeded` and is never sent.
+    """
+
+    deadline = live_clock.now() + max(0.0, remaining_s)
+    outer = _admission_deadline.get()
+    if outer is not None:
+        deadline = min(deadline, outer)
+    token = _admission_deadline.set(deadline)
+    try:
+        yield
+    finally:
+        _admission_deadline.reset(token)
 
 
 def is_pool_overflow(exc: BaseException) -> bool:
@@ -147,6 +182,15 @@ class AsyncPoolAdmission:
     async def acquire(self, request: httpx.Request | None = None) -> None:
         """Take one permit, applying the overflow policy when none is free."""
 
+        deadline = _admission_deadline.get()
+        caller_budget_s: float | None = None
+        if deadline is not None:
+            caller_budget_s = deadline - live_clock.now()
+            if caller_budget_s <= 0:
+                raise AdmissionDeadlineExceeded(
+                    "Caller deadline expired before the request was admitted",
+                    request=request,
+                )
         if not self._semaphore.locked():
             await self._semaphore.acquire()
             self._in_flight += 1
@@ -157,13 +201,25 @@ class AsyncPoolAdmission:
                 "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
                 request=request,
             )
+        timeout_s = self.wait_timeout_s
+        caller_bound = caller_budget_s is not None and (
+            timeout_s is None or caller_budget_s < timeout_s
+        )
+        if caller_bound:
+            timeout_s = caller_budget_s
         self._waiting += 1
         try:
-            if self.wait_timeout_s is None:
+            if timeout_s is None:
                 await self._semaphore.acquire()
             else:
-                await asyncio.wait_for(self._semaphore.acquire(), self.wait_timeout_s)
+                await asyncio.wait_for(self._semaphore.acquire(), timeout_s)
         except asyncio.TimeoutError:
+            if caller_bound:
+                raise AdmissionDeadlineExceeded(
+                    f"Caller deadline expired after {timeout_s:.3f}s waiting for HTTP "
+                    f"pool capacity ({self.capacity} in flight)",
+                    request=request,
+                ) from None
             raise PoolOverflowError(
                 f"Timed out after {self.wait_timeout_s}s waiting for HTTP pool capacity "
                 f"({self.capacity} in flight)",
