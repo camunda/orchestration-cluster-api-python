@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import contextvars
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal
+from typing import Any, Literal
 import httpx
+from .clock import Clock
 
 PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
 DEFAULT_MAX_CONNECTIONS = 100
@@ -16,12 +18,20 @@ TIMING_EXTENSION = "camunda_timing"
 class PoolOverflowError(httpx.PoolTimeout): ...
 class AdmissionDeadlineExceeded(PoolOverflowError): ...
 
-_admission_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
-    "camunda_admission_deadline", default=None
+@dataclass(frozen=True)
+class _CallerDeadline:
+    at: float
+    clock: Clock
+    def remaining(self) -> float: ...
+
+_admission_deadline: contextvars.ContextVar[tuple[_CallerDeadline, ...]] = (
+    contextvars.ContextVar("camunda_admission_deadline", default=())
 )
 
 @contextlib.contextmanager
-def admission_deadline(remaining_s: float) -> Iterator[None]: ...
+def admission_deadline(
+    remaining_s: float, *, clock: Clock | None = None
+) -> Iterator[None]: ...
 def is_pool_overflow(exc: BaseException) -> bool: ...
 @dataclass(frozen=True)
 class CallTiming:
@@ -47,6 +57,11 @@ class AsyncPoolAdmission:
     @property
     def waiting(self) -> int: ...
     async def acquire(self, request: httpx.Request | None = None) -> None: ...
+    async def _wait_for_permit(
+        self, deadlines: tuple[_CallerDeadline, ...]
+    ) -> Literal["acquired", "caller", "policy"]: ...
+    @staticmethod
+    async def _abandon(acquire: "asyncio.Future[Any]") -> None: ...
     def release(self) -> None: ...
 
 class _ReleasingStream(httpx.AsyncByteStream):
