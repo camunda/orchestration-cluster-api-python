@@ -50,6 +50,8 @@ class _Server:
         self._loop = asyncio.new_event_loop()
         self._ready = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
+        self._server: asyncio.base_events.Server | None = None
+        self._handlers: set[asyncio.Task[None]] = set()
 
     def __enter__(self) -> _Server:
         self._thread.start()
@@ -57,19 +59,38 @@ class _Server:
         return self
 
     def __exit__(self, *_: Any) -> None:
+        asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop).result(10)
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(10)
+        assert not self._thread.is_alive(), "server thread did not stop"
+        self._loop.close()
+
+    async def _shutdown(self) -> None:
+        """Close the listener, then cancel and await every connection handler."""
+        if self._server is not None:
+            self._server.close()
+        handlers = list(self._handlers)
+        for task in handlers:
+            task.cancel()
+        await asyncio.gather(*handlers, return_exceptions=True)
+        if self._server is not None:
+            await self._server.wait_closed()
 
     def _run(self) -> None:
         asyncio.set_event_loop(self._loop)
         server = self._loop.run_until_complete(
             asyncio.start_server(self._handle, "127.0.0.1", 0, backlog=4096)
         )
+        self._server = server
         self.port = server.sockets[0].getsockname()[1]
         self._ready.set()
         self._loop.run_forever()
 
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        task = asyncio.current_task()
+        assert task is not None
+        self._handlers.add(task)
+        task.add_done_callback(self._handlers.discard)
         try:
             while True:
                 head = await reader.readuntil(b"\r\n\r\n")
@@ -543,3 +564,59 @@ def test_with_timeout_bounds_saturated_admission(
 
     # Safety-net bound against runner load: without the fix the first case waits 10s.
     assert asyncio.run(run()) < 2.0
+
+
+# A cancelled waiter must never leak a permit, and an injected clock must never be
+# advanced by the admission wait itself.
+
+
+@pytest.mark.parametrize("injected", [False, True])
+def test_cancelled_waiter_returns_a_permit_it_already_acquired(injected: bool) -> None:
+    from camunda_orchestration_sdk.runtime.clock import ManualClock
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(1, wait_timeout_s=10.0)
+        await admission.acquire()  # saturate
+        clock = ManualClock(start=0.0, auto_advance=False) if injected else None
+        with admission_deadline(30.0, clock=clock):
+            waiter = asyncio.ensure_future(admission.acquire())
+            for _ in range(3):
+                await asyncio.sleep(0)
+            assert admission.waiting == 1
+            admission.release()  # the waiter's acquisition completes...
+            await asyncio.sleep(0)
+            waiter.cancel()  # ...but the waiter is cancelled before it resumes
+            with pytest.raises(asyncio.CancelledError):
+                await waiter
+        assert admission.in_flight == 0 and admission.waiting == 0
+        assert not admission._semaphore.locked(), "cancelled waiter leaked its permit"
+        await asyncio.wait_for(admission.acquire(), 1.0)  # full capacity is back
+
+    asyncio.run(run())
+
+
+def test_injected_clock_deadline_waits_for_capacity_without_advancing_time() -> None:
+    from camunda_orchestration_sdk.runtime.clock import ManualClock
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        admission_deadline,
+    )
+
+    async def run() -> None:
+        clock = ManualClock(start=1000.0)  # default auto_advance=True
+        admission = AsyncPoolAdmission(1, wait_timeout_s=None)
+        await admission.acquire()  # saturate
+        with admission_deadline(5.0, clock=clock):
+            waiter = asyncio.ensure_future(admission.acquire())
+            await asyncio.sleep(0.05)  # capacity frees up within the budget
+            assert not waiter.done(), "admission expired its budget instead of waiting"
+            admission.release()
+            await asyncio.wait_for(waiter, 2.0)
+        assert admission.in_flight == 1
+        assert clock.now() == 1000.0 and clock.sleeps == (), "admission advanced the clock"
+
+    asyncio.run(run())

@@ -66,6 +66,9 @@ DEFAULT_POOL_WAIT_TIMEOUT_S = 5.0
 
 TIMING_EXTENSION = "camunda_timing"
 
+#: Wall-time interval at which an admission wait re-reads an injected clock.
+_INJECTED_CLOCK_POLL_S = 0.005
+
 
 class PoolOverflowError(httpx.PoolTimeout):
     """No pool capacity was free within the overflow policy's limit."""
@@ -261,58 +264,50 @@ class AsyncPoolAdmission:
     ) -> Literal["acquired", "caller", "policy"]:
         """Wait for a permit, racing the policy timeout (wall time) and every caller
         deadline (each on its own clock). Returns which finished first; on a timeout
-        no permit is held."""
+        or an exception (including cancellation) no permit is held.
 
-        if all(d.clock is live_clock for d in deadlines):
-            # Fast path (every production call): one wall-clock bound, no extra tasks.
-            timeout_s = policy_s
-            kind: Literal["caller", "policy"] = "policy"
-            for d in deadlines:
-                remaining = max(0.0, d.remaining())
-                if timeout_s is None or remaining < timeout_s:
-                    timeout_s, kind = remaining, "caller"
-            try:
-                if timeout_s is None:
-                    await self._semaphore.acquire()
-                else:
-                    await asyncio.wait_for(self._semaphore.acquire(), timeout_s)
-            except asyncio.TimeoutError:
-                return kind
-            return "acquired"
+        Injected clocks are only *read* here, never slept on: sleeping on a
+        ``ManualClock`` (auto-advance) or an ``EngineClock`` would move time forward
+        and expire the deadline instead of waiting for capacity. Their deadlines are
+        re-checked on a short wall-time poll instead."""
 
-        # An injected clock bounds the wait: race the permit against a sleep on each
-        # caller's clock, and against the policy timeout on wall time.
+        injected = any(d.clock is not live_clock for d in deadlines)
+        policy_at = None if policy_s is None else live_clock.now() + policy_s
         acquire = asyncio.ensure_future(self._semaphore.acquire())
-        timers = {
-            asyncio.ensure_future(d.clock.sleep(max(0.0, d.remaining())))
-            for d in deadlines
-        }
         try:
-            done, _ = await asyncio.wait(
-                {acquire, *timers},
-                timeout=policy_s,
-                return_when=asyncio.FIRST_COMPLETED,
-            )
+            while True:
+                if acquire.done():
+                    return "acquired"
+                if any(d.remaining() <= 0 for d in deadlines):
+                    outcome: Literal["caller", "policy"] = "caller"
+                    break
+                if policy_at is not None and live_clock.now() >= policy_at:
+                    outcome = "policy"
+                    break
+                bounds = [
+                    max(0.0, d.remaining()) for d in deadlines if d.clock is live_clock
+                ]
+                if policy_at is not None:
+                    bounds.append(max(0.0, policy_at - live_clock.now()))
+                if injected:
+                    bounds.append(_INJECTED_CLOCK_POLL_S)
+                await asyncio.wait({acquire}, timeout=min(bounds) if bounds else None)
         except BaseException:
-            await self._abandon(acquire)
+            if await self._abandon(acquire):
+                self._semaphore.release()  # acquired while we were cancelled
             raise
-        finally:
-            for timer in timers:
-                timer.cancel()
-        if acquire in done:
-            return "acquired"
-        await self._abandon(acquire)
-        if acquire.done() and not acquire.cancelled() and acquire.exception() is None:
-            return "acquired"  # won the race while being cancelled: keep the permit
-        return "caller" if done else "policy"
+        if await self._abandon(acquire):
+            return "acquired"  # won the race while timing out: keep the permit
+        return outcome
 
     @staticmethod
-    async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> None:
-        if acquire.done():
-            return
-        acquire.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await acquire
+    async def _abandon(acquire: "asyncio.Future[Literal[True]]") -> bool:
+        """Cancel a pending acquisition; return whether it holds a permit anyway."""
+        if not acquire.done():
+            acquire.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await asyncio.wait({acquire})
+        return acquire.done() and not acquire.cancelled() and acquire.exception() is None
 
     def release(self) -> None:
         """Return one permit."""
