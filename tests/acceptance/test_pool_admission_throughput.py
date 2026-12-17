@@ -429,6 +429,42 @@ def test_permit_acquired_after_caller_deadline_is_returned(
     asyncio.run(run())
 
 
+def test_permit_acquired_after_wait_deadline_is_returned(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A queued acquisition that completes only after the WAIT deadline (the event
+    loop resumed the waiter late) must release the permit and time out, not send."""
+    from camunda_orchestration_sdk.runtime import pool_admission
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmissionDeadlineExceeded,
+        AsyncPoolAdmission,
+        PoolOverflowError,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(1, wait_timeout_s=30.0)
+        await admission.acquire()  # saturate
+        real_now = pool_admission.live_clock.now
+        late = {"on": False}
+
+        def now() -> float:
+            return real_now() + (3600.0 if late["on"] else 0.0)
+
+        monkeypatch.setattr(pool_admission.live_clock, "now", now)
+        waiter = asyncio.ensure_future(admission.acquire())
+        await asyncio.sleep(0)
+        assert admission.waiting == 1
+        admission.release()  # released before the WAIT deadline...
+        late["on"] = True  # ...but the loop resumes the waiter after it
+        with pytest.raises(PoolOverflowError) as info:
+            await waiter
+        assert not isinstance(info.value, AdmissionDeadlineExceeded)
+        assert admission.in_flight == 0 and admission.waiting == 0
+        assert not admission._semaphore.locked()  # permit was handed back
+
+    asyncio.run(run())
+
+
 def test_policy_timeout_still_wins_when_shorter_than_caller_deadline() -> None:
     from camunda_orchestration_sdk.runtime.pool_admission import (
         AdmissionDeadlineExceeded,

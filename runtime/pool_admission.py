@@ -214,9 +214,10 @@ class AsyncPoolAdmission:
                 request=request,
             )
         policy_s = self._effective_wait_timeout(request)
+        policy_at = None if policy_s is None else live_clock.now() + policy_s
         self._waiting += 1
         try:
-            outcome = await self._wait_for_permit(deadlines, policy_s)
+            outcome = await self._wait_for_permit(deadlines, policy_at)
         finally:
             self._waiting -= 1
         if outcome == "caller":
@@ -237,6 +238,15 @@ class AsyncPoolAdmission:
             self._semaphore.release()
             raise AdmissionDeadlineExceeded(
                 "Caller deadline expired before the queued request was resumed",
+                request=request,
+            )
+        if policy_at is not None and live_clock.now() >= policy_at:
+            # Same race for the WAIT deadline: the loop resumed us only after it
+            # passed, so hand the permit back and time out instead of sending.
+            self._semaphore.release()
+            raise PoolOverflowError(
+                f"Timed out after {policy_s}s waiting for HTTP pool capacity "
+                f"({self.capacity} in flight)",
                 request=request,
             )
         self._in_flight += 1
@@ -260,9 +270,9 @@ class AsyncPoolAdmission:
     async def _wait_for_permit(
         self,
         deadlines: tuple[_CallerDeadline, ...],
-        policy_s: float | None = None,
+        policy_at: float | None = None,
     ) -> Literal["acquired", "caller", "policy"]:
-        """Wait for a permit, racing the policy timeout (wall time) and every caller
+        """Wait for a permit, racing the policy deadline ``policy_at`` (wall time) and every caller
         deadline (each on its own clock). Returns which finished first; on a timeout
         or an exception (including cancellation) no permit is held.
 
@@ -272,7 +282,6 @@ class AsyncPoolAdmission:
         re-checked on a short wall-time poll instead."""
 
         injected = any(d.clock is not live_clock for d in deadlines)
-        policy_at = None if policy_s is None else live_clock.now() + policy_s
         acquire = asyncio.ensure_future(self._semaphore.acquire())
         try:
             while True:
