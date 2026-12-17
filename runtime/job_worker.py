@@ -21,7 +21,7 @@ from collections.abc import Awaitable
 from dataclasses import dataclass
 import httpx
 from .clock import Clock
-from .pool_admission import is_pool_overflow
+from .pool_admission import admission_deadline, is_pool_overflow
 from .random_source import RandomSource
 from .logging import SdkLogger, NullLogger, create_logger
 from camunda_orchestration_sdk.models.job_activation_request import JobActivationRequest
@@ -1579,7 +1579,12 @@ class JobWorker:
         while True:
             run.before_send()
             try:
-                return await send()
+                budget_s = run.admission_budget_s()
+                if budget_s is None:
+                    return await send()
+                # A lease-gated retry must not queue for pool capacity past the cutoff.
+                with admission_deadline(budget_s, clock=self._clock):
+                    return await send()
             except Exception as exc:
                 delay = run.after_error(exc)
                 if delay is None:
@@ -1930,6 +1935,17 @@ class _JobCommandRetryRun:
             f"after {self.attempt} attempts; the job will time out and be re-activated"
         )
         return JobCommandRetriesExhausted(self.command, self.job_key, exc, self.attempt)
+
+    def admission_budget_s(self) -> float | None:
+        """Seconds left for a lease-gated retry to be admitted to the HTTP pool, or
+        ``None`` when the attempt is not bound to the job's lease. An unfenced fail /
+        throw-error retried after an unknown outcome must not wait for pool capacity
+        past the cutoff, or it could land on a later activation of the job."""
+        if not (self.unfenced_fail_or_error and self.uncertain is not None):
+            return None
+        if self.cutoff_s is None:
+            return 0.0
+        return self.cutoff_s - self._worker._clock.now()
 
     def before_send(self) -> None:
         """Count the attempt; refuse a retry that would leave the within-lease window

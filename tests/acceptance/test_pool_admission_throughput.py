@@ -684,3 +684,36 @@ def test_failed_queued_acquisition_raises_instead_of_admitting(
         assert admission.waiting == 0
 
     asyncio.run(scenario())
+
+
+@pytest.mark.asyncio
+async def test_abandon_propagates_caller_cancellation() -> None:
+    """Cancelling a caller while it drains an abandoned acquisition must raise
+    CancelledError, not be swallowed (and later surface as a pool overflow)."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    release = asyncio.Event()
+
+    async def stubborn() -> Literal[True]:
+        while True:
+            try:
+                await release.wait()
+                return True
+            except asyncio.CancelledError:
+                continue  # ignore cancellation until released
+
+    acquire = asyncio.ensure_future(stubborn())
+    admission = AsyncPoolAdmission(1)
+    await admission.acquire()  # stands in for the permit `stubborn` ends up holding
+    caller = asyncio.ensure_future(admission._abandon(acquire))  # pyright: ignore[reportPrivateUsage]
+    try:
+        await asyncio.sleep(0.01)
+        caller.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(caller, timeout=5)
+    finally:
+        release.set()
+        await asyncio.wait_for(acquire, timeout=5)
+    await asyncio.sleep(0)  # run the done callback
+    # The acquisition settled after its caller left: its permit is handed back.
+    assert admission._semaphore._value == 1  # pyright: ignore[reportPrivateUsage]
