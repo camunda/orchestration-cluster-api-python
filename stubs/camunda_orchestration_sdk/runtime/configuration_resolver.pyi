@@ -300,7 +300,7 @@ class CamundaSdkConfiguration(BaseModel):
             "Maximum number of connections in the httpx connection pool (httpx default 100). "
             "When set, the SDK builds its httpx clients with "
             "``httpx.Limits(max_connections=N, max_keepalive_connections=N)``, and "
-            "the async client admits at most N requests in flight (N x 100 with "
+            "the async client admits at most N requests in flight (also with "
             "HTTP/2), so callers never queue inside httpx's pool. "
             "An explicit ``limits`` entry in ``httpx_args`` takes precedence over "
             "this setting."
