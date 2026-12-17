@@ -130,6 +130,7 @@ if TYPE_CHECKING:
     )
     from .models.camunda_user_result import CamundaUserResult
     from .models.cancel_process_instance_request import CancelProcessInstanceRequest
+    from .models.case_result import CaseResult
     from .models.case_search_query import CaseSearchQuery
     from .models.case_search_query_result import CaseSearchQueryResult
     from .models.clock_add_request import ClockAddRequest
@@ -511,6 +512,7 @@ if TYPE_CHECKING:
         AuditLogKey,
         AuthorizationKey,
         BatchOperationKey,
+        CaseKey,
         ClientId,
         DecisionDefinitionKey,
         DecisionEvaluationInstanceKey,
@@ -6212,6 +6214,146 @@ class CamundaClient:
         try:
             call_with_retry_sync(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
+            )
+            _result = _kept[-1]
+            self._bp.record_healthy_hint()
+            return _result
+        except Exception as _exc:
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
+            raise
+
+    def get_case(
+        self,
+        case_key: CaseKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseResult:
+        """Get case
+
+         Returns the case with its stages and stage graph.
+
+        Args:
+            case_key (str): System-generated key for a case. Example: 2251799813690746.
+
+        Raises:
+            errors.BadRequestError: If the response status code is 400. The provided data is not valid.
+            errors.UnauthorizedError: If the response status code is 401. The request lacks valid authentication credentials.
+            errors.ForbiddenError: If the response status code is 403. Forbidden. The request is not allowed.
+            errors.NotFoundError: If the response status code is 404. The case with the given key was not found.
+            errors.InternalServerErrorError: If the response status code is 500. An internal error occurred while processing the request.
+            errors.UnexpectedStatus: If the response status code is not documented.
+            httpx.TimeoutException: If the request takes longer than Client.timeout.
+        Returns:
+            CaseResult
+
+        Examples:
+            **Get a case:**
+
+            .. code-block:: python
+
+                def get_case_example(case_key: CaseKey) -> None:
+                    client = CamundaClient()
+
+                    case = client.get_case(case_key=case_key)
+
+                    print(f"{case.case_key}: {case.title} ({case.state})")
+                    for stage in case.stages:
+                        print(f"  Stage {stage.element_id}: {stage.state}")
+        """
+        from .api.case.get_case import sync as get_case_sync
+
+        _kwargs = locals()
+        _kwargs.pop("self")
+        _kwargs.pop("consistency", None)
+        _kwargs["client"] = self.client
+        if "data" in _kwargs:
+            _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
+        _budget = resolve_max_attempts(
+            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+        )
+        _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
+
+        def _invoke():
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = self._bp.acquire()
+            try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_case",
+                    )
+                _attempt_no[0] += 1
+                _try_no[0] += 1
+                _kept[:] = [get_case_sync(**_kwargs)]
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (
+                    is_backpressure_error(_bp_exc)
+                    or (is_not_applied(_bp_exc) and _try_no[0] < _budget)
+                ) and not backpressure_recorded(_bp_exc):
+                    self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
+            finally:
+                self._bp.release(_bp_permit)
+
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                self._bp.record_backpressure()
+
+        def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                self._bp.record_backpressure()
+
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            try:
+
+                def _invoke_bounded():
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    call_with_retry_sync(
+                        _invoke,
+                        _budget,
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                        deadline=_deadline,
+                    )
+                    return _kept[-1]
+
+                _result = eventual_poll(
+                    "get_case",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
+                )
+                self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                    self._bp.record_backpressure()
+                raise
+        try:
+            call_with_retry_sync(
+                _invoke, _budget, self._clock, self._random, _on_not_applied
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -35771,6 +35913,146 @@ class CamundaAsyncClient:
         try:
             await call_with_retry_async(
                 _invoke_once, _budget, self._clock, self._random, _on_not_applied
+            )
+            _result = _kept[-1]
+            await self._bp.record_healthy_hint()
+            return _result
+        except Exception as _exc:
+            if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
+            raise
+
+    async def get_case(
+        self,
+        case_key: CaseKey,
+        *,
+        consistency: ConsistencyOptions | None = None,
+        **kwargs: Any,
+    ) -> CaseResult:
+        """Get case
+
+         Returns the case with its stages and stage graph.
+
+        Args:
+            case_key (str): System-generated key for a case. Example: 2251799813690746.
+
+        Raises:
+            errors.BadRequestError: If the response status code is 400. The provided data is not valid.
+            errors.UnauthorizedError: If the response status code is 401. The request lacks valid authentication credentials.
+            errors.ForbiddenError: If the response status code is 403. Forbidden. The request is not allowed.
+            errors.NotFoundError: If the response status code is 404. The case with the given key was not found.
+            errors.InternalServerErrorError: If the response status code is 500. An internal error occurred while processing the request.
+            errors.UnexpectedStatus: If the response status code is not documented.
+            httpx.TimeoutException: If the request takes longer than Client.timeout.
+        Returns:
+            CaseResult
+
+        Examples:
+            **Get a case:**
+
+            .. code-block:: python
+
+                def get_case_example(case_key: CaseKey) -> None:
+                    client = CamundaClient()
+
+                    case = client.get_case(case_key=case_key)
+
+                    print(f"{case.case_key}: {case.title} ({case.state})")
+                    for stage in case.stages:
+                        print(f"  Stage {stage.element_id}: {stage.state}")
+        """
+        from .api.case.get_case import asyncio as get_case_asyncio
+
+        _kwargs = locals()
+        _kwargs.pop("self")
+        _kwargs.pop("consistency", None)
+        _kwargs["client"] = self.client
+        if "data" in _kwargs:
+            _kwargs["body"] = _kwargs.pop("data")
+        _start = self._clock.now()
+        _deadline: float | None = None
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            _deadline = _start + consistency.wait_up_to_ms / 1000.0
+        _attempt_no = [0]
+        _budget = resolve_max_attempts(
+            self.configuration.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+        )
+        _try_no = [0]
+        _kept: list[
+            Any
+        ] = []  # result per method, not via the retry helper: see call_with_retry_sync
+
+        async def _invoke():
+            # One admission permit per HTTP attempt (never held across retry backoff),
+            # so a reduced concurrency cap also gates retries.
+            _bp_permit = await self._bp.acquire()
+            try:
+                # Admission may have queued past the consistency deadline: recheck before I/O
+                # so no request is sent (and no success returned) outside the allowed window.
+                if _deadline is not None and self._clock.now() >= _deadline:
+                    raise EventualConsistencyTimeoutError(
+                        attempts=_attempt_no[0],
+                        elapsed_ms=int((self._clock.now() - _start) * 1000),
+                        operation_id="get_case",
+                    )
+                _attempt_no[0] += 1
+                _try_no[0] += 1
+                _kept[:] = [await get_case_asyncio(**_kwargs)]
+            except Exception as _bp_exc:
+                # Record backpressure (and any not-applied failure that will be retried)
+                # while still holding the permit, so a queued caller never wakes and
+                # sends under the old concurrency cap.
+                if (
+                    is_backpressure_error(_bp_exc)
+                    or (is_not_applied(_bp_exc) and _try_no[0] < _budget)
+                ) and not backpressure_recorded(_bp_exc):
+                    await self._bp.record_backpressure()
+                    mark_backpressure_recorded(_bp_exc)
+                raise
+            finally:
+                await self._bp.release(_bp_permit)
+
+        def _on_retry(status: int) -> None:
+            if status == 429:
+                asyncio.create_task(self._bp.record_backpressure())
+
+        async def _on_not_applied(_exc: BaseException) -> None:
+            if not backpressure_recorded(_exc):
+                await self._bp.record_backpressure()
+
+        if consistency is not None and consistency.wait_up_to_ms > 0:
+            try:
+
+                async def _invoke_bounded():
+                    _try_no[0] = 0  # each bounded poll gets a fresh retry budget
+                    await call_with_retry_async(
+                        _invoke,
+                        _budget,
+                        self._clock,
+                        self._random,
+                        _on_not_applied,
+                        deadline=_deadline,
+                    )
+                    return _kept[-1]
+
+                _result = await eventual_poll_async(
+                    "get_case",
+                    True,
+                    _invoke_bounded,
+                    consistency,
+                    _on_retry,
+                    self._clock,
+                    retry_rate_limited=False,
+                )
+                await self._bp.record_healthy_hint()
+                return _result
+            except Exception as _exc:
+                if is_backpressure_error(_exc) and not backpressure_recorded(_exc):
+                    await self._bp.record_backpressure()
+                raise
+        try:
+            await call_with_retry_async(
+                _invoke, _budget, self._clock, self._random, _on_not_applied
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()

@@ -42,6 +42,8 @@ class CaseFilter:
         stages (list[CaseStageFilter] | Unset): Filters cases by their stages. A case matches an entry when at least one
             of its
             stages matches all properties of that entry. The case must match all entries.
+            At most 10 entries are allowed; a request with more is rejected with a 400
+            `INVALID_ARGUMENT`.
     """
 
     case_key: AdvancedCaseKeyFilter | str | Unset = UNSET

@@ -2424,6 +2424,70 @@ paths:
                 $ref: '#/components/schemas/ProblemDetail'
       x-added-in-version: '8.11'
       x-scope: physical-tenant
+  /cases/{caseKey}:
+    get:
+      x-eventually-consistent: true
+      tags:
+      - Case
+      operationId: getCase
+      x-required-permissions:
+      - resourceType: PROCESS_DEFINITION
+        permissionType: READ_PROCESS_INSTANCE
+      security:
+      - bearerAuth: []
+      - basicAuth: []
+      summary: Get case
+      description: Returns the case with its stages and stage graph.
+      parameters:
+      - name: caseKey
+        in: path
+        required: true
+        description: The key of the case to retrieve.
+        schema:
+          $ref: '#/components/schemas/CaseKey'
+      responses:
+        '200':
+          description: The requested case.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseResult'
+        '400':
+          description: The provided data is not valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: The request lacks valid authentication credentials.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: Forbidden. The request is not allowed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: The case with the given key was not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: An internal error occurred while processing the request.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+      x-added-in-version: '8.11'
+      x-scope: physical-tenant
   /clock:
     get:
       x-eventually-consistent: false
@@ -24191,8 +24255,14 @@ components:
 
             stages matches all properties of that entry. The case must match all entries.
 
+            At most 10 entries are allowed; a request with more is rejected with a
+            400
+
+            `INVALID_ARGUMENT`.
+
             '
           type: array
+          maxItems: 10
           items:
             $ref: '#/components/schemas/CaseStageFilter'
     CaseStageFilter:
@@ -29557,6 +29627,7 @@ components:
           - EXECUTION_LISTENER
           - TASK_LISTENER
           - AD_HOC_SUB_PROCESS
+          - CALL_ACTIVITY_STUB
         listenerEventType:
           nullable: true
           allOf:
@@ -33406,6 +33477,7 @@ components:
       - EXECUTION_LISTENER
       - TASK_LISTENER
       - AD_HOC_SUB_PROCESS
+      - CALL_ACTIVITY_STUB
     JobListenerEventTypeEnum:
       example: UNSPECIFIED
       description: The listener event type of the job.
@@ -33440,6 +33512,7 @@ components:
           - EXECUTION_LISTENER
           - TASK_LISTENER
           - AD_HOC_SUB_PROCESS
+          - CALL_ACTIVITY_STUB
         $neq:
           description: Checks for inequality with the provided value.
           example: BPMN_ELEMENT
@@ -33449,6 +33522,7 @@ components:
           - EXECUTION_LISTENER
           - TASK_LISTENER
           - AD_HOC_SUB_PROCESS
+          - CALL_ACTIVITY_STUB
         $exists:
           description: Checks if the current property exists.
           type: boolean
@@ -42860,13 +42934,22 @@ components:
         variables:
           $ref: '#/components/schemas/SetVariableRequestVariables'
         local:
-          description: 'If set to `true`, the variables are merged strictly into the
-            local scope (as specified
+          description: 'If set to `true`, the variables are written only to the scope
+            given by the
 
-            by the `elementInstanceKey`). Otherwise, the variables are propagated
-            to upper scopes
+            `elementInstanceKey`. Parent scopes are not changed.
 
-            and set at the outermost one.
+
+            If set to `false`, each variable is written to the closest scope that
+            already has a
+
+            variable with that name. The search starts at the given scope and continues
+            through its
+
+            parent scopes up to the process instance. If no scope has such a variable,
+            it is created
+
+            in the process instance scope.
 
 
             Let''s consider the following example:
@@ -44159,6 +44242,7 @@ components:
       - EXECUTION_LISTENER
       - TASK_LISTENER
       - AD_HOC_SUB_PROCESS
+      - CALL_ACTIVITY_STUB
     JobListenerEventTypeExactMatch:
       type: string
       title: JobListenerEventTypeExactMatch
@@ -45799,8 +45883,14 @@ components:
 
             stages matches all properties of that entry. The case must match all entries.
 
+            At most 10 entries are allowed; a request with more is rejected with a
+            400
+
+            `INVALID_ARGUMENT`.
+
             '
           type: array
+          maxItems: 10
           items:
             $ref: '#/components/schemas/CaseStageFilter'
       title: CaseSearchQueryFilter
