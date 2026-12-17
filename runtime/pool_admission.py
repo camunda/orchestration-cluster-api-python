@@ -1,0 +1,243 @@
+"""Bound the async client's in-flight requests to the httpx pool's wire capacity.
+
+httpcore's ``AsyncConnectionPool`` keeps every request that cannot get a
+connection in an internal queue, and on every state change rescans all queued
+requests against all connections (``_assign_requests_to_connections``). That work
+is quadratic in the number of waiting callers, so with many concurrent calls the
+client spends its time in the pool instead of on the wire and throughput
+collapses.
+
+This module keeps that queue empty. An :class:`AdmittedTransport` wraps the
+httpx transport and admits at most *capacity* requests (the pool's wire
+capacity) at once through an :class:`AsyncPoolAdmission` owned by the client and
+shared by every call. A request holds its admission until its response is
+closed, so httpcore always has a free connection for every request it sees.
+
+Overflow (all capacity in use) follows the configured policy:
+
+- ``WAIT`` (default): wait for admission in the SDK's own O(1) FIFO up to a
+  deadline (``CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS``, else the client's httpx pool
+  timeout), then raise :class:`PoolOverflowError`.
+- ``FAIL_FAST``: raise :class:`PoolOverflowError` at once.
+
+:class:`PoolOverflowError` subclasses ``httpx.PoolTimeout``, the error httpx
+already raised when its own pool wait timed out.
+
+Each admitted response carries a :class:`CallTiming` in
+``response.extensions["camunda_timing"]``: ``queued_ms`` (waiting for admission)
+separate from ``server_ms`` (request sent until response headers received).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import httpx
+
+PoolOverflowPolicy = Literal["WAIT", "FAIL_FAST"]
+
+#: httpx's default ``max_connections``.
+DEFAULT_MAX_CONNECTIONS = 100
+#: httpcore's default HTTP/2 concurrent streams per connection.
+HTTP2_STREAMS_PER_CONNECTION = 100
+
+TIMING_EXTENSION = "camunda_timing"
+
+
+class PoolOverflowError(httpx.PoolTimeout):
+    """No pool capacity was free within the overflow policy's limit."""
+
+
+@dataclass(frozen=True)
+class CallTiming:
+    """Per-request timing split: admission wait versus time on the wire."""
+
+    queued_ms: float
+    """Time from the call reaching the transport until it was admitted to the pool."""
+    server_ms: float
+    """Time from sending the request until the response headers arrived."""
+
+
+def pool_capacity(httpx_args: Mapping[str, Any] | None) -> int | None:
+    """Return the wire capacity of the pool that ``httpx_args`` builds.
+
+    Capacity is ``max_connections`` (httpx default 100) for HTTP/1.1, times
+    the concurrent streams per connection when ``http2`` is enabled. ``None``
+    means the pool is unbounded, so no admission bound is needed.
+    """
+
+    args = httpx_args or {}
+    limits = args.get("limits")
+    if isinstance(limits, httpx.Limits):
+        max_connections = limits.max_connections
+    else:
+        max_connections = DEFAULT_MAX_CONNECTIONS
+    if max_connections is None:
+        return None
+    if args.get("http2"):
+        return max_connections * HTTP2_STREAMS_PER_CONNECTION
+    return max_connections
+
+
+class AsyncPoolAdmission:
+    """Client-wide admission permits sized to the pool's wire capacity."""
+
+    def __init__(
+        self,
+        capacity: int,
+        *,
+        overflow: PoolOverflowPolicy = "WAIT",
+        wait_timeout_s: float | None = None,
+    ) -> None:
+        if capacity < 1:
+            raise ValueError("capacity must be positive")
+        self.capacity = capacity
+        self.overflow: PoolOverflowPolicy = overflow
+        self.wait_timeout_s = wait_timeout_s
+        self._semaphore = asyncio.Semaphore(capacity)
+        self._in_flight = 0
+        self._waiting = 0
+
+    @property
+    def in_flight(self) -> int:
+        """Requests currently admitted (holding a pool slot)."""
+        return self._in_flight
+
+    @property
+    def waiting(self) -> int:
+        """Requests currently waiting for admission."""
+        return self._waiting
+
+    async def acquire(self, request: httpx.Request | None = None) -> None:
+        """Take one permit, applying the overflow policy when none is free."""
+
+        if not self._semaphore.locked():
+            await self._semaphore.acquire()
+            self._in_flight += 1
+            return
+        if self.overflow == "FAIL_FAST":
+            raise PoolOverflowError(
+                f"HTTP pool is at capacity ({self.capacity} in flight); "
+                "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
+                request=request,
+            )
+        self._waiting += 1
+        try:
+            if self.wait_timeout_s is None:
+                await self._semaphore.acquire()
+            else:
+                await asyncio.wait_for(self._semaphore.acquire(), self.wait_timeout_s)
+        except asyncio.TimeoutError:
+            raise PoolOverflowError(
+                f"Timed out after {self.wait_timeout_s}s waiting for HTTP pool capacity "
+                f"({self.capacity} in flight)",
+                request=request,
+            ) from None
+        finally:
+            self._waiting -= 1
+        self._in_flight += 1
+
+    def release(self) -> None:
+        """Return one permit."""
+
+        self._in_flight -= 1
+        self._semaphore.release()
+
+
+class _ReleasingStream(httpx.AsyncByteStream):
+    """Response stream that returns its admission permit once, when closed."""
+
+    def __init__(self, inner: httpx.AsyncByteStream, admission: AsyncPoolAdmission) -> None:
+        self._inner = inner
+        self._admission: AsyncPoolAdmission | None = admission
+
+    def __aiter__(self) -> AsyncIterator[bytes]:
+        return self._inner.__aiter__()
+
+    async def aclose(self) -> None:
+        try:
+            await self._inner.aclose()
+        finally:
+            admission, self._admission = self._admission, None
+            if admission is not None:
+                admission.release()
+
+
+class AdmittedTransport(httpx.AsyncBaseTransport):
+    """Transport wrapper that admits requests through an :class:`AsyncPoolAdmission`."""
+
+    def __init__(self, inner: httpx.AsyncBaseTransport, admission: AsyncPoolAdmission) -> None:
+        self.inner = inner
+        self.admission = admission
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        start = time.perf_counter()
+        await self.admission.acquire(request)
+        sent = time.perf_counter()
+        try:
+            response = await self.inner.handle_async_request(request)
+        except BaseException:
+            self.admission.release()
+            raise
+        done = time.perf_counter()
+        response.extensions = {
+            **response.extensions,
+            TIMING_EXTENSION: CallTiming(
+                queued_ms=(sent - start) * 1000.0,
+                server_ms=(done - sent) * 1000.0,
+            ),
+        }
+        stream = response.stream
+        if hasattr(response, "_content") or not isinstance(stream, httpx.AsyncByteStream):
+            # Body already in memory: the connection is free again.
+            self.admission.release()
+            return response
+        # Hold the permit until the body is consumed and the response closed.
+        response.stream = _ReleasingStream(stream, self.admission)
+        return response
+
+    async def aclose(self) -> None:
+        await self.inner.aclose()
+
+
+def install_pool_admission(
+    async_client: httpx.AsyncClient,
+    httpx_args: Mapping[str, Any] | None,
+    *,
+    overflow: PoolOverflowPolicy | None = None,
+    wait_timeout_ms: int | None = None,
+) -> AsyncPoolAdmission | None:
+    """Wrap ``async_client``'s transports so admission is bounded to pool capacity.
+
+    Returns the shared :class:`AsyncPoolAdmission`, or ``None`` when the pool is
+    unbounded (``limits.max_connections=None``) and nothing was installed. A
+    caller-supplied ``transport`` is wrapped as well, sized from ``limits`` in
+    ``httpx_args`` (httpx default 100 when absent).
+    """
+
+    capacity = pool_capacity(httpx_args)
+    if capacity is None:
+        return None
+    wait_timeout_s: float | None
+    if wait_timeout_ms is not None:
+        wait_timeout_s = wait_timeout_ms / 1000.0
+    else:
+        pool_timeout: Any = async_client.timeout.pool
+        wait_timeout_s = float(pool_timeout) if pool_timeout is not None else None
+    admission = AsyncPoolAdmission(
+        capacity, overflow=overflow or "WAIT", wait_timeout_s=wait_timeout_s
+    )
+    # httpx keeps the default transport and per-proxy mounts on private attributes;
+    # wrapping them in place keeps every other client setting (TLS, proxies, limits).
+    client: Any = async_client
+    client._transport = AdmittedTransport(client._transport, admission)
+    mounts: dict[Any, httpx.AsyncBaseTransport | None] = client._mounts
+    client._mounts = {
+        pattern: (AdmittedTransport(t, admission) if t is not None else None)
+        for pattern, t in mounts.items()
+    }
+    return admission

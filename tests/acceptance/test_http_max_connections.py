@@ -35,6 +35,8 @@ def _pool_limits(
     """Read (max_connections, max_keepalive_connections) off the httpx transport pool."""
 
     transport = getattr(httpx_client, "_transport", None)
+    # The async client wraps its transport in the SDK's pool-admission bound.
+    transport = getattr(transport, "inner", transport)
     pool = getattr(transport, "_pool", None)
     if pool is None:
         return None, None
@@ -131,10 +133,8 @@ def test_explicit_httpx_args_limits_take_precedence_async(
 
 
 def test_no_limits_injected_when_unset():
-    from camunda_orchestration_sdk import CamundaClient
+    from camunda_orchestration_sdk import CamundaAsyncClient, CamundaClient
 
-    client = CamundaClient()
-    httpx_client = client.client.get_httpx_client()
-
-    # httpx defaults apply when the key is unset.
-    assert _pool_limits(httpx_client) == (100, 20)
+    # httpx defaults apply when the key is unset, for both clients.
+    assert _pool_limits(CamundaClient().client.get_httpx_client()) == (100, 20)
+    assert _pool_limits(CamundaAsyncClient().client.get_async_httpx_client()) == (100, 20)
