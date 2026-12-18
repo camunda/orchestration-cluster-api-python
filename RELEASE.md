@@ -117,13 +117,16 @@ git checkout -b stable/11 origin/main
 PREV=$(git tag --list 'v10.*' --sort=-v:refname | grep -v -- '-' | head -1)
 git merge -s ours --no-ff -m "chore: record 10.x release history on stable/11" "$PREV"
 # Point the SPEC_REF defaults (Makefile, generate.py, scripts/bundle-spec.sh) at
-# stable/8.11, or use --allow-empty if they already do.
-git commit -am "feat!: release SDK 11 for Camunda server 8.11"
+# stable/8.11, then refresh the committed spec from it and regenerate: Publish releases
+# the committed SDK and never fetches.
+make bundle-spec && make generate
+git add -A
+git commit -m "feat!: release SDK 11 for Camunda server 8.11"
 uv run --group ci semantic-release --noop version --print   # must print 11.0.0
 git push -u origin stable/11
 ```
 
-CI runs automatically on push and publishes the first stable release (`11.0.0`) from the committed SDK. Then add `stable/11` to `daily-branches` in `main`'s `.github/workflows/spec-sync.yml`, so its spec follows `stable/8.11` through Spec sync PRs.
+CI runs automatically on push and publishes the first stable release (`11.0.0`) from the committed SDK, now generated from `stable/8.11`. Then add `stable/11` to `daily-branches` in `main`'s `.github/workflows/spec-sync.yml`, so its spec follows `stable/8.11` through Spec sync PRs.
 
 ### 2. Stamp the Next Major on `main`
 
