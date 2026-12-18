@@ -37,11 +37,11 @@ This SDK uses standard semantic versioning:
 |-------------|--------------|---------|
 | `fix:`, `perf:`, `revert:` | Patch | `9.0.0` → `9.0.1` |
 | `feat:` | Minor | `9.0.x` → `9.1.0` |
-| `BREAKING CHANGE` footer | Major | `9.x.y` → `10.0.0` |
+| `!` before the colon (`feat!:`) | Major | `9.x.y` → `10.0.0` |
 
 - `chore:`, `docs:`, `ci:`, `style:`, `refactor:`, `test:`, `build:` commits produce no release.
 
-> **Important**: Use a `BREAKING CHANGE:` footer in the commit body — not the `feat!:` shorthand. The `!` convention may not be recognized depending on the parser version.
+> **Important**: Mark a breaking change with `!` in the PR title (`feat!:`); PRs are squash-merged with the PR title as the commit header, so the title decides the release. python-semantic-release also reads a `BREAKING CHANGE:` footer, but the breaking-change guard rejects footers, and the other SDKs no longer read them.
 
 ## Installation Guide
 
@@ -70,35 +70,43 @@ pip install camunda-orchestration-sdk --pre
 
 ## Release Workflows
 
-### Automated Release (Main)
+### Automated Release (`main` and `stable/**`)
 
-Triggered on push to `main`:
+Triggered on push to `main` (dev pre-releases) or `stable/**` (stable releases). Releases are
+tag-only (camunda/sdk-infra#157): nothing is committed to the branch.
 
-1. Run tests across Python versions
-2. Generate SDK from OpenAPI spec
-3. Commit any generated changes
-4. Determine next version via semantic-release
-5. Create version bump commit and git tag
-6. Publish to PyPI (dev pre-release)
-7. Create GitHub release
+1. Run tests across Python versions on the committed SDK, and fail if regenerating from the
+   committed spec changes any committed file (`Generation drift`)
+2. Determine the next version via semantic-release; on `stable/**`, check it stays on the
+   branch's major and run the API compatibility gate
+3. Smoke-test a candidate wheel
+4. `semantic-release version --no-commit --no-changelog`: stamp the version into
+   `pyproject.toml` in the release workspace and build, tag the tested commit, push only the
+   tag, and create the GitHub release
+5. Smoke-test the built wheel, upload it to the GitHub release, and publish to PyPI
 
-### Maintenance Release (Stable Branches)
+The committed `pyproject.toml` version is not bumped, and `CHANGELOG.md` is frozen: release
+notes are on GitHub Releases. If the branch moves on during a run, the tag still goes on the
+tested commit (which is on the branch), and the run queued for the newer commit releases the
+rest.
 
-Triggered on push to `stable/**`:
+### Upstream spec changes
 
-1. Run tests across Python versions
-2. Generate SDK from OpenAPI spec
-3. Commit any generated changes
-4. Determine next version via semantic-release
-5. Create version bump commit and git tag
-6. Publish to PyPI
-7. Create GitHub release
+CI and releases never fetch the spec: they use the committed `external-spec/` and
+`generated/`. Upstream changes reach `main` and `stable/*` only through the **Spec sync** PR
+(`.github/workflows/spec-sync.yml`, branch `spec-sync/<branch>`): it runs `make bundle-spec`
+and the `regenerate` command in `.github/backport.yml`, and is titled with the conventional
+commit that releases it (`chore(gen)`, `fix(gen)`, `feat(gen)` or `feat(gen)!`). Missing
+examples for new operations are added on the same branch by
+`agent-pr-followup-spec-sync.yml`, and `agent-auto-merge.yml` merges the PR when its policy
+allows (`chore`, `fix` and `feat` on `main`; `chore` and `fix` on `stable/*`; never a
+breaking change).
 
 ## Creating a New Stable Branch (Releasing a New Major Version)
 
 When a new Camunda server minor ships (e.g. 8.11), the SDK bumps its major (e.g. 10 → 11). Follow these steps **in order**:
 
-> **Why the extra merge?** PSR computes a stable version from the last full release in the branch's history. Stable releases are tagged on `stable/<N>`, so the previous line's releases are not reachable from `main`, and a branch cut from `main` alone computes from an old release (or one that already exists). Merging the previous line's latest release tag with `-s ours` changes no files but makes that release reachable; the `BREAKING CHANGE` commit then bumps it to the new major.
+> **Why the extra merge?** PSR computes a stable version from the last full release in the branch's history. Stable releases are tagged on `stable/<N>`, so the previous line's releases are not reachable from `main`, and a branch cut from `main` alone computes from an old release (or one that already exists). Merging the previous line's latest release tag with `-s ours` changes no files but makes that release reachable; the `feat!:` commit then bumps it to the new major.
 
 ### 1. Create the Stable Branch and Trigger the First Release
 
@@ -108,19 +116,18 @@ git checkout -b stable/11 origin/main
 # Latest full release of the previous line, e.g. v10.0.3
 PREV=$(git tag --list 'v10.*' --sort=-v:refname | grep -v -- '-' | head -1)
 git merge -s ours --no-ff -m "chore: record 10.x release history on stable/11" "$PREV"
-# Point the SPEC_REF defaults (Makefile, generate.py, scripts/bundle-spec.sh,
-# .github/workflows/*.yml) at stable/8.11, or use --allow-empty if they already do.
-git commit -am "feat: release SDK 11 for Camunda server 8.11" \
-  -m "BREAKING CHANGE: SDK major version bumped from 10 to 11 to track Camunda server 8.11"
+# Point the SPEC_REF defaults (Makefile, generate.py, scripts/bundle-spec.sh) at
+# stable/8.11, or use --allow-empty if they already do.
+git commit -am "feat!: release SDK 11 for Camunda server 8.11"
 uv run --group ci semantic-release --noop version --print   # must print 11.0.0
 git push -u origin stable/11
 ```
 
-CI runs automatically on push and publishes the first stable release (`11.0.0`), generated from the spec the release commit points at.
+CI runs automatically on push and publishes the first stable release (`11.0.0`) from the committed SDK. Then add `stable/11` to `daily-branches` in `main`'s `.github/workflows/spec-sync.yml`, so its spec follows `stable/8.11` through Spec sync PRs.
 
 ### 2. Stamp the Next Major on `main`
 
-> **Why not a `BREAKING CHANGE` commit?** `python-semantic-release` does not apply major bumps on prerelease branches — it only increments the dev counter. You must manually stamp the version and tag. See MAINTAINER.md § 14 for details.
+> **Why not a `feat!:` commit?** `python-semantic-release` does not apply major bumps on prerelease branches — it only increments the dev counter. You must manually stamp the version and tag. See MAINTAINER.md § 14 for details.
 
 Open a PR that sets `version = "12.0.0-dev.1"` in `pyproject.toml` (run `uv lock` so `uv.lock` matches). Once it is merged, tag the commit on `main` that sets the version:
 
@@ -159,11 +166,9 @@ Add the new stable branch to [.github/renovate.json](.github/renovate.json): app
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-<type>(<scope>): <description>
+<type>(<scope>)[!]: <description>
 
 [optional body]
-
-[optional footer(s)]
 ```
 
 ### Types
@@ -179,7 +184,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 | `refactor` | Code refactoring | No release |
 | `test` | Test additions/changes | No release |
 | `chore` | Maintenance tasks | No release |
-| `BREAKING CHANGE` footer | Breaking API change | Major |
+| `!` before the colon (`feat!:`) | Breaking API change | Major |
 
 ## CI/CD Configuration
 
@@ -210,8 +215,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ### Version Conflict
 
-- Ensure git tags are in sync with PyPI versions
-- Check `pyproject.toml` version matches the latest tag
+- Ensure git tags are in sync with PyPI versions (versions come from tags; the committed
+  `pyproject.toml` version is not bumped by releases)
 
 ### PyPI Publishing Failed
 

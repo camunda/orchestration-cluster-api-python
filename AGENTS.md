@@ -119,7 +119,7 @@ uv sync
 
 ### 2. Generate SDK (critical step)
 
-Before running tests, type checks, or using the SDK, you **must** generate it. This script fetches the OpenAPI spec, runs the generator, and executes post-processing hooks (including copying runtime code).
+Before running tests, type checks, or using the SDK, you **must** generate it. `make generate` regenerates from the committed spec bundle (what CI and releases do), runs the post-processing hooks (including copying runtime code) and validates the result. To pick up upstream spec changes, run `make bundle-spec` first; normally the Spec sync PR (`.github/workflows/spec-sync.yml`) does that.
 
 ```bash
 make generate
@@ -217,11 +217,9 @@ We use Conventional Commits (enforced by `python-semantic-release`).
 Format:
 
 ```
-<type>(optional scope): <subject>
+<type>(optional scope)[!]: <subject>
 
 <body>
-
-BREAKING CHANGE: <explanation>
 ```
 
 Allowed type values (common set):
@@ -245,24 +243,25 @@ Rules:
 - Use imperative mood ("add support", not "added support").
 - Lowercase subject (except proper nouns). No PascalCase subjects.
 - Keep subject concise; body can include details, rationale, links.
-- Prefix breaking changes with `BREAKING CHANGE:` either in body or footer.
+- Mark a breaking change with `!` before the colon (`feat!:`, `feat(api)!:`) and explain the break in the body. It releases a new major version and needs the `breaking-change-approved` label. python-semantic-release also reads a `BREAKING CHANGE:` footer, but the breaking-change guard rejects footers.
+- PRs are squash-merged with the PR title as the commit header, so the PR title decides the release; `pr-checks.yml` lints it.
 
 ### Review-comment fix-ups
 
 Commits that address PR review comments must use the `chore` type (e.g. `chore:` or `chore(<scope>):`), **not** the `fix` type.
-`fix` commits trigger a patch release and a CHANGELOG entry — review iterations are not user-facing bug fixes.
+`fix` commits trigger a patch release — review iterations are not user-facing bug fixes.
 
 ```
 # Correct
 chore: address review comments — clarify dry-run output
 
-# Wrong — will pollute the CHANGELOG
+# Wrong — will pollute the release notes
 fix: address review comments — clarify dry-run output
 ```
 
 ### Breaking change commits
 
-Breaking change markers (`BREAKING CHANGE:` in the body/footer) trigger a major version bump and a CHANGELOG entry. **Never** use these markers for intra-branch corrections on a feature branch — they pollute the release history and cause unnecessary major version increments.
+A breaking change marker (`!` in a commit header or the PR title, e.g. `feat!:`) triggers a major version bump. **Never** use it for intra-branch corrections on a feature branch — they pollute the release history and cause unnecessary major version increments.
 
 PR CI includes a breaking change guard that fails when it detects these markers. If the breaking change is intentional, add the `breaking-change-approved` label to the PR. Otherwise, rewrite the commit history to remove the markers before merging.
 
@@ -279,7 +278,7 @@ Why:
 - **Reviewers can read the change.** Generator commits are small and meaningful; regenerated commits are large and mechanical. Mixing them makes the review effectively unreadable.
 - **`git blame` stays useful** for both surfaces.
 
-Naming convention for the second commit (mirrors the existing release-pipeline convention `chore(generation): update generated SDK [skip ci]`):
+Naming convention for the second commit:
 
 ```
 chore(generation): regenerate SDK for <short summary of generator change>

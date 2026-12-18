@@ -7,14 +7,10 @@ on:
       - 'stable/**'
   workflow_dispatch:
     inputs:
-      spec_ref:
-        description: "Git ref/branch/tag/SHA in camunda/camunda.git to fetch the OpenAPI spec from (temporary override)."
-        required: false
-        default: ""
       api_break_approved:
         description: >-
           Release even though the public API breaks compatibility with the last release on
-          this stable branch (for breaks with no PR to label, e.g. from upstream spec drift).
+          this stable branch (for breaks with no PR to label).
         type: boolean
         default: false
 
@@ -46,60 +42,38 @@ jobs:
       VAULT_JWT_ROLE: ${{ secrets.VAULT_JWT_ROLE }}
       VAULT_JWT_AUDIENCE: ${{ secrets.VAULT_JWT_AUDIENCE }}
 
-  spec-ref-guard:
-    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@b89cbd00303265f10900b3ac5c465ed3b94fde24 # v1
-    with:
-      spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'main' }}
-      default-ref: 'main'
-      ack: ${{ vars.SPEC_REF_OVERRIDE_ACK || '' }}
-      expires: ${{ vars.SPEC_REF_OVERRIDE_EXPIRES || '' }}
-
-  bundle-spec:
-    needs: spec-ref-guard
-    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@b89cbd00303265f10900b3ac5c465ed3b94fde24 # v1
-    with:
-      spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'main' }}
-
-  # Generate once, then test the same output on every Python version. The generator needs
-  # Python >= 3.11 while the SDK supports 3.10, so the 3.10 leg cannot generate for itself
-  # (#384). The `generate` job below regenerates from the same spec to commit the result.
-  build-sdk:
-    needs: bundle-spec
+  # Releases ship the commit that was tested, built from its committed spec and generated
+  # SDK (tag-only, camunda/sdk-infra#157): upstream changes arrive only through the Spec
+  # sync PR. Regenerating from the committed spec must reproduce every committed file; a
+  # drift means a PR merged without its regenerated output, and has to be fixed by another
+  # PR. The generator needs Python >= 3.11, so it runs once here rather than in every test
+  # leg (#384).
+  generation-drift:
+    name: Generation drift
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Clear checked-in spec (prevent stale fallback)
-        run: rm -rf external-spec/bundled/*
-
-      - name: Download bundled spec
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundled-spec
-          path: external-spec/bundled/
-
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
 
-      # No UV_PYTHON here: uv uses .python-version, which must stay >= 3.11 for the generator.
       - name: Install dependencies
         run: uv sync --all-extras --dev
 
       - name: Generate SDK
         run: make generate-only
 
-      - name: Upload generated SDK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: generated-sdk
-          path: |
-            generated/
-            stubs/
-          if-no-files-found: error
+      - name: Fail on generated drift
+        run: |
+          git add -A -N
+          if ! git diff --quiet HEAD; then
+            git diff HEAD --name-only | sed 's/^/CHANGED: /'
+            echo "::error::Regenerating from the committed spec changed committed files. Run make generate-local and commit the result in a PR."
+            exit 1
+          fi
 
   test:
-    needs: [bundle-spec, build-sdk]
     runs-on: ubuntu-latest
     # Backstop only; the integration steps below carry their own tighter timeouts. Without
     # this the job inherits GitHub's 6h default, and because this workflow serialises on
@@ -117,15 +91,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
-
-      - name: Clear checked-in spec (prevent stale fallback)
-        run: rm -rf external-spec/bundled/*
-
-      - name: Download bundled spec
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundled-spec
-          path: external-spec/bundled/
 
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
@@ -145,16 +110,6 @@ jobs:
           EXPECTED: ${{ matrix.python-version }}
         run: |
           uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; print('Python', sys.version); sys.exit(0 if v == os.environ['EXPECTED'] else 'leg runs Python %s, expected %s' % (v, os.environ['EXPECTED']))"
-
-      # Replace, not overlay: files this generation no longer produces must not linger.
-      - name: Clear committed generated SDK
-        run: rm -rf generated stubs
-
-      - name: Download generated SDK
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: generated-sdk
-          path: .
 
       - name: Run unit tests (acceptance)
         run: make test
@@ -179,179 +134,19 @@ jobs:
           docker-dir: docker
           artifact-name: publish-docker-logs-py${{ matrix.python-version }}
 
-  generate:
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: read   # list the Publish runs queued for a newer commit (newer_run step)
-      contents: write
-      id-token: write
-    outputs:
-      has_changes: ${{ steps.check_changes.outputs.has_changes }}
-      regen-sha: ${{ steps.regen.outputs.sha }}
-      # true when a Publish run for a newer commit on the branch will regenerate and
-      # release instead of this one; release is then skipped.
-      superseded: ${{ steps.newer_run.outputs.superseded }}
-    steps:
-      # This job pushes directly to a ruleset-protected branch. GITHUB_TOKEN can never
-      # bypass a ruleset (the GitHub Actions app is not an eligible bypass actor), so the
-      # push is made as camunda-sdk-automation, which is registered as one.
-      - name: Import secrets
-        id: secrets
-        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
-        with:
-          url: ${{ secrets.VAULT_ADDR }}
-          method: jwt
-          path: ${{ secrets.VAULT_JWT_PATH }}
-          role: ${{ secrets.VAULT_JWT_ROLE }}
-          jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
-          exportEnv: false
-          secrets: |
-            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_ID | APP_ID ;
-            secret/data/products/agentic-experience/github.com/apps/camunda/camunda-sdk-automation GITHUB_APP_PRIVATE_KEY | APP_PRIVATE_KEY ;
-
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ steps.secrets.outputs.APP_ID }}
-          private-key: ${{ steps.secrets.outputs.APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
-
-      - name: Clear checked-in spec (prevent stale fallback)
-        run: rm -rf external-spec/bundled/*
-
-      - name: Download bundled spec
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundled-spec
-          path: external-spec/bundled/
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
-
-      - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version-file: "pyproject.toml"
-
-      - name: Install dependencies
-        run: uv sync --all-extras --dev
-
-      - name: Generate SDK
-        run: make generate-local
-
-      - name: Check for changes
-        id: check_changes
-        run: |
-          if [[ -n $(git status -s) ]]; then
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Commit generated changes
-        id: regen
-        if: steps.check_changes.outputs.has_changes == 'true'
-        env:
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-        run: |
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "chore(generation): update generated SDK [skip ci]"
-          # Fast-forward only: never rebase this commit onto commits the security gate
-          # did not check. If the branch moved since this run's commit, the Publish run
-          # queued for the newer commit regenerates and releases from it; the newer_run
-          # step checks that such a run exists. Rebasing instead left both runs blocked by
-          # the release job's check-gated-commits.sh: this one by the newer commit, the
-          # newer one by this run's regeneration commit, which it cannot claim as its own.
-          if output=$(git push origin "HEAD:${GITHUB_REF_NAME}" 2>&1); then
-            echo "$output"
-            # release allows exactly this commit on top of the one the security gate checked.
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "$output"
-          if grep -qiE '(non-fast-forward|fetch first|stale info|failed to update ref|rejected because the (remote|tip))' <<<"$output" &&
-            git fetch -q origin "$GITHUB_REF_NAME" &&
-            ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            echo "::notice::${GITHUB_REF_NAME} moved past ${GITHUB_SHA} while this run was generating; not pushing. The run for $(git rev-parse --short FETCH_HEAD) regenerates from it."
-            echo "rejected=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::error::git push to ${GITHUB_REF_NAME} failed, and not because the branch moved."
-          exit 1
-
-      # The branch can have moved past this run's commits: the regeneration push was
-      # rejected, or a merge landed with nothing to push or after the push. The release
-      # job would then refuse to publish the commits the security gate did not check
-      # (check-gated-commits.sh) and fail. When a Publish run is queued for the new tip,
-      # that run gates, regenerates and releases them, so this one stands down instead.
-      # Without such a run (or if this check fails), release runs and blocks, or this
-      # step fails if the regeneration commit could not be pushed either.
-      - name: Check whether a newer run supersedes this one
-        id: newer_run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GATED_SHA: ${{ github.sha }}
-          REGEN_SHA: ${{ steps.regen.outputs.sha }}
-          PUSH_REJECTED: ${{ steps.regen.outputs.rejected }}
-        run: |
-          set -uo pipefail
-          not_superseded() {
-            if [ "$PUSH_REJECTED" = "true" ]; then
-              echo "::error::$1 This run's regeneration commit could not be pushed either."
-              exit 1
-            fi
-            echo "::warning::$1 Leaving it to the release job, which blocks commits the security gate did not check."
-            exit 0
-          }
-          if ! git fetch -q origin "$GITHUB_REF_NAME"; then
-            not_superseded "could not fetch ${GITHUB_REF_NAME}."
-          fi
-          tip=$(git rev-parse FETCH_HEAD)
-          if [ "$tip" = "$GATED_SHA" ] || [ "$tip" = "$REGEN_SHA" ]; then
-            echo "${GITHUB_REF_NAME} is still at this run's commit."
-            exit 0
-          fi
-          workflow="${GITHUB_WORKFLOW_REF%@*}"
-          if ! queued=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow##*/}/runs?head_sha=${tip}&branch=${GITHUB_REF_NAME}" \
-            --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID} and .status != \"completed\")] | length"); then
-            not_superseded "could not list the Publish runs for ${tip}."
-          fi
-          if ! [[ "$queued" =~ ^[1-9][0-9]*$ ]]; then
-            not_superseded "${GITHUB_REF_NAME} moved past this run's commits to ${tip}, and no Publish run is queued for it."
-          fi
-          echo "::notice::${GITHUB_REF_NAME} moved past this run's commits to ${tip}; not releasing. The Publish run queued for ${tip} gates, regenerates and releases it."
-          echo "superseded=true" >> "$GITHUB_OUTPUT"
-
   release:
-    needs: [security-gate, generate]
-    # Skipped, not failed, when a run for a newer commit takes over (see generate).
-    if: needs.generate.outputs.superseded != 'true'
+    needs: [security-gate, generation-drift, test]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       id-token: write
       contents: write
     environment: pypi
-    env:
-      # Read by scripts/check-gated-commits.sh, here and in semantic-release-with-retry.sh.
-      GATED_SHA: ${{ github.sha }}
-      # The only commit this run adds on top of GATED_SHA before semantic-release.
-      ALLOWED_SHAS: ${{ needs.generate.outputs.regen-sha }}
-      SECURITY_GATE_MODE: enforce   # keep in step with the security-gate job's `mode`
     steps:
-      # semantic-release commits and pushes to a ruleset-protected branch; GITHUB_TOKEN
-      # cannot bypass a ruleset, so it runs as camunda-sdk-automation instead.
+      # Tag-only releases (camunda/sdk-infra#157): semantic-release tags the commit this
+      # run tested and pushes only the tag, and creates the GitHub release, as
+      # camunda-sdk-automation. The version is stamped into pyproject.toml in this
+      # workspace only, for the build.
       - name: Import secrets
         id: secrets
         uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
@@ -378,31 +173,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
-          ref: ${{ github.ref_name }}
           token: ${{ steps.app-token.outputs.token }}
 
-      # The checker and the retry driver must come from the commit the security gate
-      # checked, not from the branch tip they are checking: a commit merged since could
-      # otherwise change them. Later steps use $GATED_SCRIPTS for both.
-      - name: Load the release scripts from the gated commit
-        run: |
-          set -uo pipefail
-          dir="${RUNNER_TEMP}/gated"
-          mkdir -p "$dir"
-          if git archive "$GATED_SHA" scripts | tar -x -C "$dir"; then
-            echo "GATED_SCRIPTS=${dir}/scripts" >> "$GITHUB_ENV"
-          elif [ "$SECURITY_GATE_MODE" = "report" ]; then
-            echo "::warning::could not read scripts/ from ${GATED_SHA}; using the branch tip's (security gate in report mode; not blocking)"
-            echo "GATED_SCRIPTS=${GITHUB_WORKSPACE}/scripts" >> "$GITHUB_ENV"
-          else
-            echo "::error::could not read scripts/ from ${GATED_SHA}, the commit the security gate checked."
-            exit 1
-          fi
-
-      # The branch tip may hold commits merged after the security gate checked
-      # github.sha. Only this run's own commits may sit on top of it.
-      - name: Check the release only adds automation commits to the gated commit
-        run: bash "${GATED_SCRIPTS}/check-gated-commits.sh"
+      # semantic-release picks its branch settings from the checked-out branch, so give
+      # the tested commit (github.sha) the release branch's name locally. If the branch has
+      # moved on since, the tag still lands on this commit, which is on the branch, and the
+      # newer push's run (queued behind this one) releases the newer commits.
+      - name: Check out the tested commit as the release branch
+        run: git checkout -B "$GITHUB_REF_NAME" "$GITHUB_SHA"
 
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
@@ -441,17 +219,12 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
           NEW_VERSION: ${{ steps.check_release.outputs.new_version }}
-        run: |
-          # Same check scripts/semantic-release-with-retry.sh repeats before every release
-          # attempt, since the version can change if a retry picks up new commits.
-          bash scripts/check-stable-branch-version.sh "$BRANCH" "$NEW_VERSION"
+        run: bash scripts/check-stable-branch-version.sh "$BRANCH" "$NEW_VERSION"
 
-      # Compares the public API about to be released (generated/ as committed by the
-      # generate job) with the newest release of this stable major on PyPI. This covers
-      # generated code from upstream spec drift that no PR reviewed. Override: the
-      # api-break-approved label on any PR merged since that release, or the
-      # api_break_approved input of a manual run. scripts/semantic-release-with-retry.sh
-      # repeats it if a retry moves to a newer branch tip.
+      # Compares the public API about to be released (the committed generated/) with the
+      # newest release of this stable major on PyPI. Override: the api-break-approved label
+      # on any PR merged since that release, or the api_break_approved input of a manual
+      # run.
       - name: API compatibility gate (stable branches)
         if: steps.check_release.outputs.release_needed == 'true' && startsWith(github.ref_name, 'stable/')
         env:
@@ -473,24 +246,23 @@ jobs:
           rm -rf build
           bash scripts/smoke-test-wheel.sh "$RUNNER_TEMP"/candidate/*.whl
 
+      # --no-commit: stamp the version into pyproject.toml and build in this workspace,
+      # then tag HEAD (the tested commit) and push only the tag. Keep the push enabled:
+      # python-semantic-release creates the GitHub release only when it pushes.
+      # --no-changelog: release notes live in GitHub Releases; CHANGELOG.md is frozen.
+      # Assets are uploaded below, only after the exact-wheel smoke test passes.
       - name: Create release
         if: steps.check_release.outputs.release_needed == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          DISPATCH_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.api_break_approved }}
-        run: |
-          # Retries in place if the release commit's push loses a race with a concurrent
-          # merge to the branch (see the script for why this is safe).
-          # From the gated commit, like the checker it calls after each retry's reset.
-          # Upload to GitHub happens below, only after the exact-wheel smoke test passes.
-          bash "${GATED_SCRIPTS}/semantic-release-with-retry.sh"
+        run: uv run semantic-release version --no-commit --no-changelog
 
       - name: Build package
         if: steps.check_release.outputs.release_needed == 'true'
         run: uv build
 
-      # Re-check the exact files being uploaded: the release commit (version stamp) or a
-      # retry that picked up new commits can change them after the candidate check. A
+      # Re-check the exact files being uploaded: the version stamp changes them after the
+      # candidate check. A
       # failure here leaves the tag without any upload (GitHub assets or PyPI), which is recoverable; a broken
       # upload is not (PyPI never accepts the same version twice).
       - name: Smoke test built package
@@ -535,7 +307,7 @@ jobs:
           fi
 
   notify-release-failure:
-    needs: [security-gate, spec-ref-guard, bundle-spec, build-sdk, test, generate, release]
+    needs: [security-gate, generation-drift, test, release]
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     # Read the run's jobs and logs, and check out sdk-infra's message builder,
     # so the Slack message says what failed.
