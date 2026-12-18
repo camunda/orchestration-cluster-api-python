@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from ..models.process_instance_creation_terminate_instruction import (
         ProcessInstanceCreationTerminateInstruction,
     )
+    from ..models.stub_call_activities_instruction import StubCallActivitiesInstruction
 
 
 T = TypeVar("T", bound="ProcessCreationByKey")
@@ -55,8 +56,8 @@ class ProcessCreationByKey:
             default, the process instance will start at
             the start event. If provided, the process instance will apply start instructions
             after it has been created.
-        runtime_instructions (list[ProcessInstanceCreationTerminateInstruction] | Unset): Runtime instructions (alpha).
-            List of instructions that affect the runtime behavior of
+        runtime_instructions (list[ProcessInstanceCreationTerminateInstruction | StubCallActivitiesInstruction] |
+            Unset): Runtime instructions (alpha). List of instructions that affect the runtime behavior of
             the process instance. Refer to specific instruction types for more details.
 
             This parameter is an alpha feature and may be subject to change
@@ -90,9 +91,12 @@ class ProcessCreationByKey:
     tenant_id: TenantId | Unset = UNSET
     operation_reference: int | Unset = UNSET
     start_instructions: list[ProcessInstanceCreationStartInstruction] | Unset = UNSET
-    runtime_instructions: list[ProcessInstanceCreationTerminateInstruction] | Unset = (
-        UNSET
-    )
+    runtime_instructions: (
+        list[
+            ProcessInstanceCreationTerminateInstruction | StubCallActivitiesInstruction
+        ]
+        | Unset
+    ) = UNSET
     await_completion: bool | Unset = UNSET
     fetch_variables: list[str] | Unset = UNSET
     request_timeout: int | Unset = UNSET
@@ -103,6 +107,10 @@ class ProcessCreationByKey:
     )
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.process_instance_creation_terminate_instruction import (
+            ProcessInstanceCreationTerminateInstruction,  # noqa: PLC0415
+        )
+
         process_definition_key = self.process_definition_key
 
         process_definition_version = self.process_definition_version
@@ -126,7 +134,15 @@ class ProcessCreationByKey:
         if not isinstance(self.runtime_instructions, Unset):
             runtime_instructions = []
             for runtime_instructions_item_data in self.runtime_instructions:
-                runtime_instructions_item = runtime_instructions_item_data.to_dict()
+                runtime_instructions_item: dict[str, Any]
+                if isinstance(
+                    runtime_instructions_item_data,
+                    ProcessInstanceCreationTerminateInstruction,
+                ):
+                    runtime_instructions_item = runtime_instructions_item_data.to_dict()
+                else:
+                    runtime_instructions_item = runtime_instructions_item_data.to_dict()
+
                 runtime_instructions.append(runtime_instructions_item)
 
         await_completion = self.await_completion
@@ -186,6 +202,9 @@ class ProcessCreationByKey:
         from ..models.process_instance_creation_terminate_instruction import (
             ProcessInstanceCreationTerminateInstruction,  # noqa: PLC0415
         )
+        from ..models.stub_call_activities_instruction import (
+            StubCallActivitiesInstruction,  # noqa: PLC0415
+        )
 
         d = RequiredFields(src_dict, cls.__name__)
         process_definition_key = ProcessDefinitionKey(
@@ -226,15 +245,58 @@ class ProcessCreationByKey:
 
         _runtime_instructions = d.pop("runtimeInstructions", UNSET)
         runtime_instructions: (
-            list[ProcessInstanceCreationTerminateInstruction] | Unset
+            list[
+                ProcessInstanceCreationTerminateInstruction
+                | StubCallActivitiesInstruction
+            ]
+            | Unset
         ) = UNSET
         if _runtime_instructions is not UNSET:
             runtime_instructions = []
             for runtime_instructions_item_data in _runtime_instructions:
-                runtime_instructions_item = (
-                    ProcessInstanceCreationTerminateInstruction.from_dict(
-                        runtime_instructions_item_data
+
+                def _parse_runtime_instructions_item(
+                    data: object,
+                ) -> (
+                    ProcessInstanceCreationTerminateInstruction
+                    | StubCallActivitiesInstruction
+                ):
+                    if isinstance(data, dict):
+                        payload = cast(dict[str, Any], data)
+                        discriminator = payload.get("type")
+                        if discriminator == "TERMINATE_PROCESS_INSTANCE":
+                            return (
+                                ProcessInstanceCreationTerminateInstruction.from_dict(
+                                    payload
+                                )
+                            )
+                        if discriminator == "STUB_CALL_ACTIVITIES":
+                            return StubCallActivitiesInstruction.from_dict(payload)
+
+                    try:
+                        if not isinstance(data, dict):
+                            raise TypeError()
+
+                        data = cast(dict[str, Any], data)
+                        componentsschemas_process_instance_creation_runtime_instruction_type_0 = ProcessInstanceCreationTerminateInstruction.from_dict(
+                            data
+                        )
+
+                        return componentsschemas_process_instance_creation_runtime_instruction_type_0
+                    except (TypeError, ValueError, AttributeError, KeyError):
+                        pass
+                    if not isinstance(data, dict):
+                        raise TypeError()
+
+                    data = cast(dict[str, Any], data)
+                    componentsschemas_process_instance_creation_runtime_instruction_type_1 = StubCallActivitiesInstruction.from_dict(
+                        data
                     )
+
+                    return componentsschemas_process_instance_creation_runtime_instruction_type_1
+
+                runtime_instructions_item = _parse_runtime_instructions_item(
+                    runtime_instructions_item_data
                 )
 
                 runtime_instructions.append(runtime_instructions_item)

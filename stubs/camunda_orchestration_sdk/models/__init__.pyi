@@ -1331,6 +1331,7 @@ from .source_element_id_instruction import SourceElementIdInstruction
 from .source_element_instance_key_instruction import SourceElementInstanceKeyInstruction
 from .state_code import StateCode
 from .status_metric import StatusMetric
+from .stub_call_activities_instruction import StubCallActivitiesInstruction
 from .suspend_process_instance_request import SuspendProcessInstanceRequest
 from .system_configuration_response import SystemConfigurationResponse
 from .take_history_backup_request import TakeHistoryBackupRequest
@@ -2358,6 +2359,7 @@ __all__: list[str] = [
     "SourceElementInstanceKeyInstruction",
     "StateCode",
     "StatusMetric",
+    "StubCallActivitiesInstruction",
     "SuspendProcessInstanceRequest",
     "SystemConfigurationResponse",
     "TakeHistoryBackupRequest",

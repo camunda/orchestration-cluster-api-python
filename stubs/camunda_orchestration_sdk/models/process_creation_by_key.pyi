@@ -19,6 +19,7 @@ from ..models.process_instance_creation_start_instruction import (
 from ..models.process_instance_creation_terminate_instruction import (
     ProcessInstanceCreationTerminateInstruction,
 )
+from ..models.stub_call_activities_instruction import StubCallActivitiesInstruction
 
 T = TypeVar("T", bound="ProcessCreationByKey")
 
@@ -30,9 +31,12 @@ class ProcessCreationByKey:
     tenant_id: TenantId | Unset = UNSET
     operation_reference: int | Unset = UNSET
     start_instructions: list[ProcessInstanceCreationStartInstruction] | Unset = UNSET
-    runtime_instructions: list[ProcessInstanceCreationTerminateInstruction] | Unset = (
-        UNSET
-    )
+    runtime_instructions: (
+        list[
+            ProcessInstanceCreationTerminateInstruction | StubCallActivitiesInstruction
+        ]
+        | Unset
+    ) = UNSET
     await_completion: bool | Unset = UNSET
     fetch_variables: list[str] | Unset = UNSET
     request_timeout: int | Unset = UNSET
