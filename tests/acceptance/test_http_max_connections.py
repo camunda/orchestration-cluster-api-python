@@ -158,10 +158,10 @@ def test_async_pool_defaults_to_configured_concurrency(
 
     httpx_client = CamundaAsyncClient().client.get_async_httpx_client()
 
-    # Pool size and admission bound follow the concurrency; keep-alive stays
-    # at httpx's default.
-    assert _pool_limits(httpx_client) == (32, 20)
-    assert _admission_capacity(httpx_client) == 32
+    # Pool size and admission bound follow the concurrency plus one slot for
+    # the activation long poll; keep-alive stays at httpx's default.
+    assert _pool_limits(httpx_client) == (33, 20)
+    assert _admission_capacity(httpx_client) == 33
 
 
 def test_async_pool_concurrency_default_from_explicit_configuration():
@@ -173,8 +173,8 @@ def test_async_pool_concurrency_default_from_explicit_configuration():
     httpx_client = client.client.get_async_httpx_client()
 
     # httpcore clamps keep-alive to the pool size when the pool is smaller.
-    assert _pool_limits(httpx_client) == (8, 8)
-    assert _admission_capacity(httpx_client) == 8
+    assert _pool_limits(httpx_client) == (9, 9)
+    assert _admission_capacity(httpx_client) == 9
 
 
 def test_http_max_connections_wins_over_concurrency_default(
@@ -222,8 +222,30 @@ def test_apply_http_max_connections_precedence():
 
     assert apply_http_max_connections(None, None, None) == {}
     limits = apply_http_max_connections(None, None, 5)["limits"]
-    assert (limits.max_connections, limits.max_keepalive_connections) == (5, 20)
+    assert (limits.max_connections, limits.max_keepalive_connections) == (6, 20)
     limits = apply_http_max_connections(None, 9, 5)["limits"]
     assert (limits.max_connections, limits.max_keepalive_connections) == (9, 9)
     explicit = httpx.Limits(max_connections=3)
     assert apply_http_max_connections({"limits": explicit}, 9, 5)["limits"] is explicit
+
+
+@pytest.mark.parametrize("concurrency", [1, 2, 8, 32])
+def test_concurrency_default_reserves_a_slot_beyond_the_activation_poll(
+    concurrency: int,
+):
+    """The activation long poll holds one permit for the whole poll.
+
+    The concurrency-sized default must leave ``concurrency`` further permits,
+    so the worker's job completions (and, at concurrency 1, any other request
+    on the client) never queue behind its own long poll.
+    """
+    from camunda_orchestration_sdk import CamundaAsyncClient
+
+    client = CamundaAsyncClient(
+        configuration={"CAMUNDA_WORKER_MAX_CONCURRENT_JOBS": str(concurrency)}
+    )
+    capacity = _admission_capacity(client.client.get_async_httpx_client())
+
+    long_poll_permits = 1
+    assert capacity is not None
+    assert capacity - long_poll_permits >= concurrency

@@ -1692,7 +1692,8 @@ class CamundaAsyncClient:
         # Apply CAMUNDA_HTTP_MAX_CONNECTIONS pool limits unless the caller
         # supplied an explicit ``limits`` entry in httpx_args. Without either,
         # the pool (and admission bound) defaults to the configured worker
-        # concurrency (CAMUNDA_WORKER_MAX_CONCURRENT_JOBS) when set.
+        # concurrency (CAMUNDA_WORKER_MAX_CONCURRENT_JOBS) plus one slot for the
+        # activation long poll, when set.
         kwargs["httpx_args"] = apply_http_max_connections(
             kwargs.get("httpx_args"),
             self.configuration.CAMUNDA_HTTP_MAX_CONNECTIONS,
