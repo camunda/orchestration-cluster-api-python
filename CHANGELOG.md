@@ -2,6 +2,31 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.41 (2026-12-19)
+
+### Chores
+
+- **deps**: Update actions/create-github-app-token action to v3.5.0
+  ([#658](https://github.com/camunda/orchestration-cluster-api-python/pull/658),
+  [`9db84e3`](https://github.com/camunda/orchestration-cluster-api-python/commit/9db84e3a2de2bc57c6104f902e4cb332174692e2))
+
+- **generation**: Regenerate SDK for contract kernel port to Ada main
+  ([#660](https://github.com/camunda/orchestration-cluster-api-python/pull/660),
+  [`7d410cc`](https://github.com/camunda/orchestration-cluster-api-python/commit/7d410cc6fa0ff6c39735333623b3aca2162bafe0))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`9454e08`](https://github.com/camunda/orchestration-cluster-api-python/commit/9454e08f817e81d707dc212155a43965784d1f73))
+
+- **generation**: Update generated SDK [skip ci]
+  ([`0207141`](https://github.com/camunda/orchestration-cluster-api-python/commit/0207141ecf599cedb16f98eb8e53db0cc3358b19))
+
+### Features
+
+- **runtime**: Port contract kernel to Ada main and re-vendor traces
+  ([#660](https://github.com/camunda/orchestration-cluster-api-python/pull/660),
+  [`7d410cc`](https://github.com/camunda/orchestration-cluster-api-python/commit/7d410cc6fa0ff6c39735333623b3aca2162bafe0))
+
+
 ## v11.0.0-dev.40 (2026-12-17)
 
 ### Bug Fixes
