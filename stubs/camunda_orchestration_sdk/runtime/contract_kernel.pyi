@@ -5,12 +5,25 @@ from typing import Literal
 
 __all__ = [
     "ATTEMPT_COUNT_LAST",
+    "DEFAULT_FLOOR_BACKOFF_BASE_MS",
+    "DEFAULT_FLOOR_BACKOFF_CAP_MS",
+    "DEFAULT_INITIATION_CAP",
+    "ERROR_STREAK_LAST",
     "GATE_GENERATION_LAST",
     "GATE_MS_LAST",
+    "LOW_RATIO_PERCENT",
+    "MIN_RATIO_SAMPLES",
     "SLOT_COUNT_LAST",
+    "WINDOW_COUNT_LAST",
+    "WINDOW_IDLE_RESET_MS",
+    "ActivateErrorClass",
+    "AuthBackoffState",
+    "AuthEvent",
+    "AuthOutput",
     "BackpressureState",
     "CallClass",
     "CommandSettle",
+    "FloorBackoff",
     "GateSeverity",
     "GateSnapshot",
     "GiveUpReason",
@@ -19,8 +32,15 @@ __all__ = [
     "HandlerOutcome",
     "HandlerReason",
     "HttpGateState",
+    "InitiationAdmission",
+    "InitiationLimiterState",
+    "InitiationOverflow",
     "LeaseStatus",
     "PermitToken",
+    "PollEvent",
+    "PollOutput",
+    "PollPacing",
+    "PollState",
     "RetryAction",
     "RetryCommand",
     "RetryDecision",
@@ -31,27 +51,43 @@ __all__ = [
     "SettlePhase",
     "SettleTransport",
     "SettlementKind",
+    "SignalClass",
+    "SignalRoute",
     "SlotState",
     "acquire_permit",
     "activation_floor",
     "admits_rpc",
+    "auth_step",
+    "auth_window_open",
     "can_acquire",
+    "classify_activate_error",
     "counts_as_completed",
     "decide_handler",
     "elapsed_ms",
     "expire_lease",
     "free_slots",
+    "gate_at_floor",
+    "gate_floor_backoff",
     "gate_is_unlimited",
     "gate_permits_max",
     "gate_snapshot",
+    "initiation_acquire",
+    "initiation_release",
+    "initiation_step",
     "is_backpressure_status",
     "is_drained",
     "is_job_command_outcome_unknown",
     "is_job_command_retryable",
+    "is_not_applied_status",
+    "is_outcome_unknown_status",
     "is_retryable_status",
+    "jitter_min",
+    "make_auth_backoff",
     "make_backpressure",
     "make_command_settle",
     "make_http_gate",
+    "make_initiation_limiter",
+    "make_poll",
     "make_slot_state",
     "mark_stopped",
     "may_release_slot",
@@ -62,14 +98,18 @@ __all__ = [
     "on_healthy",
     "on_http_backpressure",
     "on_http_healthy",
+    "poll_step",
     "release_permit",
     "release_slots",
     "requested_batch_size",
     "reserve_slots",
     "retry_delay_ms",
     "retry_step",
+    "route_of",
+    "route_outcome",
     "settle_lease",
     "settle_step",
+    "should_repoll",
     "uses_backpressure_gate",
 ]
 SLOT_COUNT_LAST = 10_000
@@ -115,6 +155,8 @@ def uses_backpressure_gate(rpc: RpcKind) -> bool: ...
 def admits_rpc(b: BackpressureState, rpc: RpcKind, outstanding: int) -> bool: ...
 def is_retryable_status(status: int) -> bool: ...
 def is_backpressure_status(status: int) -> bool: ...
+def is_not_applied_status(status: int) -> bool: ...
+def is_outcome_unknown_status(status: int) -> bool: ...
 def is_job_command_retryable(status: int, request_sent: bool) -> bool: ...
 def is_job_command_outcome_unknown(status: int, request_sent: bool) -> bool: ...
 def retry_delay_ms(attempt: int, base_ms: int, max_delay_ms: int) -> int: ...
@@ -143,6 +185,8 @@ def retry_step(
     fenced: bool = False,
     saw_unknown: bool = False,
     within_cutoff: bool = False,
+    idempotent: bool = True,
+    retry_unknown_outcome: bool = False,
 ) -> RetryDecision: ...
 
 LeaseStatus = Literal["held", "lost", "settled"]
@@ -153,6 +197,10 @@ def settle_lease(lease: LeaseStatus, kind: SettleKind) -> tuple[bool, LeaseStatu
 def expire_lease(lease: LeaseStatus) -> LeaseStatus: ...
 
 GateSeverity = Literal["healthy", "soft", "severe"]
+MIN_RATIO_SAMPLES = 10
+LOW_RATIO_PERCENT = 10
+WINDOW_IDLE_RESET_MS = 10_000
+WINDOW_COUNT_LAST = 1_000_000
 
 @dataclass(frozen=True)
 class PermitToken:
@@ -188,6 +236,10 @@ class HttpGateState:
     unlimited_after_ms: int = 30_000
     unlimited_immediate: bool = False
     generation: int = 0
+    window_backpressure: int = 0
+    window_healthy: int = 0
+    last_outcome_ms: int = 0
+    has_last_outcome: bool = False
 
 @dataclass(frozen=True)
 class GateSnapshot:
@@ -222,7 +274,14 @@ def acquire_permit(g: HttpGateState) -> tuple[bool, PermitToken, HttpGateState]:
 def release_permit(
     g: HttpGateState, token: PermitToken
 ) -> tuple[PermitToken, HttpGateState]: ...
+def _count_outcome(g: HttpGateState, is_bp: bool) -> HttpGateState: ...
+def _clear_healthy_since(g: HttpGateState) -> HttpGateState: ...
+def _judge_window(g: HttpGateState) -> tuple[bool, bool, HttpGateState]: ...
+def _begin_outcome(g: HttpGateState, now_ms: int) -> HttpGateState: ...
+def _judge_unlimited_window(g: HttpGateState, now_ms: int) -> HttpGateState: ...
 def on_http_backpressure(g: HttpGateState, now_ms: int) -> HttpGateState: ...
+def _grow_low(g: HttpGateState) -> int: ...
+def _maybe_recover(g: HttpGateState, now_ms: int) -> HttpGateState: ...
 def on_http_healthy(g: HttpGateState, now_ms: int) -> HttpGateState: ...
 def gate_is_unlimited(g: HttpGateState) -> bool: ...
 def gate_permits_max(g: HttpGateState) -> int: ...
@@ -291,3 +350,126 @@ def may_retry(c: CommandSettle) -> bool: ...
 def settle_step(
     c: CommandSettle, event: SettleEvent, elapsed: int = 0
 ) -> tuple[SettleOutput, CommandSettle]: ...
+
+ActivateErrorClass = Literal["transient", "auth"]
+PollEvent = Literal["activateOk", "activateError", "tick"]
+PollPacing = Literal["immediate", "empty", "error", "authHold"]
+ERROR_STREAK_LAST = 100
+
+@dataclass(frozen=True)
+class PollState:
+    error_base_ms: int = 2_000
+    error_cap_ms: int = 60_000
+    poll_interval_ms: int = 0
+    streak: int = 0
+    backoff_ms: int = 0
+    pacing: PollPacing = "immediate"
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+
+@dataclass(frozen=True)
+class PollOutput:
+    min_ms: int = 0
+    max_ms: int = 0
+    pacing: PollPacing = "immediate"
+    ready: bool = True
+
+def classify_activate_error(status: int) -> ActivateErrorClass: ...
+def make_poll(
+    poll_interval_ms: int = 0, error_base_ms: int = 2_000, error_cap_ms: int = 60_000
+) -> PollState: ...
+def jitter_min(d: int) -> int: ...
+def should_repoll(s: SlotState) -> bool: ...
+def poll_step(
+    p: PollState,
+    event: PollEvent,
+    n_jobs: int = 0,
+    error_class: ActivateErrorClass = "transient",
+    elapsed: int = 0,
+) -> tuple[PollOutput, PollState]: ...
+
+AuthEvent = Literal["rejected", "requestOk", "transientError", "probe", "tick"]
+
+@dataclass(frozen=True)
+class AuthBackoffState:
+    base_ms: int = 2_000
+    cap_ms: int = 60_000
+    reminder_ms: int = 0
+    is_rejected: bool = False
+    streak: int = 0
+    window_ms: int = 0
+    window_start_ms: int = 0
+    probe_taken: bool = False
+    last_log_ms: int = 0
+
+@dataclass(frozen=True)
+class AuthOutput:
+    probe_allowed: bool = True
+    log_rejected: bool = False
+    log_recovered: bool = False
+    log_reminder: bool = False
+    wait_ms: int = 0
+
+def make_auth_backoff(
+    base_ms: int = 2_000, cap_ms: int = 60_000, reminder_ms: int = 0
+) -> AuthBackoffState: ...
+def auth_window_open(a: AuthBackoffState, now_ms: int) -> bool: ...
+def auth_step(
+    a: AuthBackoffState, event: AuthEvent, now_ms: int
+) -> tuple[AuthOutput, AuthBackoffState]: ...
+
+DEFAULT_FLOOR_BACKOFF_BASE_MS = 25
+DEFAULT_FLOOR_BACKOFF_CAP_MS = 2_000
+
+@dataclass(frozen=True)
+class FloorBackoff:
+    min_ms: int = 0
+    max_ms: int = 0
+
+def gate_at_floor(g: HttpGateState) -> bool: ...
+def gate_floor_backoff(
+    g: HttpGateState,
+    base_ms: int = DEFAULT_FLOOR_BACKOFF_BASE_MS,
+    cap_ms: int = DEFAULT_FLOOR_BACKOFF_CAP_MS,
+) -> FloorBackoff: ...
+
+SignalClass = Literal["activation", "initiation", "exempt"]
+SignalRoute = Literal["httpGate", "caller", "none"]
+InitiationOverflow = Literal["failFast", "block"]
+InitiationAdmission = Literal["admitted", "wait", "rejected"]
+DEFAULT_INITIATION_CAP = 256
+
+def route_of(signal_class: SignalClass) -> SignalRoute: ...
+def route_outcome(
+    g: HttpGateState, signal_class: SignalClass, status: int, now_ms: int
+) -> HttpGateState: ...
+@dataclass(frozen=True)
+class InitiationLimiterState:
+    enabled: bool = False
+    cap: int = DEFAULT_INITIATION_CAP
+    overflow: InitiationOverflow = "failFast"
+    max_wait_ms: int = 0
+    in_flight: int = 0
+
+def make_initiation_limiter(
+    enabled: bool = False,
+    cap: int = DEFAULT_INITIATION_CAP,
+    overflow: InitiationOverflow = "failFast",
+    max_wait_ms: int = 0,
+) -> InitiationLimiterState: ...
+def initiation_acquire(
+    lim: InitiationLimiterState, waited_ms: int
+) -> tuple[InitiationAdmission, InitiationLimiterState]: ...
+def initiation_release(lim: InitiationLimiterState) -> InitiationLimiterState: ...
+def initiation_step(
+    attempt: int,
+    status: int,
+    request_sent: bool,
+    max_attempts: int,
+    base_ms: int,
+    max_delay_ms: int,
+    saw_unknown: bool = False,
+    idempotent: bool = False,
+    retry_unknown_outcome: bool = False,
+    retry_backpressure: bool = False,
+) -> RetryDecision: ...
