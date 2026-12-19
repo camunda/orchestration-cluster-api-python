@@ -20,10 +20,13 @@ from camunda_orchestration_sdk.runtime import contract_kernel as k
 
 TRACES_DIR = Path(__file__).parent / "contract_traces"
 TRACE_FILES = (
+    "auth.json",
     "backpressure.json",
     "handler.json",
     "http_gate.json",
+    "initiation.json",
     "lease.json",
+    "poll.json",
     "retry.json",
     "rpc_gate.json",
     "settle.json",
@@ -67,6 +70,45 @@ def _gate_json(g: k.HttpGateState) -> Json:
         "healthySinceMs": g.healthy_since_ms,
         "hasHealthySince": g.has_healthy_since,
         "generation": g.generation,
+        "windowBackpressure": g.window_backpressure,
+        "windowHealthy": g.window_healthy,
+        "lastOutcomeMs": g.last_outcome_ms,
+        "hasLastOutcome": g.has_last_outcome,
+    }
+
+
+def _gate_observe_json(g: k.HttpGateState) -> Json:
+    snap = k.gate_snapshot(g)
+    return {
+        "unlimited": k.gate_is_unlimited(g),
+        "permitsMax": snap.permits_max,
+        "inFlight": g.in_flight,
+        "severity": snap.severity,
+        "consecutive": snap.consecutive,
+    }
+
+
+def _poll_json(p: k.PollState) -> Json:
+    return {
+        "pollIntervalMs": p.poll_interval_ms,
+        "errorBaseMs": p.error_base_ms,
+        "errorCapMs": p.error_cap_ms,
+        "streak": p.streak,
+        "backoffMs": p.backoff_ms,
+        "pacing": p.pacing,
+        "waitMinMs": p.wait_min_ms,
+        "waitMaxMs": p.wait_max_ms,
+    }
+
+
+def _auth_json(a: k.AuthBackoffState) -> Json:
+    return {
+        "isRejected": a.is_rejected,
+        "streak": a.streak,
+        "windowMs": a.window_ms,
+        "windowStartMs": a.window_start_ms,
+        "probeTaken": a.probe_taken,
+        "lastLogMs": a.last_log_ms,
     }
 
 
@@ -141,6 +183,8 @@ def _retry(initial: Json) -> Callable[[None, Json], tuple[Json, None]]:
             return {
                 "isRetryable": k.is_retryable_status(s),
                 "isBackpressure": k.is_backpressure_status(s),
+                "notApplied": k.is_not_applied_status(s),
+                "outcomeUnknown": k.is_outcome_unknown_status(s),
             }, state
         if t == "classifyJobCommand":
             s, sent = ev["status"], ev["requestSent"]
@@ -165,13 +209,10 @@ def _retry(initial: Json) -> Callable[[None, Json], tuple[Json, None]]:
                 fenced=ev["fenced"],
                 saw_unknown=ev["sawUnknown"],
                 within_cutoff=ev["withinCutoff"],
+                idempotent=ev["idempotent"],
+                retry_unknown_outcome=ev["retryUnknownOutcome"],
             )
-            return {
-                "action": d.action,
-                "reason": d.reason,
-                "delayMs": d.delay_ms,
-                "nextAttempt": d.next_attempt,
-            }, state
+            return _decision_json(d), state
         raise AssertionError(f"unknown retry event {t}")
 
     return step
@@ -180,14 +221,10 @@ def _retry(initial: Json) -> Callable[[None, Json], tuple[Json, None]]:
 def _http_gate(state: k.HttpGateState, ev: Json) -> tuple[Json, k.HttpGateState]:
     t = ev["type"]
     if t == "observe":
-        snap = k.gate_snapshot(state)
-        return {
-            "unlimited": k.gate_is_unlimited(state),
-            "permitsMax": snap.permits_max,
-            "inFlight": state.in_flight,
-            "severity": snap.severity,
-            "consecutive": snap.consecutive,
-        }, state
+        return _gate_observe_json(state), state
+    if t == "floorBackoff":
+        fb = k.gate_floor_backoff(state)
+        return {"atFloor": k.gate_at_floor(state), "minMs": fb.min_ms, "maxMs": fb.max_ms}, state
     if t == "acquire":
         acquired, token, state = k.acquire_permit(state)
         return {"acquired": acquired, "token": _token_json(token)}, state
@@ -200,6 +237,88 @@ def _http_gate(state: k.HttpGateState, ev: Json) -> tuple[Json, k.HttpGateState]
     if t == "healthy":
         return {}, k.on_http_healthy(state, ev["nowMs"])
     raise AssertionError(f"unknown httpGate event {t}")
+
+
+def _decision_json(d: k.RetryDecision) -> Json:
+    return {
+        "action": d.action,
+        "reason": d.reason,
+        "delayMs": d.delay_ms,
+        "nextAttempt": d.next_attempt,
+    }
+
+
+def _poll(state: k.PollState, ev: Json) -> tuple[Json, k.PollState]:
+    t = ev["type"]
+    if t == "shouldRepoll":
+        slots = k.SlotState(ev["capacity"], ev["inFlight"], ev["stopped"])
+        return {"shouldRepoll": k.should_repoll(slots)}, state
+    if t == "activateOk":
+        out, state = k.poll_step(state, "activateOk", n_jobs=ev["nJobs"])
+    elif t == "activateError":
+        out, state = k.poll_step(state, "activateError", error_class=ev["class"])
+    elif t == "tick":
+        out, state = k.poll_step(state, "tick", elapsed=ev["elapsedMs"])
+    else:
+        raise AssertionError(f"unknown poll event {t}")
+    return {"minMs": out.min_ms, "maxMs": out.max_ms, "pacing": out.pacing, "ready": out.ready}, state
+
+
+def _auth(state: k.AuthBackoffState, ev: Json) -> tuple[Json, k.AuthBackoffState]:
+    out, state = k.auth_step(state, ev["type"], ev["nowMs"])
+    return {
+        "probeAllowed": out.probe_allowed,
+        "logRejected": out.log_rejected,
+        "logRecovered": out.log_recovered,
+        "logReminder": out.log_reminder,
+        "waitMs": out.wait_ms,
+    }, state
+
+
+InitiationState = tuple[k.InitiationLimiterState, k.HttpGateState]
+
+
+def _initiation(initial: Json) -> Callable[[InitiationState, Json], tuple[Json, InitiationState]]:
+    def step(state: InitiationState, ev: Json) -> tuple[Json, InitiationState]:
+        lim, gate = state
+        t = ev["type"]
+        if t == "acquire":
+            admission, lim = k.initiation_acquire(lim, ev["waitedMs"])
+            return {"admission": admission}, (lim, gate)
+        if t == "release":
+            return {}, (k.initiation_release(lim), gate)
+        if t == "step":
+            d = k.initiation_step(
+                ev["attempt"],
+                ev["status"],
+                ev["requestSent"],
+                initial["maxAttempts"],
+                initial["baseMs"],
+                initial["maxDelayMs"],
+                saw_unknown=ev["sawUnknown"],
+                retry_unknown_outcome=ev["retryUnknownOutcome"],
+                retry_backpressure=ev["retryBackpressure"],
+            )
+            return _decision_json(d), (lim, gate)
+        if t == "outcome":
+            route = k.route_of(ev["class"])
+            gate = k.route_outcome(gate, ev["class"], ev["status"], ev["nowMs"])
+            return {"route": route}, (lim, gate)
+        raise AssertionError(f"unknown initiation event {t}")
+
+    return step
+
+
+def _initiation_json(state: InitiationState) -> Json:
+    lim, gate = state
+    return {
+        "enabled": lim.enabled,
+        "cap": lim.cap,
+        "overflow": lim.overflow,
+        "maxWaitMs": lim.max_wait_ms,
+        "inFlight": lim.in_flight,
+        "activationGate": _gate_observe_json(gate),
+    }
 
 
 def _handler(state: None, ev: Json) -> tuple[Json, None]:
@@ -258,6 +377,18 @@ def _machine(
     if name == "settle":
         c = k.make_command_settle(initial["transport"], initial["ackTimeoutMs"])
         return c, _settle, _settle_json
+    if name == "poll":
+        p = k.make_poll(initial["pollIntervalMs"], initial["errorBaseMs"], initial["errorCapMs"])
+        return p, _poll, _poll_json
+    if name == "auth":
+        a = k.make_auth_backoff(initial["baseMs"], initial["capMs"], initial["reminderMs"])
+        return a, _auth, _auth_json
+    if name == "initiation":
+        lim = k.make_initiation_limiter(
+            initial["enabled"], initial["cap"], initial["overflow"], initial["maxWaitMs"]
+        )
+        state: InitiationState = (lim, k.make_http_gate())
+        return state, _initiation(initial), _initiation_json
     raise AssertionError(f"unknown machine {name}")
 
 
