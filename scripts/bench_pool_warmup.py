@@ -88,7 +88,7 @@ async def measure(url: str, n: int, args: dict[str, Any], idle: float) -> float:
 
 
 async def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     p.add_argument("--concurrency", type=int, nargs="+", default=[1, 10, 32, 64])
     p.add_argument("--repeats", type=int, default=15)
     p.add_argument("--delay-ms", type=float, default=5.0)
