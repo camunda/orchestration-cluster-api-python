@@ -3,7 +3,7 @@
 # camunda/orchestration-cluster-api-ada (issue #517). Never edit the JSON by hand:
 # pass a new commit (or bump PIN below) and rerun this script.
 set -euo pipefail
-PIN="${1:-d9f9bb04f4169495fab79ff06b3e465b7def2b3b}"
+PIN="${1:-73f2d5999358bc5237595f630a50d010be9f26b4}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST="$ROOT/tests/acceptance/contract_traces"
 WORK="$(mktemp -d)"

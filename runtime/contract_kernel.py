@@ -27,12 +27,25 @@ from typing import Literal
 
 __all__ = [
     "ATTEMPT_COUNT_LAST",
+    "DEFAULT_FLOOR_BACKOFF_BASE_MS",
+    "DEFAULT_FLOOR_BACKOFF_CAP_MS",
+    "DEFAULT_INITIATION_CAP",
+    "ERROR_STREAK_LAST",
     "GATE_GENERATION_LAST",
     "GATE_MS_LAST",
+    "LOW_RATIO_PERCENT",
+    "MIN_RATIO_SAMPLES",
     "SLOT_COUNT_LAST",
+    "WINDOW_COUNT_LAST",
+    "WINDOW_IDLE_RESET_MS",
+    "ActivateErrorClass",
+    "AuthBackoffState",
+    "AuthEvent",
+    "AuthOutput",
     "BackpressureState",
     "CallClass",
     "CommandSettle",
+    "FloorBackoff",
     "GateSeverity",
     "GateSnapshot",
     "GiveUpReason",
@@ -41,8 +54,15 @@ __all__ = [
     "HandlerOutcome",
     "HandlerReason",
     "HttpGateState",
+    "InitiationAdmission",
+    "InitiationLimiterState",
+    "InitiationOverflow",
     "LeaseStatus",
     "PermitToken",
+    "PollEvent",
+    "PollOutput",
+    "PollPacing",
+    "PollState",
     "RetryAction",
     "RetryCommand",
     "RetryDecision",
@@ -53,27 +73,43 @@ __all__ = [
     "SettlePhase",
     "SettleTransport",
     "SettlementKind",
+    "SignalClass",
+    "SignalRoute",
     "SlotState",
     "acquire_permit",
     "activation_floor",
     "admits_rpc",
+    "auth_step",
+    "auth_window_open",
     "can_acquire",
+    "classify_activate_error",
     "counts_as_completed",
     "decide_handler",
     "elapsed_ms",
     "expire_lease",
     "free_slots",
+    "gate_at_floor",
+    "gate_floor_backoff",
     "gate_is_unlimited",
     "gate_permits_max",
     "gate_snapshot",
+    "initiation_acquire",
+    "initiation_release",
+    "initiation_step",
     "is_backpressure_status",
     "is_drained",
     "is_job_command_outcome_unknown",
     "is_job_command_retryable",
+    "is_not_applied_status",
+    "is_outcome_unknown_status",
     "is_retryable_status",
+    "jitter_min",
+    "make_auth_backoff",
     "make_backpressure",
     "make_command_settle",
     "make_http_gate",
+    "make_initiation_limiter",
+    "make_poll",
     "make_slot_state",
     "mark_stopped",
     "may_release_slot",
@@ -84,14 +120,18 @@ __all__ = [
     "on_healthy",
     "on_http_backpressure",
     "on_http_healthy",
+    "poll_step",
     "release_permit",
     "release_slots",
     "requested_batch_size",
     "reserve_slots",
     "retry_delay_ms",
     "retry_step",
+    "route_of",
+    "route_outcome",
     "settle_lease",
     "settle_step",
+    "should_repoll",
     "uses_backpressure_gate",
 ]
 
@@ -239,6 +279,16 @@ def is_backpressure_status(status: int) -> bool:
     return status in (429, 503)
 
 
+def is_not_applied_status(status: int) -> bool:
+    """The server rejected the call before applying it (429 / 503): a resend is always safe."""
+    return status in (429, 503)
+
+
+def is_outcome_unknown_status(status: int) -> bool:
+    """The call may have been applied (500, 502, 504 and every other 5xx except 503)."""
+    return status >= 500 and status != 503
+
+
 def is_job_command_retryable(status: int, request_sent: bool) -> bool:
     return status == 429 or status == 503 or (status == 0 and not request_sent)
 
@@ -283,8 +333,17 @@ def retry_step(
     fenced: bool = False,
     saw_unknown: bool = False,
     within_cutoff: bool = False,
+    idempotent: bool = True,
+    retry_unknown_outcome: bool = False,
 ) -> RetryDecision:
-    """One retry decision for an ordinary call or a job command (Ada ``Step``)."""
+    """One retry decision for an ordinary call or a job command (Ada ``Step``).
+
+    An ordinary call that is not ``idempotent`` (create, deploy, broadcast, publish without id)
+    resends a not-applied status (429, 503, pre-send transport error) within the budget, but an
+    unknown outcome (500, 502, 504, other 5xx except 503, post-send transport error) only when
+    the caller opted in with ``retry_unknown_outcome``; otherwise it gives up with
+    ``outcomeUnknown``. ``saw_unknown`` is the flag from earlier attempts.
+    """
 
     def retry_now() -> RetryDecision:
         return RetryDecision(
@@ -320,6 +379,21 @@ def retry_step(
         if is_job_command_outcome_unknown(status, request_sent) or (
             saw_unknown and is_job_command_retryable(status, request_sent)
         ):
+            return stop("outcomeUnknown")
+        return stop("terminal")
+    if not idempotent:
+        if is_job_command_retryable(status, request_sent) or (
+            retry_unknown_outcome
+            and is_retryable_status(status)
+            and is_job_command_outcome_unknown(status, request_sent)
+        ):
+            if attempt < max_attempts and attempt < ATTEMPT_COUNT_LAST:
+                return retry_now()
+            if unknown_now:
+                return stop("outcomeUnknown")
+            return stop("exhausted")
+        if unknown_now:
+            # A later rejection does not show the earlier unknown attempt was not applied.
             return stop("outcomeUnknown")
         return stop("terminal")
     if is_retryable_status(status):
@@ -359,6 +433,16 @@ def expire_lease(lease: LeaseStatus) -> LeaseStatus:
 
 GateSeverity = Literal["healthy", "soft", "severe"]
 
+# Recovery-window rules (Rust SDK #203 parity, Ada ``Min_Ratio_Samples`` and friends): while
+# capped, each recovery interval judges the outcomes since the last check. A window of at least
+# MIN_RATIO_SAMPLES with a backpressure ratio below LOW_RATIO_PERCENT recovers even if not quiet;
+# a sampled window at or above it is sustained pressure. No outcome for WINDOW_IDLE_RESET_MS drops
+# the carried window. A lone signal does not interrupt a running sustained-health clock.
+MIN_RATIO_SAMPLES = 10
+LOW_RATIO_PERCENT = 10
+WINDOW_IDLE_RESET_MS = 10_000
+WINDOW_COUNT_LAST = 1_000_000  # Window_Count'Last
+
 
 @dataclass(frozen=True)
 class PermitToken:
@@ -397,6 +481,10 @@ class HttpGateState:
     unlimited_after_ms: int = 30_000
     unlimited_immediate: bool = False
     generation: int = 0
+    window_backpressure: int = 0
+    window_healthy: int = 0
+    last_outcome_ms: int = 0
+    has_last_outcome: bool = False
 
 
 @dataclass(frozen=True)
@@ -508,30 +596,90 @@ def release_permit(g: HttpGateState, token: PermitToken) -> tuple[PermitToken, H
     return spent, g
 
 
-def on_http_backpressure(g: HttpGateState, now_ms: int) -> HttpGateState:
-    consecutive = g.consecutive + 1
-    g = replace(
-        g,
-        last_event_ms=now_ms,
-        has_healthy_since=False,
-        healthy_since_ms=0,
-        consecutive=consecutive,
-    )
-    if g.observe_only:
-        if g.consecutive >= g.severe_threshold:
-            return replace(g, severity="severe")
-        if g.severity == "healthy":
-            return replace(g, severity="soft")
+def _count_outcome(g: HttpGateState, is_bp: bool) -> HttpGateState:
+    """Count one outcome in the window, halving both counters first when either is full."""
+    bp, healthy = g.window_backpressure, g.window_healthy
+    if bp == WINDOW_COUNT_LAST or healthy == WINDOW_COUNT_LAST:
+        bp, healthy = bp // 2, healthy // 2
+    if is_bp:
+        bp += 1
+    else:
+        healthy += 1
+    return replace(g, window_backpressure=bp, window_healthy=healthy)
+
+
+def _clear_healthy_since(g: HttpGateState) -> HttpGateState:
+    return replace(g, has_healthy_since=False, healthy_since_ms=0)
+
+
+def _judge_window(g: HttpGateState) -> tuple[bool, bool, HttpGateState]:
+    """Judge the window ending at this check; returns ``(sampled, low, next_state)``."""
+    bp = g.window_backpressure
+    total = bp + g.window_healthy
+    sampled = total >= MIN_RATIO_SAMPLES
+    if sampled:
+        g = replace(g, window_backpressure=0, window_healthy=0)
+    low = sampled and bp * 100 < total * LOW_RATIO_PERCENT
+    return sampled, low, g
+
+
+def _begin_outcome(g: HttpGateState, now_ms: int) -> HttpGateState:
+    """Stamp an outcome; drop a carried window after an idle gap."""
+    if g.has_last_outcome and elapsed_ms(now_ms, g.last_outcome_ms) > WINDOW_IDLE_RESET_MS:
+        if g.window_backpressure > 0:
+            g = _clear_healthy_since(g)
+        g = replace(g, window_backpressure=0, window_healthy=0)
+    return replace(g, last_outcome_ms=now_ms, has_last_outcome=True)
+
+
+def _judge_unlimited_window(g: HttpGateState, now_ms: int) -> HttpGateState:
+    """While Unlimited with a sustained-health clock, a sampled non-low window clears it."""
+    if g.observe_only or not g.unlimited or not g.has_healthy_since:
         return g
-    if g.unlimited:
-        g = replace(g, permits_max=g.bootstrap, unlimited=False, generation=g.generation + 1)
+    if elapsed_ms(now_ms, g.last_recover_ms) < g.recovery_interval:
+        return g
+    g = replace(g, last_recover_ms=now_ms)
+    sampled, low, g = _judge_window(g)
+    if sampled and not low:
+        g = _clear_healthy_since(g)
+    return g
+
+
+def on_http_backpressure(g: HttpGateState, now_ms: int) -> HttpGateState:
+    """A 429 / RESOURCE_EXHAUSTED at ``now_ms`` (Ada ``On_Http_Backpressure``)."""
+    # A signal after a long silence while Unlimited is a fresh episode: expire the clock.
+    if (
+        g.unlimited
+        and g.has_healthy_since
+        and elapsed_ms(now_ms, g.last_event_ms) >= g.unlimited_after_ms
+    ):
+        g = _clear_healthy_since(g)
+    g = _begin_outcome(g, now_ms)
+    g = replace(g, last_event_ms=now_ms, consecutive=g.consecutive + 1)
+    g = _count_outcome(g, True)
+    g = _judge_unlimited_window(g, now_ms)
+    if g.consecutive > 1 or g.consecutive >= g.severe_threshold:
+        g = _clear_healthy_since(g)
+    if not g.observe_only and g.unlimited and not g.has_healthy_since:
+        g = replace(
+            g,
+            permits_max=g.bootstrap,
+            unlimited=False,
+            generation=g.generation + 1,
+            window_backpressure=0,
+            window_healthy=0,
+        )
     if g.consecutive >= g.severe_threshold:
         g = replace(g, severity="severe")
+        if g.observe_only or g.unlimited:
+            return g
         nxt = _scale_down(g.permits_max, g.severe_num, g.severe_den)
-    elif g.severity == "healthy":
-        g = replace(g, severity="soft")
-        nxt = _scale_down(g.permits_max, g.soft_num, g.soft_den)
     else:
+        # A trickle signal while the sustained-health clock runs is judged by the window.
+        if g.severity == "healthy" and not g.has_healthy_since:
+            g = replace(g, severity="soft")
+        if g.observe_only or g.unlimited or g.severity == "healthy" or g.has_healthy_since:
+            return g
         nxt = _scale_down(g.permits_max, g.soft_num, g.soft_den)
     if nxt < g.floor:
         nxt = g.floor
@@ -542,52 +690,83 @@ def on_http_backpressure(g: HttpGateState, now_ms: int) -> HttpGateState:
     return g
 
 
-def on_http_healthy(g: HttpGateState, now_ms: int) -> HttpGateState:
+def _grow_low(g: HttpGateState) -> int:
+    """A low-ratio window grows by at least ``recovery_step`` (or the multiplier, if larger)."""
+    if g.permits_max <= SLOT_COUNT_LAST - g.recovery_step:
+        grown = g.permits_max + g.recovery_step
+    else:
+        grown = SLOT_COUNT_LAST
+    if g.grow_enabled:
+        grown = max(grown, _scale_up(g.permits_max, g.grow_num, g.grow_den))
+    return grown
+
+
+def _maybe_recover(g: HttpGateState, now_ms: int) -> HttpGateState:
     if g.observe_only or g.unlimited:
         return g
     if elapsed_ms(now_ms, g.last_recover_ms) < g.recovery_interval:
         return g
     g = replace(g, last_recover_ms=now_ms)
-    quiet = elapsed_ms(now_ms, g.last_event_ms) > g.decay_quiet_ms
-    if quiet:
+    sampled, low, g = _judge_window(g)
+    worsening = sampled and not low
+    if worsening:
+        g = _clear_healthy_since(g)
+        if g.severity == "healthy":
+            g = replace(g, severity="soft")
+    quiet = elapsed_ms(now_ms, g.last_event_ms) > g.decay_quiet_ms and g.window_backpressure == 0
+    if (quiet or low) and not worsening:
         if g.severity == "severe":
             g = replace(g, severity="soft")
         elif g.severity == "soft":
-            g = replace(
-                g,
-                severity="healthy",
-                has_healthy_since=True,
-                healthy_since_ms=now_ms,
-                consecutive=0,
+            g = replace(g, severity="healthy")
+        if g.severity == "healthy":
+            g = replace(g, consecutive=0)
+            if not g.has_healthy_since:
+                g = replace(g, has_healthy_since=True, healthy_since_ms=now_ms)
+    if g.severity == "healthy":
+        if g.window_backpressure > 0:
+            return g
+        if (
+            g.has_healthy_since
+            and g.generation <= GATE_GENERATION_LAST - 2
+            and (
+                g.unlimited_immediate
+                or elapsed_ms(now_ms, g.healthy_since_ms) >= g.unlimited_after_ms
             )
-    if g.severity != "healthy":
-        if g.permits_max < g.bootstrap:
-            if g.permits_max <= SLOT_COUNT_LAST - g.recovery_step:
-                grown = g.permits_max + g.recovery_step
-            else:
-                grown = SLOT_COUNT_LAST
-            if grown > g.bootstrap:
-                grown = g.bootstrap
-            g = replace(g, permits_max=grown)
+        ):
+            return replace(
+                g,
+                in_flight=0,
+                carried=g.carried + g.in_flight,
+                generation=g.generation + 1,
+                unlimited=True,
+                window_backpressure=0,
+                window_healthy=0,
+            )
+        if low:
+            return replace(g, permits_max=_grow_low(g))
+        if g.grow_enabled:
+            return replace(g, permits_max=_scale_up(g.permits_max, g.grow_num, g.grow_den))
         return g
-    if (
-        g.has_healthy_since
-        and g.generation <= GATE_GENERATION_LAST - 2
-        and (
-            g.unlimited_immediate
-            or elapsed_ms(now_ms, g.healthy_since_ms) >= g.unlimited_after_ms
-        )
-    ):
-        return replace(
-            g,
-            in_flight=0,
-            carried=g.carried + g.in_flight,
-            generation=g.generation + 1,
-            unlimited=True,
-        )
-    if g.grow_enabled:
-        g = replace(g, permits_max=_scale_up(g.permits_max, g.grow_num, g.grow_den))
+    if low:
+        return replace(g, permits_max=_grow_low(g))
+    if g.permits_max < g.bootstrap:
+        if g.permits_max <= SLOT_COUNT_LAST - g.recovery_step:
+            grown = g.permits_max + g.recovery_step
+        else:
+            grown = SLOT_COUNT_LAST
+        g = replace(g, permits_max=min(grown, g.bootstrap))
     return g
+
+
+def on_http_healthy(g: HttpGateState, now_ms: int) -> HttpGateState:
+    """A successful gated RPC at ``now_ms``; piggy-backs time-based recovery."""
+    g = _begin_outcome(g, now_ms)
+    g = replace(g, consecutive=0)
+    if not g.unlimited or g.has_healthy_since:
+        g = _count_outcome(g, False)
+    g = _judge_unlimited_window(g, now_ms)
+    return _maybe_recover(g, now_ms)
 
 
 def gate_is_unlimited(g: HttpGateState) -> bool:
@@ -770,3 +949,342 @@ def settle_step(
         if c.phase == "sent" and elapsed >= c.ack_timeout_ms:
             return finish("unknown")
     return ignored, c
+
+
+# --------------------------------------------------------------------------------------
+# Poll machine (traces/poll.json)
+# --------------------------------------------------------------------------------------
+
+ActivateErrorClass = Literal["transient", "auth"]
+PollEvent = Literal["activateOk", "activateError", "tick"]
+PollPacing = Literal["immediate", "empty", "error", "authHold"]
+ERROR_STREAK_LAST = 100  # Error_Streak'Last
+
+
+@dataclass(frozen=True)
+class PollState:
+    error_base_ms: int = 2_000
+    error_cap_ms: int = 60_000
+    poll_interval_ms: int = 0
+    streak: int = 0
+    backoff_ms: int = 0
+    pacing: PollPacing = "immediate"
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+
+
+@dataclass(frozen=True)
+class PollOutput:
+    min_ms: int = 0
+    max_ms: int = 0
+    pacing: PollPacing = "immediate"
+    ready: bool = True
+
+
+def classify_activate_error(status: int) -> ActivateErrorClass:
+    return "auth" if status in (401, 403) else "transient"
+
+
+def make_poll(
+    poll_interval_ms: int = 0, error_base_ms: int = 2_000, error_cap_ms: int = 60_000
+) -> PollState:
+    return PollState(
+        error_base_ms=error_base_ms, error_cap_ms=error_cap_ms, poll_interval_ms=poll_interval_ms
+    )
+
+
+def jitter_min(d: int) -> int:
+    """Lower bound of the jitter range for a delay ``d``: ``d - d // 2``."""
+    return d - d // 2
+
+
+def should_repoll(s: SlotState) -> bool:
+    return (not s.stopped) and free_slots(s) >= activation_floor(s.capacity)
+
+
+def poll_step(
+    p: PollState,
+    event: PollEvent,
+    n_jobs: int = 0,
+    error_class: ActivateErrorClass = "transient",
+    elapsed: int = 0,
+) -> tuple[PollOutput, PollState]:
+    """Pace the next activation poll; returns ``(output, next_state)``."""
+    floor = p.poll_interval_ms
+    if event == "tick":
+        return (
+            PollOutput(p.wait_min_ms, p.wait_max_ms, p.pacing, elapsed >= p.wait_min_ms),
+            p,
+        )
+    if event == "activateOk":
+        if n_jobs == 0:
+            p = replace(p, streak=0, backoff_ms=0, pacing="empty", wait_min_ms=floor, wait_max_ms=floor)
+        else:
+            # The poll interval paces empty polls only, never a full batch.
+            p = replace(p, streak=0, backoff_ms=0, pacing="immediate", wait_min_ms=0, wait_max_ms=0)
+    elif error_class == "auth":
+        p = replace(p, pacing="authHold", wait_min_ms=floor, wait_max_ms=floor)
+    else:
+        if p.streak == 0:
+            nxt = p.error_base_ms
+        elif p.backoff_ms > p.error_cap_ms // 2:
+            nxt = p.error_cap_ms
+        else:
+            nxt = 2 * p.backoff_ms
+        p = replace(
+            p,
+            streak=p.streak + 1 if p.streak < ERROR_STREAK_LAST else p.streak,
+            backoff_ms=nxt,
+            pacing="error",
+            wait_min_ms=max(jitter_min(nxt), floor),
+            wait_max_ms=max(nxt, floor),
+        )
+    return PollOutput(p.wait_min_ms, p.wait_max_ms, p.pacing, p.wait_min_ms == 0), p
+
+
+# --------------------------------------------------------------------------------------
+# Client-scoped auth backoff (traces/auth.json)
+# --------------------------------------------------------------------------------------
+
+AuthEvent = Literal["rejected", "requestOk", "transientError", "probe", "tick"]
+
+
+@dataclass(frozen=True)
+class AuthBackoffState:
+    base_ms: int = 2_000
+    cap_ms: int = 60_000
+    reminder_ms: int = 0
+    is_rejected: bool = False
+    streak: int = 0
+    window_ms: int = 0
+    window_start_ms: int = 0
+    probe_taken: bool = False
+    last_log_ms: int = 0
+
+
+@dataclass(frozen=True)
+class AuthOutput:
+    probe_allowed: bool = True
+    log_rejected: bool = False
+    log_recovered: bool = False
+    log_reminder: bool = False
+    wait_ms: int = 0
+
+
+def make_auth_backoff(
+    base_ms: int = 2_000, cap_ms: int = 60_000, reminder_ms: int = 0
+) -> AuthBackoffState:
+    return AuthBackoffState(base_ms=base_ms, cap_ms=cap_ms, reminder_ms=reminder_ms)
+
+
+def auth_window_open(a: AuthBackoffState, now_ms: int) -> bool:
+    return (
+        not a.is_rejected
+        or not a.probe_taken
+        or elapsed_ms(now_ms, a.window_start_ms) >= a.window_ms
+    )
+
+
+def auth_step(
+    a: AuthBackoffState, event: AuthEvent, now_ms: int
+) -> tuple[AuthOutput, AuthBackoffState]:
+    """Advance the shared 401/403 backoff; returns ``(output, next_state)``."""
+    was = a.is_rejected
+    probe_allowed = True
+    log_reminder = False
+    if event == "rejected":
+        if not a.is_rejected:
+            a = replace(
+                a,
+                is_rejected=True,
+                streak=1,
+                window_ms=a.base_ms,
+                window_start_ms=now_ms,
+                probe_taken=True,
+                last_log_ms=now_ms,
+            )
+        else:
+            window = a.cap_ms if a.window_ms > a.cap_ms // 2 else 2 * a.window_ms
+            a = replace(
+                a,
+                window_ms=window,
+                streak=a.streak + 1 if a.streak < ERROR_STREAK_LAST else a.streak,
+                window_start_ms=now_ms,
+                probe_taken=True,
+            )
+    elif event == "requestOk":
+        a = AuthBackoffState(
+            base_ms=a.base_ms,
+            cap_ms=a.cap_ms,
+            reminder_ms=a.reminder_ms,
+            last_log_ms=now_ms if was else a.last_log_ms,
+        )
+    elif event == "probe":
+        if a.is_rejected:
+            if not a.probe_taken or elapsed_ms(now_ms, a.window_start_ms) >= a.window_ms:
+                a = replace(a, window_start_ms=now_ms, probe_taken=True)
+            else:
+                probe_allowed = False
+    elif event == "tick":
+        if (
+            a.is_rejected
+            and a.reminder_ms > 0
+            and elapsed_ms(now_ms, a.last_log_ms) >= a.reminder_ms
+        ):
+            a = replace(a, last_log_ms=now_ms)
+            log_reminder = True
+    if event != "probe":
+        probe_allowed = not a.is_rejected
+    wait = 0
+    if a.is_rejected:
+        e = elapsed_ms(now_ms, a.window_start_ms)
+        wait = 0 if e >= a.window_ms else a.window_ms - e
+    return (
+        AuthOutput(
+            probe_allowed=probe_allowed,
+            log_rejected=a.is_rejected and not was,
+            log_recovered=was and not a.is_rejected,
+            log_reminder=log_reminder,
+            wait_ms=wait,
+        ),
+        a,
+    )
+
+
+# --------------------------------------------------------------------------------------
+# HTTP gate floor backoff (traces/http_gate.json, event floorBackoff)
+# --------------------------------------------------------------------------------------
+
+DEFAULT_FLOOR_BACKOFF_BASE_MS = 25
+DEFAULT_FLOOR_BACKOFF_CAP_MS = 2_000
+
+
+@dataclass(frozen=True)
+class FloorBackoff:
+    min_ms: int = 0
+    max_ms: int = 0
+
+
+def gate_at_floor(g: HttpGateState) -> bool:
+    return (not g.unlimited) and g.permits_max == g.floor
+
+
+def gate_floor_backoff(
+    g: HttpGateState,
+    base_ms: int = DEFAULT_FLOOR_BACKOFF_BASE_MS,
+    cap_ms: int = DEFAULT_FLOOR_BACKOFF_CAP_MS,
+) -> FloorBackoff:
+    """Jitter range to wait before acquiring at the floor while signals keep coming."""
+    if gate_at_floor(g) and g.consecutive > 0:
+        d = retry_delay_ms(min(g.consecutive, ATTEMPT_COUNT_LAST), base_ms, cap_ms)
+        return FloorBackoff(min_ms=jitter_min(d), max_ms=d)
+    return FloorBackoff()
+
+
+# --------------------------------------------------------------------------------------
+# Call-class routing and the initiation limiter (traces/initiation.json)
+# --------------------------------------------------------------------------------------
+
+SignalClass = Literal["activation", "initiation", "exempt"]
+SignalRoute = Literal["httpGate", "caller", "none"]
+InitiationOverflow = Literal["failFast", "block"]
+InitiationAdmission = Literal["admitted", "wait", "rejected"]
+DEFAULT_INITIATION_CAP = 256
+
+
+def route_of(signal_class: SignalClass) -> SignalRoute:
+    """Activation signals drive the HTTP gate; initiation signals go to the caller."""
+    if signal_class == "activation":
+        return "httpGate"
+    if signal_class == "initiation":
+        return "caller"
+    return "none"
+
+
+def route_outcome(
+    g: HttpGateState, signal_class: SignalClass, status: int, now_ms: int
+) -> HttpGateState:
+    """Feed an outcome to the HTTP gate only when it is an activation signal."""
+    if signal_class != "activation":
+        return g
+    if 200 <= status <= 299:
+        return on_http_healthy(g, now_ms)
+    if is_backpressure_status(status):
+        return on_http_backpressure(g, now_ms)
+    return g
+
+
+@dataclass(frozen=True)
+class InitiationLimiterState:
+    enabled: bool = False
+    cap: int = DEFAULT_INITIATION_CAP
+    overflow: InitiationOverflow = "failFast"
+    max_wait_ms: int = 0
+    in_flight: int = 0
+
+
+def make_initiation_limiter(
+    enabled: bool = False,
+    cap: int = DEFAULT_INITIATION_CAP,
+    overflow: InitiationOverflow = "failFast",
+    max_wait_ms: int = 0,
+) -> InitiationLimiterState:
+    if not enabled:
+        return InitiationLimiterState()
+    return InitiationLimiterState(True, cap, overflow, max_wait_ms, 0)
+
+
+def initiation_acquire(
+    lim: InitiationLimiterState, waited_ms: int
+) -> tuple[InitiationAdmission, InitiationLimiterState]:
+    """Admit, wait or reject one initiating call; returns ``(admission, next_state)``."""
+    if not lim.enabled:
+        return "admitted", lim
+    if lim.overflow == "block" and waited_ms > 0 and waited_ms >= lim.max_wait_ms:
+        # The BLOCK deadline expired while waiting: never admit late.
+        return "rejected", lim
+    if lim.in_flight < lim.cap:
+        return "admitted", replace(lim, in_flight=lim.in_flight + 1)
+    if lim.overflow == "block" and waited_ms < lim.max_wait_ms:
+        return "wait", lim
+    return "rejected", lim
+
+
+def initiation_release(lim: InitiationLimiterState) -> InitiationLimiterState:
+    if lim.in_flight > 0:
+        return replace(lim, in_flight=lim.in_flight - 1)
+    return lim
+
+
+def initiation_step(
+    attempt: int,
+    status: int,
+    request_sent: bool,
+    max_attempts: int,
+    base_ms: int,
+    max_delay_ms: int,
+    saw_unknown: bool = False,
+    idempotent: bool = False,
+    retry_unknown_outcome: bool = False,
+    retry_backpressure: bool = False,
+) -> RetryDecision:
+    """Retry decision for an initiating call: 429/503 fail fast unless the caller opted in."""
+    if is_backpressure_status(status) and not retry_backpressure:
+        return RetryDecision(
+            action="giveUp",
+            reason="outcomeUnknown" if saw_unknown else "terminal",
+            delay_ms=0,
+            next_attempt=attempt,
+        )
+    return retry_step(
+        "ordinary",
+        attempt,
+        status,
+        request_sent,
+        max_attempts,
+        base_ms,
+        max_delay_ms,
+        saw_unknown=saw_unknown,
+        idempotent=idempotent,
+        retry_unknown_outcome=retry_unknown_outcome,
+    )
