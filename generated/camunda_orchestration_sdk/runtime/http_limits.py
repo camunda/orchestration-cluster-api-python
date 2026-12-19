@@ -8,6 +8,14 @@ import httpx
 #: unbounded when only ``max_connections`` is given, so pin the client default).
 DEFAULT_MAX_KEEPALIVE_CONNECTIONS = 20
 
+#: Connections added on top of the configured worker concurrency when it is
+#: used as the default pool size. A job worker's activation long poll holds one
+#: admission permit for the whole poll, so a pool of exactly ``N`` would leave
+#: only ``N - 1`` permits for the ``N`` concurrent job completions (and none at
+#: all for other commands when ``N == 1``). One extra slot keeps the long poll
+#: from starving completions and commands on the same client.
+ACTIVATION_POLL_HEADROOM = 1
+
 
 def apply_http_max_connections(
     httpx_args: dict[str, Any] | None,
@@ -28,7 +36,9 @@ def apply_http_max_connections(
     ``default_max_connections`` is the fallback pool size used when neither
     ``max_connections`` nor an explicit ``limits`` entry is set. The async
     client passes ``CAMUNDA_WORKER_MAX_CONCURRENT_JOBS`` here, so its pool (and
-    admission bound) defaults to the configured concurrency. Only
+    admission bound) defaults to the configured concurrency plus
+    ``ACTIVATION_POLL_HEADROOM``, reserving a slot for the activation long
+    poll so it cannot hold the only permit. Only
     ``max_connections`` is changed in that case; keep-alive stays at httpx's
     default, because pinning keep-alive to the pool size slowed the first
     burst after warm-up in local measurements.
@@ -41,7 +51,7 @@ def apply_http_max_connections(
         if default_max_connections is None:
             return args
         args["limits"] = httpx.Limits(
-            max_connections=default_max_connections,
+            max_connections=default_max_connections + ACTIVATION_POLL_HEADROOM,
             max_keepalive_connections=DEFAULT_MAX_KEEPALIVE_CONNECTIONS,
         )
         return args
