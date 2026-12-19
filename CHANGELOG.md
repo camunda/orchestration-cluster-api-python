@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.43 (2026-12-19)
+
+### Chores
+
+- Bypass env proxies and check status in pool warm-up benchmark
+  ([#664](https://github.com/camunda/orchestration-cluster-api-python/pull/664),
+  [`1212c1b`](https://github.com/camunda/orchestration-cluster-api-python/commit/1212c1bab8221cad6b7378406c3930d74d1e8af5))
+
+- Satisfy ty in pool warm-up benchmark
+  ([#664](https://github.com/camunda/orchestration-cluster-api-python/pull/664),
+  [`1212c1b`](https://github.com/camunda/orchestration-cluster-api-python/commit/1212c1bab8221cad6b7378406c3930d74d1e8af5))
+
+### Performance Improvements
+
+- Benchmark warm-up of the concurrency-sized async pool default
+  ([#664](https://github.com/camunda/orchestration-cluster-api-python/pull/664),
+  [`1212c1b`](https://github.com/camunda/orchestration-cluster-api-python/commit/1212c1bab8221cad6b7378406c3930d74d1e8af5))
+
+
 ## v11.0.0-dev.42 (2026-12-19)
 
 ### Chores
