@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v11.0.0-dev.42 (2026-12-19)
+
+### Chores
+
+- Reserve a pool slot for the activation long poll in the concurrency default
+  ([#661](https://github.com/camunda/orchestration-cluster-api-python/pull/661),
+  [`7f5cc5d`](https://github.com/camunda/orchestration-cluster-api-python/commit/7f5cc5d2722e9f1d1cda2c6109f23f7528adc3dd))
+
+- **generation**: Regenerate SDK for activation long-poll pool headroom
+  ([#661](https://github.com/camunda/orchestration-cluster-api-python/pull/661),
+  [`7f5cc5d`](https://github.com/camunda/orchestration-cluster-api-python/commit/7f5cc5d2722e9f1d1cda2c6109f23f7528adc3dd))
+
+- **generation**: Regenerate SDK for concurrency-sized async pool default
+  ([#661](https://github.com/camunda/orchestration-cluster-api-python/pull/661),
+  [`7f5cc5d`](https://github.com/camunda/orchestration-cluster-api-python/commit/7f5cc5d2722e9f1d1cda2c6109f23f7528adc3dd))
+
+### Documentation
+
+- **conformance**: Record behaviour tier evidence for job command retries
+  ([#659](https://github.com/camunda/orchestration-cluster-api-python/pull/659),
+  [`00c4e7c`](https://github.com/camunda/orchestration-cluster-api-python/commit/00c4e7c3a2a2fb01ea29930c5de5883b23ecd93a))
+
+### Performance Improvements
+
+- Default the async client's pool size to the configured concurrency
+  ([#661](https://github.com/camunda/orchestration-cluster-api-python/pull/661),
+  [`7f5cc5d`](https://github.com/camunda/orchestration-cluster-api-python/commit/7f5cc5d2722e9f1d1cda2c6109f23f7528adc3dd))
+
+
 ## v11.0.0-dev.41 (2026-12-19)
 
 ### Chores
