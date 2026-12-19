@@ -75,12 +75,16 @@ def configs(n: int) -> dict[str, dict[str, Any]]:
 
 async def _burst(client: httpx.AsyncClient, url: str, n: int) -> float:
     start = time.perf_counter()
-    await asyncio.gather(*(client.post(url, content=b"{}") for _ in range(n)))
+    responses = await asyncio.gather(
+        *(client.post(url, content=b"{}") for _ in range(n))
+    )
+    for response in responses:
+        response.raise_for_status()
     return time.perf_counter() - start
 
 
 async def measure(url: str, n: int, args: dict[str, Any], idle: float) -> float:
-    async with httpx.AsyncClient(**args) as client:
+    async with httpx.AsyncClient(trust_env=False, **args) as client:
         await _burst(client, url, n)  # warm-up
         if idle:
             await asyncio.sleep(idle)  # noqa: TID251 - real idle gap
