@@ -1690,10 +1690,13 @@ class CamundaAsyncClient:
         self.auth_provider = auth_provider
 
         # Apply CAMUNDA_HTTP_MAX_CONNECTIONS pool limits unless the caller
-        # supplied an explicit ``limits`` entry in httpx_args.
+        # supplied an explicit ``limits`` entry in httpx_args. Without either,
+        # the pool (and admission bound) defaults to the configured worker
+        # concurrency (CAMUNDA_WORKER_MAX_CONCURRENT_JOBS) when set.
         kwargs["httpx_args"] = apply_http_max_connections(
             kwargs.get("httpx_args"),
             self.configuration.CAMUNDA_HTTP_MAX_CONNECTIONS,
+            self.configuration.CAMUNDA_WORKER_MAX_CONCURRENT_JOBS,
         )
 
         # Ensure every request gets auth headers via httpx event hooks.
