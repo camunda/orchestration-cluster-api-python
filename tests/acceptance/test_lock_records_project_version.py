@@ -8,12 +8,18 @@ Releases are tag-only (camunda/sdk-infra#157): python-semantic-release stamps th
 into ``pyproject.toml`` in the release workspace and commits nothing, so neither file is
 bumped by a release. A version changed by hand (for example the next-major stamp in
 RELEASE.md) must be relocked with ``uv lock`` in the same change.
+
+The files are read from git's HEAD, not the working tree: CI runs ``uv sync`` before the
+tests, and that would repair a stale lock in the working tree before this test reads it.
 """
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from packaging.version import Version
@@ -26,11 +32,20 @@ else:  # Python 3.10 has no tomllib; tomli is its backport.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _committed(path: str) -> dict[str, Any]:
+    blob = subprocess.run(
+        ["git", "show", f"HEAD:{path}"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout
+    return tomllib.loads(blob.decode("utf-8"))
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git on PATH")
 def test_uv_lock_records_the_project_version() -> None:
-    with (REPO_ROOT / "pyproject.toml").open("rb") as fh:
-        project = tomllib.load(fh)["project"]
-    with (REPO_ROOT / "uv.lock").open("rb") as fh:
-        packages = tomllib.load(fh)["package"]
+    project = _committed("pyproject.toml")["project"]
+    packages = _committed("uv.lock")["package"]
     (entry,) = [p for p in packages if p["name"] == project["name"]]
     assert Version(entry["version"]) == Version(project["version"]), (
         "uv.lock records a different project version than pyproject.toml; run `uv lock`"
