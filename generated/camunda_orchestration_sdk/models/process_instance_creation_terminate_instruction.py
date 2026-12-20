@@ -21,7 +21,10 @@ class ProcessInstanceCreationTerminateInstruction:
         after_element_id (str): The id of the element that, once completed or terminated, will cause the process to be
             terminated.
              Example: Activity_106kb.
-        type_ (str | Unset): The type of the runtime instruction Example: TERMINATE_PROCESS_INSTANCE.
+        type_ (str | Unset): The type of the runtime instruction. Optional since 8.9: an instruction without `type`
+            is treated as `TERMINATE_PROCESS_INSTANCE`. The discriminator cannot express this
+            default.
+             Example: TERMINATE_PROCESS_INSTANCE.
     """
 
     after_element_id: ElementId

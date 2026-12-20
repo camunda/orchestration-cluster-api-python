@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.0.0",
-  "specHash": "sha256:2ba4b2e67922b7989d24c165338dac444efc57bff910ff3dc4effae832b64b94",
+  "specHash": "sha256:cfb7ef9b5a5556b9776784cd6c2812de08181618e5f51d42dd9826e80fac8599",
   "semanticKeys": [
     {
       "name": "AgentDefinitionKey",
@@ -2379,6 +2379,10 @@
         {
           "branchType": "ref",
           "ref": "ProcessInstanceCreationTerminateInstruction"
+        },
+        {
+          "branchType": "ref",
+          "ref": "ProcessInstanceCreationStubCallActivitiesInstruction"
         }
       ],
       "stableId": "process-instance-creation-runtime-instruction"

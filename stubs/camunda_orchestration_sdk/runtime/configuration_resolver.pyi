@@ -256,7 +256,14 @@ class CamundaSdkConfiguration(BaseModel):
     )
     CAMUNDA_WORKER_MAX_CONCURRENT_JOBS: int | None = Field(
         default=None,
-        description="Default maximum concurrent jobs per worker.",
+        description=(
+            "Default maximum concurrent jobs per worker. When "
+            "`CAMUNDA_HTTP_MAX_CONNECTIONS` and an explicit ``limits`` entry are "
+            "both unset, the async client also uses it plus one (a slot for the "
+            "activation long poll) as its httpx ``max_connections`` (and "
+            "admission bound); keep-alive stays at the "
+            "httpx default."
+        ),
     )
     CAMUNDA_WORKER_REQUEST_TIMEOUT: int | None = Field(
         default=None,
