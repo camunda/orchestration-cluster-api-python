@@ -33365,6 +33365,8 @@ components:
           example: Activity_106kosb
         variables:
           $ref: '#/components/schemas/JobResultActivateElementVariables'
+      required:
+      - elementId
     JobUpdateRequest:
       type: object
       additionalProperties: false
