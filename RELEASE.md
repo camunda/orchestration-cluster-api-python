@@ -79,11 +79,10 @@ tag-only (camunda/sdk-infra#157): nothing is committed to the branch.
    committed spec changes any committed file (`Generation drift`)
 2. Determine the next version via semantic-release; on `stable/**`, check it stays on the
    branch's major and run the API compatibility gate
-3. Smoke-test a candidate wheel
-4. `semantic-release version --no-commit --no-changelog`: stamp the version into
+3. `semantic-release version --no-commit --no-changelog`: stamp the version into
    `pyproject.toml` in the release workspace and build, tag the tested commit, push only the
    tag, and create the GitHub release
-5. Smoke-test the built wheel, upload it to the GitHub release, and publish to PyPI
+4. Upload the built wheel to the GitHub release, and publish to PyPI
 
 The committed `pyproject.toml` version is not bumped, and `CHANGELOG.md` is frozen: release
 notes are on GitHub Releases. If the branch moves on during a run, the tag still goes on the
