@@ -59,21 +59,16 @@ uv run generate.py \
   --skip-tests
 ```
 
-Or via Make:
+Or via Make, which bundles the requested ref into `external-spec/` and then generates from it (`make generate` alone uses the committed spec):
 
 ```bash
-make generate SPEC_REF=45369-fix-spec
+make bundle-spec SPEC_REF=45369-fix-spec
+make generate
 ```
 
-### CI: temporary spec ref override
+### CI: the committed spec
 
-GitHub Actions defaults to generating against the upstream spec `main`. If the upstream spec `main` is temporarily broken and you need CI to use a different ref, workflows support a guarded override via **repo variables**:
-
-- `SPEC_REF_OVERRIDE`: the upstream spec ref to use (branch/tag/SHA)
-- `SPEC_REF_OVERRIDE_ACK`: must be set to `true`
-- `SPEC_REF_OVERRIDE_EXPIRES`: must be set to a date in `YYYY-MM-DD` format
-
-The guard will fail CI after the expiry date to prevent accidentally leaving a non-`main` spec pinned indefinitely.
+CI and releases never fetch the spec: they test and publish the committed `external-spec/` and `generated/`, and fail if regenerating from the committed spec changes any committed file. Upstream changes arrive through the **Spec sync** PR (`.github/workflows/spec-sync.yml`), which runs `make bundle-spec` and regenerates. To pin a branch to another upstream ref, change the `SPEC_REF` default (in `Makefile` and `scripts/bundle-spec.sh`) in a PR; the Spec sync runs the branch's own copy.
 
 ### Hooks (post-processing)
 
@@ -129,11 +124,11 @@ make itest
 
 ### API compatibility on stable branches
 
-`stable/N` regenerates from a moving upstream spec, so a release can change the public API without anyone reviewing it. `scripts/api_compat.py` compares the API of `generated/` with the newest non-prerelease `N.x.y` on PyPI and lists every change that would break code written against it: removed modules, classes, functions, attributes or enum members; new required parameters; narrowed parameter types; and result values that became wider (for example a response field turning `str | None` or `str | Unset`). Request models may widen; response models may narrow. Exit codes: `0` compatible, `1` breaking, `2` setup error.
+`stable/N` follows a moving upstream spec through its Spec sync PRs, so a spec change can change the public API. `scripts/api_compat.py` compares the API of `generated/` with the newest non-prerelease `N.x.y` on PyPI and lists every change that would break code written against it: removed modules, classes, functions, attributes or enum members; new required parameters; narrowed parameter types; and result values that became wider (for example a response field turning `str | None` or `str | Unset`). Request models may widen; response models may narrow. Exit codes: `0` compatible, `1` breaking, `2` setup error.
 
 - The `API compatibility` check runs on every PR to `stable/**` and compares it with its base branch, both regenerated from their checked-in bundled specs, so a PR answers only for its own changes.
 - The Publish workflow compares what it is about to release with the newest `N.x.y` on PyPI before releasing from `stable/**`.
-- If a break is intended (e.g. a bug fix that must change the API), apply the `api-break-approved` label to the PR. The check still lists the breaks but passes. The release gate accepts the label only on a PR merged into the release branch since the baseline release, and only for the API as of that PR's merge: a break added afterwards needs its own approval. For a break with no PR to label (upstream spec drift), re-run Publish manually with `api_break_approved`.
+- If a break is intended (e.g. a bug fix that must change the API), apply the `api-break-approved` label to the PR. The check still lists the breaks but passes. The release gate accepts the label only on a PR merged into the release branch since the baseline release, and only for the API as of that PR's merge: a break added afterwards needs its own approval. For a break with no PR to label, re-run Publish manually with `api_break_approved`.
 
 Run it locally with `make api-compat MAJOR=10`.
 

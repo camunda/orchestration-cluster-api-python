@@ -187,14 +187,13 @@ itest = [
 ]
 
 [tool.semantic_release]
+# Tag-only releases (camunda/sdk-infra#157): publish.yml runs `semantic-release version
+# --no-commit --no-changelog`, so the version is stamped into pyproject.toml in the release
+# workspace only, for this build, and the tag goes on the commit the workflow tested. The
+# committed version (and uv.lock's copy of it) is not bumped, and CHANGELOG.md is frozen:
+# release notes are on GitHub Releases.
 version_toml = ["pyproject.toml:project.version"]
-# uv.lock also records the project's version: relock and stage it so it lands in the
-# release commit. Otherwise the lock stays stale until the next push, and backport
-# regeneration rejects the relock (#521). Recipe from the python-semantic-release docs.
-# Chained with && so a failed relock or stage stops the release instead of being masked
-# by a later successful step.
-build_command = 'uv lock --upgrade-package "$PACKAGE_NAME" && git add uv.lock && uv build'
-commit_message = "chore(release): {version} [skip ci]"
+build_command = "uv build"
 upload_to_pypi = false
 upload_to_release = true
 tag_format = "v{version}"
@@ -215,7 +214,8 @@ prerelease = false
 # Standard semantic versioning:
 # Patch: fix, perf, revert
 # Minor: feat
-# Major: BREAKING CHANGE footer
+# Major: `!` in the header (feat!:). python-semantic-release still reads a BREAKING CHANGE
+# footer too, so the breaking-change guard rejects footers.
 [tool.semantic_release.commit_parser_options]
 allowed_tags = [
     "build",
