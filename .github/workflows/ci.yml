@@ -22,14 +22,14 @@ on:
 jobs:
   commitlint:
     if: github.event_name == 'pull_request'
-    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
 
   breaking-change-guard:
     if: github.event_name == 'pull_request'
-    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
 
   spec-ref-guard:
-    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
     with:
       spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.10' }}
       default-ref: 'stable/8.10'
@@ -38,7 +38,7 @@ jobs:
 
   bundle-spec:
     needs: spec-ref-guard
-    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
     with:
       spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.10' }}
 
@@ -160,7 +160,7 @@ jobs:
       - name: Start Integration Stack
         if: matrix.python-version == '3.12' || env.FULL_MATRIX == 'true'
         timeout-minutes: 10
-        uses: camunda/sdk-infra/actions/start-camunda@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+        uses: camunda/sdk-infra/actions/start-camunda@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
         with:
           docker-dir: docker
 
@@ -174,7 +174,7 @@ jobs:
 
       - name: Stop Integration Stack
         if: always() && (matrix.python-version == '3.12' || env.FULL_MATRIX == 'true')
-        uses: camunda/sdk-infra/actions/stop-camunda@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
+        uses: camunda/sdk-infra/actions/stop-camunda@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
         with:
           docker-dir: docker
           artifact-name: integration-docker-logs-py${{ matrix.python-version }}
