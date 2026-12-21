@@ -13,53 +13,24 @@ on:
     # Nightly full integration matrix (all supported Python versions).
     - cron: "0 3 * * *"
   workflow_dispatch:
-    inputs:
-      spec_ref:
-        description: "Git ref/branch/tag/SHA in camunda/camunda.git to fetch the OpenAPI spec from (temporary override)."
-        required: false
-        default: ""
 
+permissions:
+  contents: read
+
+# Every job uses the committed spec and generated SDK: upstream changes arrive only through
+# the Spec sync PR (spec-sync.yml), so a generation drift is the change's own. The
+# commitlint and breaking-change guard jobs live in pr-checks.yml.
 jobs:
-  commitlint:
-    if: github.event_name == 'pull_request'
-    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
-
-  breaking-change-guard:
-    if: github.event_name == 'pull_request'
-    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
-
-  spec-ref-guard:
-    uses: camunda/sdk-infra/.github/workflows/sdk-spec-ref-guard.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
-    with:
-      spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.10' }}
-      default-ref: 'stable/8.10'
-      ack: ${{ vars.SPEC_REF_OVERRIDE_ACK || '' }}
-      expires: ${{ vars.SPEC_REF_OVERRIDE_EXPIRES || '' }}
-
-  bundle-spec:
-    needs: spec-ref-guard
-    uses: camunda/sdk-infra/.github/workflows/sdk-bundle-spec.yml@6050b2ffb7d3d8468c118d1ebbd12dbebd104f82 # v1
-    with:
-      spec-ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.spec_ref) || vars.SPEC_REF_OVERRIDE || 'stable/8.10' }}
-
-  # Generate once, then test the same output on every Python version. The generator
-  # (openapi-python-client) needs Python >= 3.11 while the SDK supports 3.10, so the 3.10 leg
-  # cannot generate for itself -- and every leg should test identical bytes anyway (#384).
-  generate:
-    needs: bundle-spec
+  # Blocking: regenerate from the COMMITTED spec and fail when the committed generated SDK
+  # differs, so a generator or hook change lands with its regenerated output. The test legs
+  # then all test the committed bytes; the generator (openapi-python-client) needs
+  # Python >= 3.11, which is why it runs once here rather than in every leg (#384).
+  generation-drift:
+    name: Generation drift
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-
-      - name: Clear checked-in spec (prevent stale fallback)
-        run: rm -rf external-spec/bundled/*
-
-      - name: Download bundled spec
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundled-spec
-          path: external-spec/bundled/
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -71,17 +42,28 @@ jobs:
       - name: Generate SDK
         run: make generate-only
 
-      - name: Upload generated SDK
+      # Intent-to-add, so new generated files count as drift; comparing with HEAD keeps
+      # deleted files in the check and the patch too.
+      - name: Check generation drift
+        id: drift
+        run: |
+          git add -A -N
+          if ! git diff --quiet HEAD; then
+            echo 'drift=true' >> "$GITHUB_OUTPUT"
+            git diff HEAD --name-only | sed 's/^/CHANGED: /'
+            git diff HEAD > "${RUNNER_TEMP}/generation-drift.patch"
+            echo '::error::Regeneration from the committed spec changed committed files. Run make generate-local and commit, or apply the uploaded generation-drift patch.'
+            exit 1
+          fi
+
+      - name: Upload drift patch
+        if: failure() && steps.drift.outputs.drift == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: generated-sdk
-          path: |
-            generated/
-            stubs/
-          if-no-files-found: error
+          name: generation-drift
+          path: ${{ runner.temp }}/generation-drift.patch
 
   test:
-    needs: [bundle-spec, generate]
     runs-on: ubuntu-latest
     # Backstop only; the integration steps below carry their own tighter timeouts. Without
     # this the job inherits GitHub's 6h default.
@@ -94,35 +76,17 @@ jobs:
       # dispatch. On PRs and branch pushes, integration runs only on the pinned version
       # (3.12) to save CI time, while unit/acceptance tests still run on every version.
       FULL_MATRIX: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-      # The snapshot is the server half of the same upstream point the spec above is
-      # bundled from. Pinning one without the other puts the client and the server on
-      # opposite sides of a rename, which surfaces as an await-completion timeout
-      # rather than as drift -- so if this stops tracking, SPEC_REF must stop too.
-      #
-      # This narrows the skew window rather than closing it: the snapshot is rebuilt
-      # periodically, so a bundle taken just after an upstream merge can outrun the
-      # published image by a few hours. That failure is self-clearing on the next
-      # build, and it names upstream rather than the PR.
-      #
-      # A SPEC_REF override has no matching published image when it names a branch,
-      # so it keeps the snapshot and accepts the skew -- which is what the override's
-      # required ack/expiry is for. Set CAMUNDA_IMAGE_OVERRIDE alongside the spec
-      # override when testing a ref that does have one (a release tag).
+      # The snapshot is the server half of the upstream line the committed spec tracks.
+      # The Spec sync PR keeps the spec within about an hour of upstream main; a rename
+      # the spec has not caught up with surfaces as an await-completion timeout, and
+      # clears once the sync PR merges. Set CAMUNDA_IMAGE_OVERRIDE to test against a
+      # released image instead.
       CAMUNDA_DOCKER_IMAGE_VERSION: ${{ vars.CAMUNDA_IMAGE_OVERRIDE || '8.10-SNAPSHOT' }}
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v6
-
-      - name: Clear checked-in spec (prevent stale fallback)
-        run: rm -rf external-spec/bundled/*
-
-      - name: Download bundled spec
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundled-spec
-          path: external-spec/bundled/
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -142,17 +106,6 @@ jobs:
           EXPECTED: ${{ matrix.python-version }}
         run: |
           uv run python -c "import os, sys; v = '%d.%d' % sys.version_info[:2]; print('Python', sys.version); sys.exit(0 if v == os.environ['EXPECTED'] else 'leg runs Python %s, expected %s' % (v, os.environ['EXPECTED']))"
-
-      # Replace, not overlay: the checkout carries the committed output, and files that this
-      # generation no longer produces must not linger (make generate-only starts clean too).
-      - name: Clear committed generated SDK
-        run: rm -rf generated stubs
-
-      - name: Download generated SDK
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: generated-sdk
-          path: .
 
       - name: Run unit tests (acceptance)
         run: make test

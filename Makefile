@@ -1,7 +1,7 @@
 .PHONY: install generate generate-only generate-local clean test itest itest-deps itest-only itest-local docs-api docs-md docs-link-check bundle-spec typecheck-examples clean-docs preview-docs sync-readme sync-readme-check check escape-hatch-check escape-hatch-update api-compat
 
 # Git ref/branch/tag/SHA in https://github.com/camunda/camunda.git to fetch the OpenAPI spec from.
-# Override like: `make generate SPEC_REF=45369-fix-spec`
+# Override like: `make bundle-spec SPEC_REF=45369-fix-spec`
 SPEC_REF ?= stable/8.10
 
 BUNDLED_SPEC = external-spec/bundled/rest-api.bundle.json
@@ -16,16 +16,9 @@ install:
 bundle-spec:
 	SPEC_REF=$(SPEC_REF) bash scripts/bundle-spec.sh
 
-# Generate using the pre-bundled spec from camunda-schema-bundler
-generate: clean install bundle-spec
-	uv run generate.py --generator openapi-python-client --config generator-config-python-client.yaml --skip-tests --bundled-spec $(BUNDLED_SPEC)
-	uv run ruff format generated/ stubs/
-	uv run ruff check generated/ --fix
-	uv run ty check
-	uv run ty check examples/
-	uv run pytest -q tests/acceptance
-	uv run python scripts/sync-readme-snippets.py --check
-	uv run scripts/generate_config_reference.py
+# Regenerate from the committed spec bundle, as CI and releases do. To pick up upstream
+# changes, run `make bundle-spec` first; the Spec sync PR does exactly that.
+generate: generate-local
 
 # Generate using already-bundled spec (skip fetch, fast local iteration).
 # Pure generation only — no validation and no dependency install. CI installs

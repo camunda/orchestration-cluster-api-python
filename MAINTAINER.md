@@ -436,13 +436,13 @@ version_toml = ["pyproject.toml:project.version"]
 build_command = "uv build"
 ```
 
-Version is stored in `pyproject.toml` under `project.version`.
+Releases are tag-only (camunda/sdk-infra#157): `publish.yml` runs `semantic-release version --no-commit --no-changelog`, which stamps the version into `pyproject.toml` under `project.version` in the release workspace only, builds, tags the tested commit and pushes only the tag. Versions come from the tags; the committed `project.version` is not bumped, and `CHANGELOG.md` is frozen (release notes are on GitHub Releases).
 
 ### PSR limitation: major bumps on prerelease branches
 
-`python-semantic-release` **does not apply major version bumps on prerelease branches**. On `main` (a prerelease branch), a `BREAKING CHANGE` commit is correctly parsed by the `AngularCommitParser` (it reports `bump: major`), but PSR suppresses the major bump and only increments the dev counter. For example, if the current version is `9.0.0-dev.5`, a `BREAKING CHANGE` commit produces `9.0.0-dev.6` — not `10.0.0-dev.1`.
+`python-semantic-release` **does not apply major version bumps on prerelease branches**. On `main` (a prerelease branch), a breaking commit (`feat!:`) is correctly parsed (it reports `bump: major`), but PSR suppresses the major bump and only increments the dev counter. For example, if the current version is `9.0.0-dev.5`, a `feat!:` commit produces `9.0.0-dev.6` — not `10.0.0-dev.1`.
 
-This means you **cannot** use a `BREAKING CHANGE` commit to jump from one major to the next on `main`. Instead, you must manually stamp the version in `pyproject.toml` and create a matching git tag. PSR then increments from that stamped version going forward.
+This means you **cannot** use a breaking commit to jump from one major to the next on `main`. Instead, you must manually stamp the version in `pyproject.toml` and create a matching git tag. PSR then increments from that stamped version going forward.
 
 **Example** — bumping main from 9.x to 10.x:
 
@@ -459,7 +459,7 @@ After this, PSR will publish `10.0.0-dev.1`, `10.0.0-dev.2`, etc. on subsequent 
 
 > **Tag format**: PSR uses SemVer-style prerelease tags (`v10.0.0-dev.0`), **not** PEP 440 format (`v10.0.0.dev0`). Using the wrong format causes PSR to ignore the tag and fall back to the previous version.
 
-This limitation does **not** affect stable branches (`prerelease = false`), where major bumps from `BREAKING CHANGE` commits work as expected.
+This limitation does **not** affect stable branches (`prerelease = false`), where major bumps from breaking (`feat!:`) commits work as expected.
 
 ---
 
