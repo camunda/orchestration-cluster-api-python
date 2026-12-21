@@ -1,4 +1,5 @@
 from __future__ import annotations
+from camunda_orchestration_sdk._required_fields import RequiredFields
 from camunda_orchestration_sdk.semantic_types import ElementId
 
 from collections.abc import Mapping
@@ -24,11 +25,11 @@ class JobResultActivateElement:
     that element.
 
         Attributes:
-            element_id (str | Unset): The element ID to activate. Example: Activity_106kosb.
+            element_id (str): The element ID to activate. Example: Activity_106kosb.
             variables (JobResultActivateElementVariables | None | Unset): Variables for the element.
     """
 
-    element_id: ElementId | Unset = UNSET
+    element_id: ElementId
     variables: JobResultActivateElementVariables | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
@@ -51,9 +52,11 @@ class JobResultActivateElement:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if element_id is not UNSET:
-            field_dict["elementId"] = element_id
+        field_dict.update(
+            {
+                "elementId": element_id,
+            }
+        )
         if variables is not UNSET:
             field_dict["variables"] = variables
 
@@ -65,12 +68,8 @@ class JobResultActivateElement:
             JobResultActivateElementVariables,  # noqa: PLC0415
         )
 
-        d = dict(src_dict)
-        element_id = (
-            ElementId(_val)
-            if (_val := d.pop("elementId", UNSET)) is not UNSET
-            else UNSET
-        )
+        d = RequiredFields(src_dict, cls.__name__)
+        element_id = ElementId(d.pop_required("elementId"))
 
         def _parse_variables(
             data: object,

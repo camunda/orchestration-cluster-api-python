@@ -14,7 +14,7 @@ T = TypeVar("T", bound="JobResultActivateElement")
 
 @_attrs_define
 class JobResultActivateElement:
-    element_id: ElementId | Unset = UNSET
+    element_id: ElementId
     variables: JobResultActivateElementVariables | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
