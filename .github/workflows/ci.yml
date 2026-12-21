@@ -113,7 +113,7 @@ jobs:
       - name: Start Integration Stack
         if: matrix.python-version == '3.12' || env.FULL_MATRIX == 'true'
         timeout-minutes: 10
-        uses: camunda/sdk-infra/actions/start-camunda@b89cbd00303265f10900b3ac5c465ed3b94fde24 # v1
+        uses: camunda/sdk-infra/actions/start-camunda@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
         with:
           docker-dir: docker
 
@@ -127,7 +127,7 @@ jobs:
 
       - name: Stop Integration Stack
         if: always() && (matrix.python-version == '3.12' || env.FULL_MATRIX == 'true')
-        uses: camunda/sdk-infra/actions/stop-camunda@b89cbd00303265f10900b3ac5c465ed3b94fde24 # v1
+        uses: camunda/sdk-infra/actions/stop-camunda@791217f0d5539909a634a8e250b32be3f4339bc1 # v1
         with:
           docker-dir: docker
           artifact-name: integration-docker-logs-py${{ matrix.python-version }}
