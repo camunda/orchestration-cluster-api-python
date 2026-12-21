@@ -6,6 +6,7 @@ from camunda_orchestration_sdk.semantic_types import (
     ProcessInstanceKey,
     TenantId,
 )
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar
 from attrs import define as _attrs_define
@@ -40,6 +41,7 @@ class ElementInstanceWaitStateResult:
         | TimerWaitStateDetails
         | UserTaskWaitStateDetails
     )
+    start_date: datetime.datetime | None
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )

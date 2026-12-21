@@ -28686,6 +28686,7 @@ components:
           - processInstanceKey
           - rootProcessInstanceKey
           - elementId
+          - startDate
         order:
           $ref: '#/components/schemas/SortOrderEnum'
       required:
@@ -29466,6 +29467,7 @@ components:
       - elementType
       - processInstanceKey
       - rootProcessInstanceKey
+      - startDate
       - tenantId
       properties:
         rootProcessInstanceKey:
@@ -29566,6 +29568,19 @@ components:
           - $ref: '#/components/schemas/TimerWaitStateDetails'
           - $ref: '#/components/schemas/SignalWaitStateDetails'
           - $ref: '#/components/schemas/ConditionWaitStateDetails'
+        startDate:
+          description: 'The date when the element instance entered this wait state.
+            Can be null for wait
+
+            states that were created before this property was introduced.
+
+            '
+          nullable: true
+          type: string
+          format: date-time
+      x-properties-added-in-version:
+      - propertyName: startDate
+        addedInVersion: '8.11'
     WaitStateDetails:
       x-polymorphic-schema: true
       description: Wait-state-specific details of an element instance.
