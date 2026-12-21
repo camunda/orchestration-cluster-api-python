@@ -54,8 +54,9 @@ jobs:
         uv.lock
 
   # Spec-sync PRs (spec-sync.yml): one per release branch, titled with the conventional
-  # commit that releases them. A feat on a stable branch, and any breaking change, waits
-  # for a human (camunda/sdk-infra#157).
+  # commit that releases them. A feat on a stable branch, and any breaking change there,
+  # waits for a human (camunda/sdk-infra#157). On main, the prerelease line, a breaking
+  # change only moves to the next dev release, so `feat!` merges too.
   auto-merge-spec-sync:
     permissions:
       contents: read
@@ -72,7 +73,7 @@ jobs:
       agent-branch-prefix: spec-sync/
       merge-policy: |
         stable/*: chore fix
-        main: chore fix feat
+        main: chore fix feat feat!
       # The generated paths in .github/backport.yml, plus the examples the follow-up
       # agent adds for new operations.
       allowed-paths: |
