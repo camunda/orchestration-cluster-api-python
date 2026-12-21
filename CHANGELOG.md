@@ -1,3 +1,7 @@
+> **This file is no longer updated.** Release notes for later versions are on
+> [GitHub Releases](https://github.com/camunda/orchestration-cluster-api-python/releases):
+> releases no longer commit to the release branch (camunda/sdk-infra#157).
+
 # CHANGELOG
 
 <!-- version list -->
