@@ -7,6 +7,7 @@ from camunda_orchestration_sdk.semantic_types import (
     TenantId,
 )
 
+import datetime
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
@@ -14,6 +15,7 @@ from attrs import define as _attrs_define
 
 from ..types import str_any_dict_factory
 from attrs import field as _attrs_field
+from dateutil.parser import isoparse
 
 from ..models.element_instance_wait_state_result_element_type import (
     ElementInstanceWaitStateResultElementType,
@@ -47,6 +49,9 @@ class ElementInstanceWaitStateResult:
         bpmn_process_id (str): The BPMN process ID of the process definition associated to this element instance.
         details (ConditionWaitStateDetails | JobWaitStateDetails | MessageWaitStateDetails | SignalWaitStateDetails |
             TimerWaitStateDetails | UserTaskWaitStateDetails): Wait-state-specific details, resolved by waitStateType.
+        start_date (datetime.datetime | None): The date when the element instance entered this wait state. Can be null
+            for wait
+            states that were created before this property was introduced.
     """
 
     root_process_instance_key: None | ProcessInstanceKey
@@ -64,6 +69,7 @@ class ElementInstanceWaitStateResult:
         | TimerWaitStateDetails
         | UserTaskWaitStateDetails
     )
+    start_date: datetime.datetime | None
     additional_properties: dict[str, Any] = _attrs_field(
         init=False, factory=str_any_dict_factory
     )
@@ -112,6 +118,12 @@ class ElementInstanceWaitStateResult:
         else:
             details = self.details.to_dict()
 
+        start_date: None | str
+        if isinstance(self.start_date, datetime.datetime):
+            start_date = self.start_date.isoformat()
+        else:
+            start_date = self.start_date
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -124,6 +136,7 @@ class ElementInstanceWaitStateResult:
                 "tenantId": tenant_id,
                 "bpmnProcessId": bpmn_process_id,
                 "details": details,
+                "startDate": start_date,
             }
         )
 
@@ -265,6 +278,21 @@ class ElementInstanceWaitStateResult:
 
         details = _parse_details(d.pop_required("details"))
 
+        def _parse_start_date(data: object) -> datetime.datetime | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                start_date_type_0 = isoparse(data)
+
+                return start_date_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None, data)
+
+        start_date = _parse_start_date(d.pop_required("startDate"))
+
         element_instance_wait_state_result = cls(
             root_process_instance_key=root_process_instance_key,
             process_instance_key=process_instance_key,
@@ -274,6 +302,7 @@ class ElementInstanceWaitStateResult:
             tenant_id=tenant_id,
             bpmn_process_id=bpmn_process_id,
             details=details,
+            start_date=start_date,
         )
 
         element_instance_wait_state_result.additional_properties = d

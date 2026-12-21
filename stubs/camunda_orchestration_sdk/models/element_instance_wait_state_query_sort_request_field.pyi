@@ -5,4 +5,5 @@ class ElementInstanceWaitStateQuerySortRequestField(str, Enum):
     ELEMENTINSTANCEKEY = "elementInstanceKey"
     PROCESSINSTANCEKEY = "processInstanceKey"
     ROOTPROCESSINSTANCEKEY = "rootProcessInstanceKey"
+    STARTDATE = "startDate"
     def __str__(self) -> str: ...
