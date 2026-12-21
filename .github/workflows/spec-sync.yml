@@ -42,7 +42,8 @@ jobs:
       # main is the prerelease (dev) line: a breaking spec change only moves it to the
       # next dev release, so it is approved rather than held for a human.
       breaking-branches: main
-      # Add stable/N here (synced daily) once that branch carries the spec-sync
-      # settings in .github/sdk-agent.yml and .github/backport.yml.
-      daily-branches: ''
+      # Synced once a day (and on every manual run). A branch listed here must carry
+      # the spec-sync settings in .github/sdk-agent.yml and .github/backport.yml.
+      daily-branches: |
+        stable/10
       branch: ${{ inputs.branch }}
