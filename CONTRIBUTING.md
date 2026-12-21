@@ -69,10 +69,11 @@ uv run generate.py \
   --skip-tests
 ```
 
-Or via Make:
+Or via Make, which bundles the requested ref into `external-spec/` and then generates from it (`make generate` alone uses the committed spec):
 
 ```bash
-make generate SPEC_REF=45369-fix-spec
+make bundle-spec SPEC_REF=45369-fix-spec
+make generate
 ```
 
 ### CI: the committed spec
