@@ -69,7 +69,8 @@ def apply(source: str, wire_name: str, default: str) -> str:
     if patched in source:
         return source
     bare = re.compile(r'\bd\.pop\("' + re.escape(wire_name) + r'"\)')
-    updated, count = bare.subn(patched, source)
+    # A callable, so backslashes in the default (a repr'd string) are kept as written.
+    updated, count = bare.subn(lambda _m: patched, source)
     if count != 1:
         raise SystemExit(
             f'hook 0460: expected exactly one d.pop("{wire_name}"), found {count}; '

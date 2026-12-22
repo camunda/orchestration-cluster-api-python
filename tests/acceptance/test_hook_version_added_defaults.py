@@ -185,3 +185,14 @@ def test_dates_survive_the_pre_gen_allof_flattening() -> None:
 )
 def test_list_and_object_defaults_from_the_spec_win(prop: dict, expected: str) -> None:
     assert _hook.default_literal({}, prop) == expected
+
+
+@pytest.mark.parametrize("value", ["C:\\new", "line\nbreak", ["a\\b"]])
+def test_defaults_are_patched_into_the_source_exactly(value: object) -> None:
+    literal = _hook.default_literal({}, {"type": "string", "default": value})
+    patched = _hook._load("0460_version_skew_defaults").apply(
+        'x = d.pop("f")\n', "f", literal
+    )
+    namespace: dict[str, object] = {}
+    exec(patched.replace("d.pop", "{}.get"), namespace)
+    assert namespace["x"] == value
