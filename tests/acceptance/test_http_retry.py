@@ -949,3 +949,69 @@ def test_unknown_outcome_is_preserved_on_ordinary_budget_exhaustion() -> None:
             invoke, 2, ManualClock(), _R(1), retry_unknown_outcome=True
         )
     assert info.value.status_code == 504
+
+
+# Any terminal rejection after an earlier unknown outcome -- an HTTP client error (409,
+# 400, 404) or the SDK's own admission rejection -- must also surface that unknown
+# outcome, in both retry loops, without retrying the terminal rejection.
+def _terminal_rejections() -> list[Callable[[], Exception]]:
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    class _E(Exception):
+        def __init__(self, status_code: int) -> None:
+            super().__init__(status_code)
+            self.status_code = status_code
+
+    return [
+        lambda: _E(409),
+        lambda: _E(400),
+        lambda: _E(404),
+        lambda: PoolOverflowError("pool full"),
+    ]
+
+
+class _Unknown(Exception):
+    status_code = 504
+
+
+@pytest.mark.parametrize("idx", range(4))
+def test_unknown_outcome_is_preserved_before_terminal_rejection_sync(idx: int) -> None:
+    from camunda_orchestration_sdk.runtime.http_retry import call_with_retry_sync
+
+    seq = iter([_Unknown(), _terminal_rejections()[idx](), _Unknown()])
+    calls = 0
+
+    def invoke() -> None:
+        nonlocal calls
+        calls += 1
+        raise next(seq)
+
+    with pytest.raises(_Unknown) as info:
+        call_with_retry_sync(
+            invoke, 5, ManualClock(), SeededRandom(1), retry_unknown_outcome=True
+        )
+    assert info.value.__cause__ is not None
+    assert calls == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("idx", range(4))
+async def test_unknown_outcome_is_preserved_before_terminal_rejection_async(
+    idx: int,
+) -> None:
+    from camunda_orchestration_sdk.runtime.http_retry import call_with_retry_async
+
+    seq = iter([_Unknown(), _terminal_rejections()[idx](), _Unknown()])
+    calls = 0
+
+    async def invoke() -> None:
+        nonlocal calls
+        calls += 1
+        raise next(seq)
+
+    with pytest.raises(_Unknown) as info:
+        await call_with_retry_async(
+            invoke, 5, ManualClock(), SeededRandom(1), retry_unknown_outcome=True
+        )
+    assert info.value.__cause__ is not None
+    assert calls == 2
