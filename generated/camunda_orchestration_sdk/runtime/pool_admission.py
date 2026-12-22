@@ -324,6 +324,10 @@ class _AdmissionGate:
         self._waiters: deque[tuple[int, asyncio.Future[bool]]] = deque()
         #: Granted, not yet confirmed tickets -> whether the grant was revoked.
         self._granted: dict[int, bool] = {}
+        #: Revoked tickets whose owners have not resumed yet -> their queue
+        #: entry. A revoked grant re-enters the queue at once, in ticket order,
+        #: so it keeps its place against later waiters and fresh arrivals.
+        self._parked: dict[int, asyncio.Future[bool]] = {}
 
     @property
     def _value(self) -> int:
@@ -349,13 +353,17 @@ class _AdmissionGate:
     async def acquire(self, ticket: int | None = None) -> Literal[True]:
         if ticket is None:
             ticket = self.new_ticket()
-        if not self.locked():
+        parked = self._parked.pop(ticket, None)
+        if parked is not None:
+            fut = parked  # already queued in its original position
+        elif not self.locked():
             self._held += 1
             self._granted[ticket] = False
             return True
-        fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        else:
+            fut = asyncio.get_running_loop().create_future()
+            self._enqueue(ticket, fut)
         entry = (ticket, fut)
-        self._enqueue(ticket, fut)
         try:
             await fut
         except BaseException:
@@ -388,16 +396,43 @@ class _AdmissionGate:
             newest = max(pending)
             self._granted[newest] = True
             self._held -= 1
+            # Re-queue the revoked grant now, so nothing queued or arriving
+            # after it can take the permits it gave back.
+            fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+            self._enqueue(newest, fut)
+            self._parked[newest] = fut
             if newest == ticket:
                 break
         revoked = self._granted.pop(ticket, False)
+        if not revoked:
+            # Re-granted from its parked place before its owner resumed.
+            self._parked.pop(ticket, None)
         return not revoked
+
+    def drop_parked(self, ticket: int) -> None:
+        """Give up a revoked ticket's queue place (its owner will not re-queue)."""
+
+        fut = self._parked.pop(ticket, None)
+        if fut is None:
+            return
+        if fut.done() and not fut.cancelled():
+            self.cancel_grant(ticket)  # re-granted before the owner gave up
+            return
+        fut.cancel()
+        try:
+            self._waiters.remove((ticket, fut))
+        except ValueError:
+            pass
+        self._wake()
 
     def cancel_grant(self, ticket: int | None = None) -> None:
         """Return an unconfirmed grant (a no-op for one already revoked)."""
 
         if ticket is not None and self._granted.pop(ticket, False):
-            return  # revoked: its permit is already back
+            self.drop_parked(ticket)  # revoked: its permit is already back
+            return
+        if ticket is not None:
+            self._parked.pop(ticket, None)  # re-granted: its queue entry is spent
         self.release()
 
     def release(self) -> None:
@@ -537,7 +572,11 @@ class AsyncPoolAdmission:
 
         ticket = self._semaphore.new_ticket()
         while True:
-            policy_at = await self._acquire(request, policy_at, ticket)
+            try:
+                policy_at = await self._acquire(request, policy_at, ticket)
+            except BaseException:
+                self._semaphore.drop_parked(ticket)
+                raise
             if revalidate is not None:
                 try:
                     revalidate()
@@ -770,7 +809,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         # An origin that never got (or no longer has) a connection constrains
         # nothing once its last request is gone, e.g. a first request that
         # failed or was rejected before connecting.
-        if self.stream_aware and not _pooled_connections(self.inner, origin):
+        if self.stream_aware and not _live_connections(self.inner, origin):
             self.admission.forget_bound(self, origin)
             self._bound_origins.discard(origin)
 
@@ -801,7 +840,9 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
 
         for key in list(self._bound_origins):
             if key != keep and key not in self._active:
-                if not _pooled_connections(self.inner, key):
+                # Only live connections count: httpcore keeps expired
+                # entries until its own pool's next cleanup.
+                if not _live_connections(self.inner, key):
                     self.admission.forget_bound(self, key)
                     self._bound_origins.discard(key)
 
