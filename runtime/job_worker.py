@@ -1453,6 +1453,13 @@ class JobWorker:
     async def poll_loop(self):
         """Background polling loop - always async"""
         while self.running:
+            # While an auth window is open, only one probe per window may go out: a
+            # transient failure on the probe must not shorten the window (contract
+            # trace transient-error-during-auth-backoff).
+            auth_wait = self._auth_probe_wait_s()
+            if auth_wait > 0:
+                await self._clock.sleep(auth_wait)
+                continue
             try:
                 # Non-blocking HTTP poll using httpx
                 jobs = await self._poll_for_jobs()
@@ -1529,6 +1536,13 @@ class JobWorker:
         """Record a 401/403 in the kernel auth machine; return the wait before the next probe."""
         out, self._auth = kernel.auth_step(self._auth, "rejected", self._now_ms())
         return out.wait_ms / 1000.0
+
+    def _auth_probe_wait_s(self) -> float:
+        """Ask the kernel auth machine for a probe; return 0 if allowed, else the wait."""
+        out, self._auth = kernel.auth_step(self._auth, "probe", self._now_ms())
+        if out.probe_allowed:
+            return 0.0
+        return max(out.wait_ms, 1) / 1000.0
 
     def _auth_request_ok(self) -> None:
         out, self._auth = kernel.auth_step(self._auth, "requestOk", self._now_ms())
