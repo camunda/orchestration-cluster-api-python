@@ -158,7 +158,8 @@ def default_literal(schemas: dict, prop: dict) -> str | None:
     if prop.get("nullable") or resolved.get("nullable"):
         return "None"
     default = prop.get("default", resolved.get("default"))
-    if isinstance(default, (bool, int, float, str)):
+    # JSON values map onto Python literals; a JSON null default is no default.
+    if isinstance(default, (bool, int, float, str, list, dict)):
         return repr(default)
     kind = resolved.get("type")
     if kind == "boolean":
