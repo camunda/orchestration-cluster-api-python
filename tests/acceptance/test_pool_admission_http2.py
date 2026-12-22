@@ -674,3 +674,26 @@ def test_queued_request_revalidates_bound_after_reconnect() -> None:
         assert admission.in_flight == 0
 
     asyncio.run(run())
+
+
+def test_cancelled_waiters_do_not_accumulate() -> None:
+    """Cancelled waiters are pruned on cancellation, not left in the queue until
+    they reach its head: many cancellations behind a held permit stay bounded."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(1, wait_timeout_s=10.0)
+        await admission.acquire()
+        for _ in range(50):
+            waiters = [asyncio.ensure_future(admission.acquire()) for _ in range(20)]
+            await asyncio.sleep(0)
+            for w in waiters:
+                w.cancel()
+            await asyncio.gather(*waiters, return_exceptions=True)
+            assert admission.waiting == 0
+            assert len(admission._semaphore._waiters) == 0
+        assert admission.in_flight == 1
+        admission.release()
+        await admission.acquire()
+
+    asyncio.run(run())
