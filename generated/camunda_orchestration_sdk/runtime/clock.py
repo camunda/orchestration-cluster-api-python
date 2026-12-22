@@ -586,3 +586,15 @@ class EngineClock:
 def _pin_request(at: float) -> ClockPinRequest:
     # The engine takes epoch milliseconds; this clock speaks seconds.
     return ClockPinRequest(timestamp=int(at * 1000))
+
+
+def monotonic_elapsed_since(start: float | None = None) -> float:
+    """Seconds on the monotonic clock, for local liveness bounds only.
+
+    With no argument, returns a reference instant; with one, the seconds elapsed since it.
+    Unlike :data:`live_clock`, it never follows wall-clock corrections, so a bounded wait
+    measured with it can neither end early nor overrun. Never use it for anything that
+    must follow the engine or an injected clock.
+    """
+    now = _time.monotonic()  # noqa: TID251 — local elapsed-time bound, never engine time
+    return now if start is None else now - start

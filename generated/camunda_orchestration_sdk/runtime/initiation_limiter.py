@@ -14,15 +14,17 @@ A slot is held for the whole call, retries included, and is released when the ca
 returns or raises. The decisions come from the contract kernel
 (``initiation_acquire`` / ``initiation_release``).
 
-The wait is a liveness bound, so it is measured on the live clock, never the injected
-one: pinning the client's clock must not be able to hang a blocked caller.
+The wait is a liveness bound, so it is measured on ``time.monotonic()``, never the
+injected clock or wall time: pinning the client's clock or a wall-clock correction must
+not hang a blocked caller or reject it early. The timer starts only once the caller
+finds the limiter full, so a free slot is always taken.
 """
 
 from __future__ import annotations
 
 import asyncio
 import threading
-from .clock import live_clock
+from .clock import monotonic_elapsed_since
 
 from . import contract_kernel as kernel
 
@@ -91,10 +93,12 @@ class SyncInitiationLimiter:
         """Take a slot or raise :class:`InitiationLimitError`. Returns whether a slot is held."""
         if not self._state.enabled:
             return False
-        start = live_clock.now()
+        start: float | None = None
         with self._cond:
             while True:
-                waited_ms = int((live_clock.now() - start) * 1000)
+                waited_ms = (
+                    0 if start is None else int(monotonic_elapsed_since(start) * 1000)
+                )
                 admission, self._state = kernel.initiation_acquire(
                     self._state, waited_ms
                 )
@@ -106,6 +110,8 @@ class SyncInitiationLimiter:
                         max_in_flight=self._state.cap,
                         waited_ms=waited_ms,
                     )
+                if start is None:
+                    start = monotonic_elapsed_since()
                 remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
                 # Wake at the deadline at the latest, so it is never overrun unseen.
                 self._cond.wait(timeout=max(remaining, 0.001))
@@ -113,15 +119,23 @@ class SyncInitiationLimiter:
     def release(self) -> None:
         with self._cond:
             self._state = kernel.initiation_release(self._state)
-            self._cond.notify()
+            # Wake every waiter: one whose deadline has passed rejects without taking
+            # the slot, so a single notify could strand a waiter with time left.
+            self._cond.notify_all()
 
 
 class AsyncInitiationLimiter:
-    """Limiter for the async client (one event loop)."""
+    """Limiter for the async client (one event loop).
+
+    State changes run without awaiting, so they are atomic on the event loop and need
+    no lock. Waiters park on per-waiter futures via ``asyncio.wait``, which never
+    swallows the caller's cancellation (unlike ``wait_for`` on CPython < 3.12), and
+    :meth:`release` never suspends, so a cancelled caller always returns its slot.
+    """
 
     def __init__(self, max_in_flight: int, overflow: str, max_wait_ms: int) -> None:
         self._state = make_limiter_state(max_in_flight, overflow, max_wait_ms)
-        self._cond: asyncio.Condition | None = None
+        self._waiters: list[asyncio.Future[None]] = []
 
     @property
     def enabled(self) -> bool:
@@ -131,39 +145,41 @@ class AsyncInitiationLimiter:
     def in_flight(self) -> int:
         return self._state.in_flight
 
-    def _condition(self) -> asyncio.Condition:
-        if self._cond is None:
-            self._cond = asyncio.Condition()
-        return self._cond
-
     async def acquire(self, operation_id: str | None = None) -> bool:
         """Take a slot or raise :class:`InitiationLimitError`. Returns whether a slot is held."""
         if not self._state.enabled:
             return False
-        cond = self._condition()
-        start = live_clock.now()
-        async with cond:
-            while True:
-                waited_ms = int((live_clock.now() - start) * 1000)
-                admission, self._state = kernel.initiation_acquire(
-                    self._state, waited_ms
+        start: float | None = None
+        loop = asyncio.get_running_loop()
+        while True:
+            waited_ms = (
+                0 if start is None else int(monotonic_elapsed_since(start) * 1000)
+            )
+            admission, self._state = kernel.initiation_acquire(self._state, waited_ms)
+            if admission == "admitted":
+                return True
+            if admission == "rejected":
+                raise InitiationLimitError(
+                    operation_id=operation_id,
+                    max_in_flight=self._state.cap,
+                    waited_ms=waited_ms,
                 )
-                if admission == "admitted":
-                    return True
-                if admission == "rejected":
-                    raise InitiationLimitError(
-                        operation_id=operation_id,
-                        max_in_flight=self._state.cap,
-                        waited_ms=waited_ms,
-                    )
-                remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
-                try:
-                    await asyncio.wait_for(cond.wait(), timeout=max(remaining, 0.001))
-                except asyncio.TimeoutError:
-                    pass
+            if start is None:
+                start = monotonic_elapsed_since()
+            remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
+            fut: asyncio.Future[None] = loop.create_future()
+            self._waiters.append(fut)
+            try:
+                # Wake at the deadline at the latest. Cancellation propagates.
+                await asyncio.wait({fut}, timeout=max(remaining, 0.001))
+            finally:
+                self._waiters.remove(fut)
+                if not fut.done():
+                    fut.cancel()
 
     async def release(self) -> None:
-        cond = self._condition()
-        async with cond:
-            self._state = kernel.initiation_release(self._state)
-            cond.notify()
+        # No await before the state change: cancellation cannot interrupt it.
+        self._state = kernel.initiation_release(self._state)
+        for fut in self._waiters:
+            if not fut.done():
+                fut.set_result(None)
