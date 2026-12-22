@@ -22,6 +22,7 @@ TRACES_DIR = Path(__file__).parent / "contract_traces"
 TRACE_FILES = (
     "auth.json",
     "backpressure.json",
+    "falcon_link.json",
     "handler.json",
     "http_gate.json",
     "initiation.json",
@@ -33,6 +34,8 @@ TRACE_FILES = (
     "slots.json",
     "transport_pool.json",
 )
+# Not a step machine: replayed by test_defaults_trace below, against the SDK's own settings.
+DEFAULTS_TRACE = "defaults.json"
 
 Json = dict[str, Any]
 
@@ -407,6 +410,16 @@ def _machine(
                 initial["maxWaitMs"],
             )
         return pool, _transport_pool, _pool_json
+    if name == "falconLink":
+        link = k.make_falcon_link(
+            initial["baseMs"],
+            initial["capMs"],
+            initial["maxFailures"],
+            initial["reprobeMs"],
+            initial["minUpMs"],
+            initial["nowMs"],
+        )
+        return link, _falcon_link, _link_json
     raise AssertionError(f"unknown machine {name}")
 
 
@@ -447,6 +460,61 @@ def _transport_pool(state: k.TransportPoolState, ev: Json) -> tuple[Json, k.Tran
     raise AssertionError(f"unknown transportPool event {t}")
 
 
+def _link_json(link: k.FalconLinkState) -> Json:
+    return {
+        "phase": link.phase,
+        "supported": link.supported,
+        "failures": link.failures,
+        "backoffMs": link.backoff_ms,
+        "waitMinMs": link.wait_min_ms,
+        "waitMaxMs": link.wait_max_ms,
+        "sinceMs": link.since_ms,
+        "usesFalcon": k.uses_falcon(link),
+    }
+
+
+# The trace spells the exempt route "nowhere" (Ada's To_Nowhere); route_of says "none".
+_FRAME_ROUTE_NAMES: dict[str, str] = {"httpGate": "httpGate", "caller": "caller", "none": "nowhere"}
+
+
+def _falcon_link(state: k.FalconLinkState, ev: Json) -> tuple[Json, k.FalconLinkState]:
+    t = ev["type"]
+    if t == "mapFrame":
+        r = k.map_frame(ev["frame"], ev["status"])
+        return {
+            "class": r.signal_class,
+            "route": _FRAME_ROUTE_NAMES[k.route_of(r.signal_class)],
+            "hasSettle": r.has_settle,
+            "settle": r.settle if r.has_settle else None,
+            "fallback": r.fallback,
+            "status": r.status,
+            "loseLink": r.lose_link,
+        }, state
+    if t == "settleOnLinkLoss":
+        c = k.make_command_settle("falcon")
+        if ev["commandPhase"] == "sent":
+            _, c = k.settle_step(c, "send")
+        else:
+            assert ev["commandPhase"] == "pending", ev
+        out, c = k.settle_on_link_loss(c)
+        return {
+            "phase": c.phase,
+            "transport": c.transport,
+            "releaseSlot": out.release_slot,
+            "countCompleted": out.count_completed,
+            "restResendSafe": k.rest_resend_safe(ev["kind"], ev["hasJobKey"]),
+        }, state
+    out, state = k.link_step(state, t, ev["nowMs"])
+    return {
+        "action": out.action,
+        "failInFlight": out.fail_in_flight,
+        "waitMinMs": out.wait_min_ms,
+        "waitMaxMs": out.wait_max_ms,
+        "logGiveUp": out.log_give_up,
+        "ignored": out.ignored,
+    }, state
+
+
 def _cases() -> list[Any]:
     params: list[Any] = []
     for fname in TRACE_FILES:
@@ -458,7 +526,7 @@ def _cases() -> list[Any]:
 
 def test_every_trace_file_is_replayed() -> None:
     vendored = {p.name for p in TRACES_DIR.glob("*.json")} - {"schema.json"}
-    assert vendored == set(TRACE_FILES)
+    assert vendored == set(TRACE_FILES) | {DEFAULTS_TRACE}
     assert (TRACES_DIR / "PINNED_COMMIT").read_text().strip()
 
 
@@ -466,7 +534,7 @@ def test_vendor_script_lists_the_replayed_traces() -> None:
     """The vendor script copies exactly the trace files this replay covers."""
     script = (Path(__file__).parents[2] / "scripts" / "vendor-contract-traces.sh").read_text()
     body = script.split("TRACES=(", 1)[1].split(")", 1)[0]
-    assert tuple(body.split()) == TRACE_FILES
+    assert tuple(body.split()) == tuple(sorted((*TRACE_FILES, DEFAULTS_TRACE)))
 
 
 @pytest.mark.parametrize(("machine", "case"), _cases())
@@ -479,3 +547,115 @@ def test_replay_trace(machine: str, case: Json) -> None:
             expected_state.setdefault("generation", 0)  # optional; absent means 0
         assert output == s["output"], f"step {i} {s['event']}: output"
         assert project(state) == expected_state, f"step {i} {s['event']}: state"
+
+
+# ---- defaults conformance (traces/defaults.json) ---------------------------------------
+#
+# Each case: resolve one Ada configuration key in a clean environment (no CAMUNDA_*
+# variables) except, when ``env`` is set, that one variable. The adapter below maps every
+# key onto the setting the SDK actually resolves. A key (or a single case) this SDK does not
+# match is an explicit, reviewed exception with its reason, never a silent skip, and an
+# exception the trace no longer exercises fails, so the list cannot go stale. The
+# divergences are tracked in camunda/orchestration-cluster-api-python#704.
+
+# Keys this SDK does not expose, or exposes with a different default.
+DEFAULTS_KEY_EXCEPTIONS: dict[str, str] = {
+    "worker.maxJobsActive": "the SDK defaults max_concurrent_jobs to 10, not 32",
+    "auth.backoffBaseMs": "the worker has no auth-rejection backoff (auth machine unused)",
+    "auth.backoffCapMs": "the worker has no auth-rejection backoff (auth machine unused)",
+    "worker.commandAckTimeoutMs": "REST-only worker: no command ack timeout",
+    "call.retryUnknownOutcome": "no CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME setting",
+    "initiation.maxInFlight": "no initiation limiter (CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT)",
+    "initiation.overflow": "no initiation limiter (CAMUNDA_SDK_INITIATION_OVERFLOW)",
+    "initiation.maxWaitMs": "no initiation limiter (CAMUNDA_SDK_INITIATION_MAX_WAIT_MS)",
+}
+# Single cases of an otherwise mapped key that this SDK resolves differently.
+DEFAULTS_CASE_EXCEPTIONS: dict[str, str] = {
+    "env/initiation.retryBackpressure=maybe": (
+        "an unparseable CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE is a configuration error, "
+        "not the default"
+    ),
+}
+
+_UNFENCED_NAMES: dict[str, str] = {"off": "Off", "within-lease": "Within_Lease"}
+
+
+def _resolve_default(key: str, env: dict[str, str]) -> Any:
+    """The SDK's resolved value for an Ada defaults key, spelled as the trace spells it."""
+    from camunda_orchestration_sdk.runtime import http_retry
+    from camunda_orchestration_sdk.runtime.configuration_resolver import (
+        ConfigurationResolver,
+        read_environment,
+    )
+    from camunda_orchestration_sdk.runtime.job_worker import (
+        JobWorker,
+        WorkerConfig,
+        resolve_worker_config,
+    )
+
+    effective = ConfigurationResolver(read_environment(env)).resolve().effective
+    worker = resolve_worker_config(
+        WorkerConfig(job_type="defaults-replay", job_timeout_milliseconds=1000), effective
+    )
+    link = k.make_falcon_link()
+    table: dict[str, Callable[[], Any]] = {
+        "worker.pollIntervalMs": lambda: round(JobWorker._idle_poll_wait_s * 1000),
+        "worker.pollErrorBaseMs": lambda: JobWorker._activation_backoff_base_ms,
+        "worker.pollErrorCapMs": lambda: JobWorker._activation_backoff_max_ms,
+        "jobCommandRetry.unfencedFailAndError": lambda: _UNFENCED_NAMES[
+            str(worker.job_command_retry_unfenced_fail_and_error)
+        ],
+        "jobCommandRetry.leaseMarginMs": lambda: worker.job_command_retry_lease_margin_ms,
+        "call.maxAttempts": lambda: http_retry.resolve_max_attempts(
+            effective.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
+        ),
+        "call.retryBaseMs": lambda: http_retry.HTTP_RETRY_BASE_MS,
+        "call.retryMaxMs": lambda: http_retry.HTTP_RETRY_MAX_DELAY_MS,
+        "gate.floorBackoffBaseMs": lambda: k.DEFAULT_FLOOR_BACKOFF_BASE_MS,
+        "gate.floorBackoffCapMs": lambda: k.DEFAULT_FLOOR_BACKOFF_CAP_MS,
+        "initiation.retryBackpressure": lambda: effective.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE,
+        "falcon.reconnectBaseMs": lambda: link.base_ms,
+        "falcon.reconnectCapMs": lambda: link.cap_ms,
+        "falcon.maxFailures": lambda: link.max_failures,
+        "falcon.reprobeMs": lambda: link.reprobe_ms,
+        "falcon.minUpMs": lambda: link.min_up_ms,
+    }
+    assert key in table, f"defaults key {key!r} is neither mapped nor a listed exception"
+    return table[key]()
+
+
+def _defaults_cases() -> list[Json]:
+    doc = json.loads((TRACES_DIR / DEFAULTS_TRACE).read_text())
+    assert doc["machine"] == "defaults"
+    return doc["cases"]
+
+
+def test_defaults_exceptions_are_current() -> None:
+    cases = _defaults_cases()
+    keys = {c["key"] for c in cases}
+    names = {c["name"] for c in cases}
+    assert set(DEFAULTS_KEY_EXCEPTIONS) <= keys, "stale key exception"
+    assert set(DEFAULTS_CASE_EXCEPTIONS) <= names, "stale case exception"
+
+
+@pytest.mark.parametrize("case", _defaults_cases(), ids=lambda c: c["name"])
+def test_defaults_trace(case: Json, monkeypatch: pytest.MonkeyPatch) -> None:
+    if case["key"] in DEFAULTS_KEY_EXCEPTIONS:
+        pytest.skip(f"reviewed divergence: {DEFAULTS_KEY_EXCEPTIONS[case['key']]}")
+    if case["name"] in DEFAULTS_CASE_EXCEPTIONS:
+        pytest.skip(f"reviewed divergence: {DEFAULTS_CASE_EXCEPTIONS[case['name']]}")
+    import os
+
+    for name in list(os.environ):
+        if name.startswith(("CAMUNDA_", "ZEEBE_")):
+            monkeypatch.delenv(name)
+    env: dict[str, str] = {}
+    if case["env"] is not None:
+        env[case["env"]["name"]] = case["env"]["value"]
+    expect = case["expect"]
+    if expect.get("error"):
+        with pytest.raises(ValueError):  # pydantic ValidationError
+            _resolve_default(case["key"], env)
+        return
+    value = _resolve_default(case["key"], env)
+    assert value == expect["value"] and type(value) is type(expect["value"])
