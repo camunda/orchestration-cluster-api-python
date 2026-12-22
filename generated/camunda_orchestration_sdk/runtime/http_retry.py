@@ -37,6 +37,7 @@ from .backpressure import (
     mark_backpressure_recorded,
 )
 from .clock import Clock
+from .initiation_limiter import AsyncInitiationLimiter, SyncInitiationLimiter
 from .pool_admission import is_pool_overflow
 from .random_source import RandomSource
 
@@ -197,7 +198,7 @@ def _raise_preserving_unknown(
         raise unknown from final
 
 
-def call_with_retry_sync(
+def _call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,
     clock: Clock,
@@ -259,7 +260,7 @@ def call_with_retry_sync(
             clock.sleep_sync(delay)
 
 
-async def call_with_retry_async(
+async def _call_with_retry_async(
     invoke: Callable[[], Awaitable[T]],
     max_attempts: int,
     clock: Clock,
@@ -299,3 +300,75 @@ async def call_with_retry_async(
             if on_retry is not None and not_applied:
                 await on_retry(exc)
             await clock.sleep(delay)
+
+
+def call_with_retry_sync(
+    invoke: Callable[[], T],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], None] | None = None,
+    deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
+    initiation_limiter: SyncInitiationLimiter | None = None,
+) -> T:
+    """See :func:`_call_with_retry_sync`. An initiating call first takes a slot from
+    ``initiation_limiter`` (raising :class:`InitiationLimitError` when it is full) and
+    holds it for the whole call, retries included."""
+    held = (
+        initiation_limiter.acquire(initiating)
+        if initiation_limiter is not None and initiating is not None
+        else False
+    )
+    try:
+        return _call_with_retry_sync(
+            invoke,
+            max_attempts,
+            clock,
+            random,
+            on_retry,
+            deadline,
+            initiating,
+            retry_backpressure,
+            retry_unknown_outcome,
+        )
+    finally:
+        if held and initiation_limiter is not None:
+            initiation_limiter.release()
+
+
+async def call_with_retry_async(
+    invoke: Callable[[], Awaitable[T]],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
+    deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
+    initiation_limiter: AsyncInitiationLimiter | None = None,
+) -> T:
+    """Async twin of :func:`call_with_retry_sync`."""
+    held = (
+        await initiation_limiter.acquire(initiating)
+        if initiation_limiter is not None and initiating is not None
+        else False
+    )
+    try:
+        return await _call_with_retry_async(
+            invoke,
+            max_attempts,
+            clock,
+            random,
+            on_retry,
+            deadline,
+            initiating,
+            retry_backpressure,
+            retry_unknown_outcome,
+        )
+    finally:
+        if held and initiation_limiter is not None:
+            await initiation_limiter.release()

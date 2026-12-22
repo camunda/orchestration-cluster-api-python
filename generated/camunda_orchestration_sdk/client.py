@@ -65,6 +65,7 @@ from .runtime.eventual import (
 )
 from .runtime.typed_variables import VariableMap
 from .runtime.clock import Clock, live_clock
+from .runtime.initiation_limiter import AsyncInitiationLimiter, SyncInitiationLimiter
 from .runtime.random_source import RandomSource, live_random
 from typing import TypeVar
 from pydantic import BaseModel as _PydanticBaseModel
@@ -937,6 +938,12 @@ class CamundaClient:
         self._clock: Clock = clock if clock is not None else live_clock
         # Jitter -- startup staggering -- draws from this; seed it to make a run reproducible.
         self._random: RandomSource = random if random is not None else live_random
+        # Cap on concurrent initiating calls (off unless CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT > 0).
+        self._initiation_limiter = SyncInitiationLimiter(
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT,
+            self.configuration.CAMUNDA_SDK_INITIATION_OVERFLOW,
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_WAIT_MS,
+        )
 
         if "base_url" in kwargs:
             raise TypeError(
@@ -18294,6 +18301,7 @@ class CamundaClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21134,6 +21142,7 @@ class CamundaClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24199,6 +24208,7 @@ class CamundaClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27359,6 +27369,7 @@ class CamundaClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -32586,6 +32597,12 @@ class CamundaAsyncClient:
         self._clock: Clock = clock if clock is not None else live_clock
         # Jitter -- startup staggering -- draws from this; seed it to make a run reproducible.
         self._random: RandomSource = random if random is not None else live_random
+        # Cap on concurrent initiating calls (off unless CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT > 0).
+        self._initiation_limiter = AsyncInitiationLimiter(
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT,
+            self.configuration.CAMUNDA_SDK_INITIATION_OVERFLOW,
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_WAIT_MS,
+        )
 
         if "base_url" in kwargs:
             raise TypeError(
@@ -50111,6 +50128,7 @@ class CamundaAsyncClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52963,6 +52981,7 @@ class CamundaAsyncClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56050,6 +56069,7 @@ class CamundaAsyncClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59220,6 +59240,7 @@ class CamundaAsyncClient:
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
                 ),
+                initiation_limiter=self._initiation_limiter,
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
