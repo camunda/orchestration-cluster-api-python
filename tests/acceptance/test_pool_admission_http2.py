@@ -523,3 +523,38 @@ def test_unused_transport_does_not_pin_limit(unused_aware: bool) -> None:
         assert unused is not None and admission.limit == 6
 
     asyncio.run(run())
+
+
+def test_queued_origin_keeps_its_bound_while_another_origin_dispatches() -> None:
+    """A request to origin A must not drop origin B's bound while B still has
+    queued or in-flight requests and no pooled connection yet: B's queued
+    requests would otherwise be admitted before B negotiates its stream limit."""
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        request_origin,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        transport, inner = _wrapped(b"HTTP/2", admission)
+        inner._pool._connections = [
+            _FakeOriginPooled(_FakeHTTP2Connection(8), "a.example.com")
+        ]
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit == 8
+        # Two B requests are queued (no B connection exists yet).
+        b_origin = request_origin(httpx.Request("GET", "http://b.example.com/"))
+        transport._enter(b_origin)
+        transport._enter(b_origin)
+        transport._register_bound(b_origin)
+        assert admission.limit == 1
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit == 1, "origin A dropped queued origin B's bound"
+        # Once B's requests have left, B no longer constrains A.
+        transport._leave(b_origin)
+        transport._leave(b_origin)
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit == 8
+        assert transport._active == {}
+
+    asyncio.run(run())

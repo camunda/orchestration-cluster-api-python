@@ -59,7 +59,7 @@ import contextvars
 import time
 import weakref
 from collections import deque
-from collections.abc import AsyncIterator, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Literal, cast
@@ -572,10 +572,14 @@ class _ReleasingStream(httpx.AsyncByteStream):
     """Response stream that returns its admission permit once, when closed."""
 
     def __init__(
-        self, inner: httpx.AsyncByteStream, admission: AsyncPoolAdmission
+        self,
+        inner: httpx.AsyncByteStream,
+        admission: AsyncPoolAdmission,
+        on_done: Callable[[], None] | None = None,
     ) -> None:
         self._inner = inner
         self._admission: AsyncPoolAdmission | None = admission
+        self._on_done = on_done
 
     def __aiter__(self) -> AsyncIterator[bytes]:
         return self._inner.__aiter__()
@@ -587,6 +591,8 @@ class _ReleasingStream(httpx.AsyncByteStream):
             admission, self._admission = self._admission, None
             if admission is not None:
                 admission.release()
+                if self._on_done is not None:
+                    self._on_done()
 
 
 class AdmittedTransport(httpx.AsyncBaseTransport):
@@ -605,6 +611,18 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self.stream_aware = admission.stream_aware if stream_aware is None else stream_aware
         # Bounds are registered on first dispatch, not here: a transport that never
         # carries a request must not pin the shared limit.
+        #: Queued or in-flight requests per origin; their bounds must be kept.
+        self._active: dict[tuple[str, str, int], int] = {}
+
+    def _enter(self, origin: tuple[str, str, int]) -> None:
+        self._active[origin] = self._active.get(origin, 0) + 1
+
+    def _leave(self, origin: tuple[str, str, int]) -> None:
+        remaining = self._active.get(origin, 0) - 1
+        if remaining > 0:
+            self._active[origin] = remaining
+        else:
+            self._active.pop(origin, None)
 
     def _register_bound(self, origin: tuple[str, str, int]) -> None:
         if not self.admission.stream_aware:
@@ -612,9 +630,11 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         if not self.stream_aware:
             self.admission.set_bound(self, self.admission.capacity, origin)
             return
-        # Origins with no pooled connection left no longer constrain anything.
+        # Origins with no pooled connection and no queued or in-flight request no
+        # longer constrain anything. An origin still awaiting its first connection
+        # keeps its bound, or its queued requests would be admitted past it.
         for key in self.admission.bound_keys(self):
-            if key != origin and isinstance(key, tuple):
+            if key != origin and isinstance(key, tuple) and key not in self._active:
                 if not _pooled_connections(self.inner, cast("tuple[str, str, int]", key)):
                     self.admission.forget_bound(self, key)
         # Re-read this origin's live connections before admission: a new origin,
@@ -627,13 +647,19 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         start = time.perf_counter()
         origin = request_origin(request)
-        self._register_bound(origin)
-        await self.admission.acquire(request)
+        self._enter(origin)
+        try:
+            self._register_bound(origin)
+            await self.admission.acquire(request)
+        except BaseException:
+            self._leave(origin)
+            raise
         sent = time.perf_counter()
         try:
             response = await self.inner.handle_async_request(request)
         except BaseException:
             self.admission.release()
+            self._leave(origin)
             raise
         done = time.perf_counter()
         if self.stream_aware:
@@ -651,9 +677,12 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         ):
             # Body already in memory: the connection is free again.
             self.admission.release()
+            self._leave(origin)
             return response
         # Hold the permit until the body is consumed and the response closed.
-        response.stream = _ReleasingStream(stream, self.admission)
+        response.stream = _ReleasingStream(
+            stream, self.admission, lambda: self._leave(origin)
+        )
         return response
 
     def _follow_negotiated_capacity(
