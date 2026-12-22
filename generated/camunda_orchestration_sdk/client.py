@@ -589,6 +589,7 @@ class Client:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _async_client_borrowed: bool = field(default=False, init=False)
 
     def __attrs_post_init__(self) -> None:
         """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
@@ -603,6 +604,8 @@ class Client:
         copy = evolve(self, headers={**self._headers, **headers})
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def with_cookies(self, cookies: dict[str, str]) -> "Client":
@@ -614,6 +617,8 @@ class Client:
         copy = evolve(self, cookies={**self._cookies, **cookies})
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def with_timeout(self, timeout: httpx.Timeout) -> "Client":
@@ -625,6 +630,8 @@ class Client:
         copy = evolve(self, timeout=timeout)
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def set_httpx_client(self, client: httpx.Client) -> "Client":
@@ -664,6 +671,7 @@ class Client:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         self._async_client = async_client
+        self._async_client_borrowed = False
         return self
 
     def get_async_httpx_client(self) -> httpx.AsyncClient:
@@ -682,12 +690,14 @@ class Client:
 
     async def __aenter__(self) -> "Client":
         """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
-        await self.get_async_httpx_client().__aenter__()
+        if not self._async_client_borrowed:
+            await self.get_async_httpx_client().__aenter__()
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
-        await self.get_async_httpx_client().__aexit__(*args, **kwargs)
+        if not self._async_client_borrowed:
+            await self.get_async_httpx_client().__aexit__(*args, **kwargs)
 
 
 @define
@@ -742,6 +752,7 @@ class AuthenticatedClient:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _async_client_borrowed: bool = field(default=False, init=False)
 
     def __attrs_post_init__(self) -> None:
         """Attach the SDK ``User-Agent`` request hook to the httpx factories."""
@@ -760,6 +771,8 @@ class AuthenticatedClient:
         copy = evolve(self, headers={**self._headers, **headers})
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def with_cookies(self, cookies: dict[str, str]) -> "AuthenticatedClient":
@@ -771,6 +784,8 @@ class AuthenticatedClient:
         copy = evolve(self, cookies={**self._cookies, **cookies})
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def with_timeout(self, timeout: httpx.Timeout) -> "AuthenticatedClient":
@@ -782,6 +797,8 @@ class AuthenticatedClient:
         copy = evolve(self, timeout=timeout)
         # Share the (admission-wrapped) async client with the copy.
         copy._async_client = self._async_client
+        # The copy borrows the client: its lifetime stays with the owner.
+        copy._async_client_borrowed = self._async_client is not None
         return copy
 
     def set_httpx_client(self, client: httpx.Client) -> "AuthenticatedClient":
@@ -826,6 +843,7 @@ class AuthenticatedClient:
         **NOTE**: This will override any other settings on the client, including cookies, headers, and timeout.
         """
         self._async_client = async_client
+        self._async_client_borrowed = False
         return self
 
     def get_async_httpx_client(self) -> httpx.AsyncClient:
@@ -847,12 +865,14 @@ class AuthenticatedClient:
 
     async def __aenter__(self) -> "AuthenticatedClient":
         """Enter a context manager for underlying httpx.AsyncClient—you cannot enter twice (see httpx docs)"""
-        await self.get_async_httpx_client().__aenter__()
+        if not self._async_client_borrowed:
+            await self.get_async_httpx_client().__aenter__()
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
         """Exit a context manager for underlying httpx.AsyncClient (see httpx docs)"""
-        await self.get_async_httpx_client().__aexit__(*args, **kwargs)
+        if not self._async_client_borrowed:
+            await self.get_async_httpx_client().__aexit__(*args, **kwargs)
 
 
 class ExtendedDeploymentResult(DeploymentResult):
