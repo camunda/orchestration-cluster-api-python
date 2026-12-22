@@ -234,3 +234,33 @@ def test_review_sync_release_wakes_all_waiters() -> None:
     lim.release()
     t.join(3)
     assert results == [True]
+
+
+@pytest.mark.parametrize("max_wait_ms", [10**12, 10**400])
+def test_huge_wait_budget_waits_in_capped_slices(max_wait_ms: int) -> None:
+    """A budget beyond threading.TIMEOUT_MAX or float range must wait, not overflow."""
+    from camunda_orchestration_sdk.runtime.initiation_limiter import _wait_slice_s
+
+    slice_s = _wait_slice_s(max_wait_ms, 0)
+    assert 0 < slice_s <= threading.TIMEOUT_MAX
+    assert _wait_slice_s(5, 10) == 0.001
+
+    sync = SyncInitiationLimiter(1, "BLOCK", max_wait_ms)
+    assert sync.acquire()
+    got: list[bool] = []
+    t = threading.Thread(target=lambda: got.append(sync.acquire()))
+    t.start()
+    threading.Timer(0.05, sync.release).start()
+    t.join(timeout=5)
+    assert got == [True]
+
+    async def run() -> None:
+        lim = AsyncInitiationLimiter(1, "BLOCK", max_wait_ms)
+        assert await lim.acquire()
+        waiter = asyncio.ensure_future(lim.acquire())
+        await asyncio.sleep(0.02)
+        await lim.release()
+        assert await asyncio.wait_for(waiter, 5)
+        assert not lim._waiters
+
+    asyncio.run(run())

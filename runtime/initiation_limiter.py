@@ -74,6 +74,17 @@ def make_limiter_state(
     )
 
 
+# Longest single wait slice, in ms. Well below ``threading.TIMEOUT_MAX`` and float
+# range; a longer budget is waited in slices while the deadline stays exact.
+_MAX_WAIT_SLICE_MS = 3_600_000
+
+
+def _wait_slice_s(max_wait_ms: int, waited_ms: int) -> float:
+    """Seconds to wait for this slice: the remaining budget, capped, at least 1 ms."""
+    remaining_ms = min(max(max_wait_ms - waited_ms, 1), _MAX_WAIT_SLICE_MS)
+    return remaining_ms / 1000.0
+
+
 class SyncInitiationLimiter:
     """Thread-safe limiter for the sync client."""
 
@@ -112,9 +123,8 @@ class SyncInitiationLimiter:
                     )
                 if start is None:
                     start = monotonic_elapsed_since()
-                remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
                 # Wake at the deadline at the latest, so it is never overrun unseen.
-                self._cond.wait(timeout=max(remaining, 0.001))
+                self._cond.wait(timeout=_wait_slice_s(self._state.max_wait_ms, waited_ms))
 
     def release(self) -> None:
         with self._cond:
@@ -135,7 +145,8 @@ class AsyncInitiationLimiter:
 
     def __init__(self, max_in_flight: int, overflow: str, max_wait_ms: int) -> None:
         self._state = make_limiter_state(max_in_flight, overflow, max_wait_ms)
-        self._waiters: list[asyncio.Future[None]] = []
+        # Dict (insertion-ordered) so each waiter's cleanup is O(1).
+        self._waiters: dict[asyncio.Future[None], None] = {}
 
     @property
     def enabled(self) -> bool:
@@ -164,14 +175,15 @@ class AsyncInitiationLimiter:
                 )
             if start is None:
                 start = monotonic_elapsed_since()
-            remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
             fut: asyncio.Future[None] = loop.create_future()
-            self._waiters.append(fut)
+            self._waiters[fut] = None
             try:
                 # Wake at the deadline at the latest. Cancellation propagates.
-                await asyncio.wait({fut}, timeout=max(remaining, 0.001))
+                await asyncio.wait(
+                    {fut}, timeout=_wait_slice_s(self._state.max_wait_ms, waited_ms)
+                )
             finally:
-                self._waiters.remove(fut)
+                self._waiters.pop(fut, None)
                 if not fut.done():
                     fut.cancel()
 
