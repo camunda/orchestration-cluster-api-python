@@ -1908,6 +1908,7 @@ class _JobCommandRetryRun:
         # other retry keeps the normal attempt budget: a fenced retry cannot act on a later
         # activation (stale token -> 409), and a complete only reports finished work.
         self.cutoff_s: float | None = None
+        self.deadline_ms = deadline_ms if isinstance(deadline_ms, int) else None
         if isinstance(deadline_ms, int):
             margin = worker.config.job_command_retry_lease_margin_ms
             self.cutoff_s = (deadline_ms - margin) / 1000.0
@@ -1957,6 +1958,50 @@ class _JobCommandRetryRun:
             self.attempt -= 1  # this attempt is not sent
             raise self._stop_at_lease(last) from last
 
+    def _backoff_ms(self) -> tuple[int, int]:
+        w = self._worker
+        base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
+        return base_ms, max(base_ms, round(w._job_command_backoff_max_s * 1000))
+
+    def _after_pool_rejection(self, exc: Exception) -> float:
+        """The HTTP pool rejected this attempt locally, so it was never sent (issue #701).
+
+        The handler's work is done, so dropping the command would let the lease expire and
+        the job run again. The kernel's ``pool_rejection_step`` retries it with the contract
+        backoff while the retry would be sent before the job's deadline (an unknown deadline
+        never retries); otherwise this raises :class:`JobCommandRetriesExhausted`. A pending
+        activation long poll holding a connection therefore cannot make a finished handler's
+        command fail without being sent."""
+        w = self._worker
+        command, job_key, attempt = self.command, self.job_key, self.attempt
+        base_ms, max_delay_ms = self._backoff_ms()
+        now_ms = int(w._clock.now() * 1000)
+        decision = kernel.pool_rejection_step(
+            "jobCommand",
+            min(max(attempt, 1), kernel.ATTEMPT_COUNT_LAST),
+            now_ms,
+            self.deadline_ms or 0,
+            base_ms,
+            max_delay_ms,
+        )
+        if decision.action != "retry":
+            w.logger.warning(
+                f"job {job_key}: {command} rejected by the full HTTP pool and not sent; no "
+                f"retry fits before the job deadline after {attempt} attempts, the job will "
+                "time out and be re-activated"
+            )
+            raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
+        # Jitter stays in the adapter and only shortens the kernel's delay, so the retry
+        # is still sent before the deadline.
+        delay = decision.delay_ms / 1000.0 * (0.5 + 0.5 * w._random.next())
+        if self._retry_blocked(w._clock.now() + delay):
+            raise self._stop_at_lease(exc) from exc
+        w.logger.debug(
+            f"{command} for job {job_key} rejected by the full HTTP pool (not sent); "
+            f"retry in {delay:.2f}s"
+        )
+        return delay
+
     def after_error(self, exc: Exception) -> float | None:
         """Decide what follows a failed attempt: ``None`` = treat as settled, a float =
         back off that long and retry; otherwise raises a :class:`JobCommandError`.
@@ -1967,6 +2012,8 @@ class _JobCommandRetryRun:
         w = self._worker
         command, job_key, attempt = self.command, self.job_key, self.attempt
         self.last_error = exc
+        if is_pool_overflow(exc):
+            return self._after_pool_rejection(exc)
         status, request_sent = _kernel_status(exc)
         saw_unknown = self.uncertain is not None
         if kernel.is_job_command_outcome_unknown(status, request_sent):
@@ -1979,8 +2026,7 @@ class _JobCommandRetryRun:
             and w._clock.now() < self.cutoff_s
         )
         max_attempts = min(w._job_command_max_attempts, kernel.ATTEMPT_COUNT_LAST)
-        base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
-        max_delay_ms = max(base_ms, round(w._job_command_backoff_max_s * 1000))
+        base_ms, max_delay_ms = self._backoff_ms()
 
         def decide(budget: int, at: int = attempt) -> kernel.RetryDecision:
             return kernel.retry_step(

@@ -1097,6 +1097,8 @@ With `http2=True`, admission also follows the server's HTTP/2 stream limit: http
 
 `PoolOverflowError` (from `camunda_orchestration_sdk.runtime.pool_admission`) subclasses `httpx.PoolTimeout`, so existing handlers for httpx pool timeouts still catch it.
 
+Your own requests are never retried after `PoolOverflowError`. A job worker's complete, fail or throw-error command is different: the handler's work is done, and the rejected command was never sent, so the worker retries it with its job-command backoff while the retry would still be sent before the job's deadline. If no retry fits, it logs a warning and the job times out and is re-activated.
+
 Each response the async client receives carries a `CallTiming` in `response.extensions["camunda_timing"]`: `queued_ms` is the time spent waiting for a pool slot and `server_ms` the time from sending the request to receiving the response headers. Read it from an httpx response event hook:
 
 <!-- snippet-exempt: configuration fragment -->

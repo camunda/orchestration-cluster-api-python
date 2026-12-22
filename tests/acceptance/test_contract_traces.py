@@ -31,6 +31,7 @@ TRACE_FILES = (
     "rpc_gate.json",
     "settle.json",
     "slots.json",
+    "transport_pool.json",
 )
 
 Json = dict[str, Any]
@@ -389,7 +390,61 @@ def _machine(
         )
         state: InitiationState = (lim, k.make_http_gate())
         return state, _initiation(initial), _initiation_json
+    if name == "transportPool":
+        if initial["sizing"] == "fromCap":
+            pool = k.make_transport_pool(
+                initial["cap"],
+                initial["streamsPerConnection"],
+                initial["overflow"],
+                initial["maxWaitMs"],
+            )
+        else:
+            pool = k.make_bounded_transport_pool(
+                initial["connections"],
+                initial["streamsPerConnection"],
+                initial["cap"],
+                initial["overflow"],
+                initial["maxWaitMs"],
+            )
+        return pool, _transport_pool, _pool_json
     raise AssertionError(f"unknown machine {name}")
+
+
+def _pool_json(p: k.TransportPoolState) -> Json:
+    return {
+        "connections": p.connections,
+        "streamsPerConnection": p.streams,
+        "wireCapacity": k.wire_capacity(p.connections, p.streams),
+        "cap": p.cap,
+        "overflow": p.overflow,
+        "maxWaitMs": p.max_wait_ms,
+        "inFlight": p.in_flight,
+        "openConnections": p.open,
+        "lostConnections": p.lost,
+        "orphanedCalls": p.orphaned,
+        "idleStreams": k.idle_streams(p),
+        "reconnects": p.reconnects,
+    }
+
+
+def _transport_pool(state: k.TransportPoolState, ev: Json) -> tuple[Json, k.TransportPoolState]:
+    t = ev["type"]
+    if t == "acquire":
+        admission, new_connection, state = k.pool_acquire(state, ev["waitedMs"])
+        return {"admission": admission, "newConnection": new_connection}, state
+    if t == "release":
+        return {}, k.pool_release(state, ev["onClosedConnection"])
+    if t == "connectionClosed":
+        return {}, k.pool_connection_closed(state, ev["callsOnConnection"])
+    if t == "timing":
+        timing = k.split_timing(ev["admittedAtMs"], ev["sentAtMs"], ev["respondedAtMs"])
+        return {"queuedMs": timing.queued_ms, "serverMs": timing.server_ms}, state
+    if t == "rejectionStep":
+        d = k.pool_rejection_step(
+            ev["kind"], ev["attempt"], ev["nowMs"], ev["deadlineMs"], ev["baseMs"], ev["maxDelayMs"]
+        )
+        return _decision_json(d), state
+    raise AssertionError(f"unknown transportPool event {t}")
 
 
 def _cases() -> list[Any]:
@@ -405,6 +460,13 @@ def test_every_trace_file_is_replayed() -> None:
     vendored = {p.name for p in TRACES_DIR.glob("*.json")} - {"schema.json"}
     assert vendored == set(TRACE_FILES)
     assert (TRACES_DIR / "PINNED_COMMIT").read_text().strip()
+
+
+def test_vendor_script_lists_the_replayed_traces() -> None:
+    """The vendor script copies exactly the trace files this replay covers."""
+    script = (Path(__file__).parents[2] / "scripts" / "vendor-contract-traces.sh").read_text()
+    body = script.split("TRACES=(", 1)[1].split(")", 1)[0]
+    assert tuple(body.split()) == TRACE_FILES
 
 
 @pytest.mark.parametrize(("machine", "case"), _cases())
