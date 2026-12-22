@@ -47,16 +47,32 @@ class InitiationLimitError(Exception):
         waited_ms: How long the call waited for a slot (``0`` with ``FAIL_FAST``).
     """
 
+    operation_id: str | None
+    max_in_flight: int
+    waited_ms: int
+
     def __init__(
-        self, *, operation_id: str | None, max_in_flight: int, waited_ms: int
+        self,
+        *,
+        operation_id: str | None,
+        max_in_flight: int,
+        waited_ms: int,
+        wait_expired: bool = False,
     ) -> None:
         self.operation_id = operation_id
         self.max_in_flight = max_in_flight
         self.waited_ms = waited_ms
-        super().__init__(
-            f"{operation_id or 'call'} rejected: {max_in_flight} initiating call(s) "
-            f"already in flight (waited {waited_ms} ms)"
-        )
+        if wait_expired:
+            # Occupancy may have changed as the deadline passed: report only the budget.
+            detail = (
+                f"the wait budget expired after {waited_ms} ms "
+                f"(initiation cap {max_in_flight})"
+            )
+        else:
+            detail = (
+                f"the initiation cap of {max_in_flight} in-flight call(s) is reached"
+            )
+        super().__init__(f"{operation_id or 'call'} rejected: {detail}")
 
 
 def make_limiter_state(
@@ -120,6 +136,7 @@ class SyncInitiationLimiter:
                         operation_id=operation_id,
                         max_in_flight=self._state.cap,
                         waited_ms=waited_ms,
+                        wait_expired=start is not None,
                     )
                 if start is None:
                     start = monotonic_elapsed_since()
@@ -176,6 +193,7 @@ class AsyncInitiationLimiter:
                     operation_id=operation_id,
                     max_in_flight=self._state.cap,
                     waited_ms=waited_ms,
+                    wait_expired=start is not None,
                 )
             if start is None:
                 start = monotonic_elapsed_since()

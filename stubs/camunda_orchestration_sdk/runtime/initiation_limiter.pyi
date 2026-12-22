@@ -10,8 +10,16 @@ __all__ = [
 ]
 
 class InitiationLimitError(Exception):
+    operation_id: str | None
+    max_in_flight: int
+    waited_ms: int
     def __init__(
-        self, *, operation_id: str | None, max_in_flight: int, waited_ms: int
+        self,
+        *,
+        operation_id: str | None,
+        max_in_flight: int,
+        waited_ms: int,
+        wait_expired: bool = False,
     ) -> None: ...
 
 def make_limiter_state(

@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import inspect
 import threading
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from typing import Any
 
 import pytest
 
@@ -21,6 +23,114 @@ from camunda_orchestration_sdk.runtime.initiation_limiter import (
     SyncInitiationLimiter,
 )
 from camunda_orchestration_sdk.runtime.random_source import SeededRandom
+
+
+# --- Shared helpers: deterministic parking, bounded cleanup -------------------------
+
+_JOIN_S = 5.0
+
+
+class _ParkingCondition(threading.Condition):
+    """A Condition that signals when a named thread enters its timed wait."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._entered: dict[str, threading.Event] = {}
+        self._guard = threading.Lock()
+
+    def entered(self, name: str) -> threading.Event:
+        with self._guard:
+            return self._entered.setdefault(name, threading.Event())
+
+    def wait(self, timeout: float | None = None) -> bool:
+        # Set while holding the lock: once the main thread takes the lock, we are in wait().
+        self.entered(threading.current_thread().name).set()
+        return super().wait(timeout)
+
+
+class _Workers:
+    """Daemon BLOCK waiters on a sync limiter whose holder owns the only slot."""
+
+    def __init__(self, lim: SyncInitiationLimiter) -> None:
+        self.lim = lim
+        self.cond = _ParkingCondition()
+        lim._cond = self.cond
+        self.results: dict[str, Any] = {}
+        self.threads: dict[str, threading.Thread] = {}
+        self._done: dict[str, threading.Event] = {}
+        self._finish = threading.Event()
+        self._holder_released = False
+
+    def _body(self, name: str) -> None:
+        try:
+            self.results[name] = self.lim.acquire(name)
+        except InitiationLimitError as exc:
+            self.results[name] = exc
+            return
+        finally:
+            self._done[name].set()
+        # Keep the slot until the test ends, then return it.
+        self._finish.wait(_JOIN_S * 2)
+        self.lim.release()
+
+    def start(self, name: str) -> threading.Thread:
+        """Start a waiter and return once it is parked inside the timed wait."""
+        self._done[name] = threading.Event()
+        t = threading.Thread(target=self._body, args=(name,), name=name, daemon=True)
+        self.threads[name] = t
+        t.start()
+        assert self.cond.entered(name).wait(_JOIN_S), f"{name} never parked"
+        with self.cond:
+            pass
+        return t
+
+    def release_holder(self) -> None:
+        if not self._holder_released:
+            self._holder_released = True
+            self.lim.release()
+
+    def result(self, name: str) -> Any:
+        """The waiter's outcome; an admitted waiter keeps its slot until close()."""
+        assert self._done[name].wait(_JOIN_S), f"{name} produced no result"
+        return self.results[name]
+
+    def done(self, name: str) -> bool:
+        return self._done[name].is_set()
+
+    def close(self) -> None:
+        self.release_holder()
+        self._finish.set()
+        with self.cond:
+            self.cond.notify_all()
+        for t in self.threads.values():
+            t.join(_JOIN_S)
+
+
+@contextmanager
+def _block_workers(lim: SyncInitiationLimiter) -> Iterator[_Workers]:
+    """Run daemon waiters; on exit release the holder and join every thread, bounded."""
+    assert lim.acquire("holder")
+    workers = _Workers(lim)
+    try:
+        yield workers
+    finally:
+        workers.close()
+
+
+async def _settle(lim: AsyncInitiationLimiter, n: int) -> None:
+    """Yield until exactly ``n`` async waiters are parked."""
+    for _ in range(200):
+        if len(lim._waiters) == n:
+            return
+        await asyncio.sleep(0)
+    raise AssertionError(f"expected {n} parked waiters, got {len(lim._waiters)}")
+
+
+def _no_timeout_wakeups(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Waiters wake only on release(): a timeout slice never fires during the test."""
+    from camunda_orchestration_sdk.runtime import initiation_limiter as mod
+
+    monkeypatch.setattr(mod, "_wait_slice_s", lambda *_: 3600.0)
 
 
 def test_disabled_by_default_never_counts() -> None:
@@ -45,10 +155,11 @@ def test_fail_fast_rejects_at_cap_and_release_frees_a_slot() -> None:
 
 def test_block_waits_for_a_release() -> None:
     lim = SyncInitiationLimiter(1, "BLOCK", 10_000)
-    assert lim.acquire()
-    threading.Timer(0.05, lim.release).start()
-    assert lim.acquire()
-    assert lim.in_flight == 1
+    with _block_workers(lim) as w:
+        w.start("A")
+        w.release_holder()
+        assert w.result("A") is True
+        assert lim.in_flight == 1
 
 
 def test_block_rejects_after_max_wait() -> None:
@@ -71,21 +182,17 @@ def test_async_block_and_reject() -> None:
     async def run() -> None:
         lim = AsyncInitiationLimiter(1, "BLOCK", 10_000)
         assert await lim.acquire()
-
-        async def later() -> None:
-            await asyncio.sleep(0.05)
-            await lim.release()
-
-        task = asyncio.create_task(later())
-        assert await lim.acquire()
-        await task
+        waiter = asyncio.ensure_future(lim.acquire())
+        await _settle(lim, 1)
+        await lim.release()
+        assert await asyncio.wait_for(waiter, _JOIN_S)
         short = AsyncInitiationLimiter(1, "BLOCK", 30)
         await short.acquire()
-        with pytest.raises(InitiationLimitError):
-            await short.acquire()
+        with pytest.raises(InitiationLimitError) as info:
+            await asyncio.wait_for(short.acquire(), _JOIN_S)
+        assert "wait budget expired" in str(info.value)
 
     asyncio.run(run())
-
 
 def test_retry_helper_holds_the_slot_for_the_call_and_releases_on_error() -> None:
     lim = SyncInitiationLimiter(1, "FAIL_FAST", 0)
@@ -114,9 +221,12 @@ def test_async_retry_helper_releases() -> None:
         return lim.in_flight
 
     async def run() -> None:
-        got = await call_with_retry_async(
-            invoke, 1, ManualClock(), SeededRandom(1),
-            initiating="broadcast_signal", initiation_limiter=lim,
+        got = await asyncio.wait_for(
+            call_with_retry_async(
+                invoke, 1, ManualClock(), SeededRandom(1),
+                initiating="broadcast_signal", initiation_limiter=lim,
+            ),
+            _JOIN_S,
         )
         assert got == 1
         assert lim.in_flight == 0
@@ -168,28 +278,20 @@ def test_review_block_zero_wait_admits_free_slot() -> None:
 
 
 def test_review_async_cancelled_waiter_does_not_take_slot() -> None:
-    import asyncio as _asyncio
-
-    from camunda_orchestration_sdk.runtime.initiation_limiter import (
-        AsyncInitiationLimiter as _A,
-    )
-
     async def main() -> None:
-        lim = _A(1, "BLOCK", 5000)
+        lim = AsyncInitiationLimiter(1, "BLOCK", 5000)
         await lim.acquire("a")
-        waiter = _asyncio.ensure_future(lim.acquire("b"))
-        await _asyncio.sleep(0.01)
+        waiter = asyncio.ensure_future(lim.acquire("b"))
+        await _settle(lim, 1)
         # Release and cancel in the same tick: the cancel must win.
         await lim.release()
         waiter.cancel()
-        try:
-            await waiter
-        except _asyncio.CancelledError:
-            pass
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(waiter, _JOIN_S)
         assert waiter.cancelled()
         assert lim.in_flight == 0
 
-    _asyncio.run(main())
+    asyncio.run(main())
 
 
 def test_review_async_release_survives_cancellation() -> None:
@@ -205,36 +307,24 @@ def test_review_async_release_survives_cancellation() -> None:
         task = _asyncio.ensure_future(lim.release())
         task.cancel()
         try:
-            await task
+            await _asyncio.wait_for(task, _JOIN_S)
         except _asyncio.CancelledError:
             pass
         # A task cancelled before it starts never runs; release via a running call path.
         if lim.in_flight:
             await lim.release()
         assert lim.in_flight == 0
-        assert await lim.acquire("c") is True
+        assert await _asyncio.wait_for(lim.acquire("c"), _JOIN_S) is True
 
     _asyncio.run(main())
 
 
 def test_review_sync_release_wakes_all_waiters() -> None:
-    import threading as _threading
-
-    from camunda_orchestration_sdk.runtime.initiation_limiter import (
-        SyncInitiationLimiter as _S,
-    )
-
-    lim = _S(1, "BLOCK", 2000)
-    lim.acquire("a")
-    results: list[bool] = []
-    t = _threading.Thread(target=lambda: results.append(lim.acquire("b")))
-    t.start()
-    import time as _time
-
-    _time.sleep(0.05)
-    lim.release()
-    t.join(3)
-    assert results == [True]
+    lim = SyncInitiationLimiter(1, "BLOCK", 2000)
+    with _block_workers(lim) as w:
+        w.start("b")
+        w.release_holder()
+        assert w.result("b") is True
 
 
 @pytest.mark.parametrize("max_wait_ms", [10**12, 10**400])
@@ -247,25 +337,21 @@ def test_huge_wait_budget_waits_in_capped_slices(max_wait_ms: int) -> None:
     assert _wait_slice_s(5, 10) == 0.001
 
     sync = SyncInitiationLimiter(1, "BLOCK", max_wait_ms)
-    assert sync.acquire()
-    got: list[bool] = []
-    t = threading.Thread(target=lambda: got.append(sync.acquire()))
-    t.start()
-    threading.Timer(0.05, sync.release).start()
-    t.join(timeout=5)
-    assert got == [True]
+    with _block_workers(sync) as w:
+        w.start("A")  # parked inside the capped timed wait
+        w.release_holder()
+        assert w.result("A") is True
 
     async def run() -> None:
         lim = AsyncInitiationLimiter(1, "BLOCK", max_wait_ms)
         assert await lim.acquire()
         waiter = asyncio.ensure_future(lim.acquire())
-        await asyncio.sleep(0.02)
+        await _settle(lim, 1)
         await lim.release()
-        assert await asyncio.wait_for(waiter, 5)
+        assert await asyncio.wait_for(waiter, _JOIN_S)
         assert not lim._waiters
 
     asyncio.run(run())
-
 
 # --- Closer-look coverage: retries, cancellation, deadline expiry (PR #710) ---
 
@@ -335,7 +421,7 @@ def test_async_retry_holds_the_slot_across_backoff() -> None:
     async def probe() -> None:
         assert lim.in_flight == 1
         with pytest.raises(InitiationLimitError):
-            await lim.acquire("publish_message")
+            await asyncio.wait_for(lim.acquire("publish_message"), _JOIN_S)
         probes.append("rejected")
 
     async def invoke() -> str:
@@ -345,9 +431,12 @@ def test_async_retry_holds_the_slot_across_backoff() -> None:
         return "ok"
 
     async def run() -> None:
-        got = await call_with_retry_async(
-            invoke, 5, _ProbingClock(aprobe=probe), SeededRandom(1),
-            initiating="create_process_instance", initiation_limiter=lim,
+        got = await asyncio.wait_for(
+            call_with_retry_async(
+                invoke, 5, _ProbingClock(aprobe=probe), SeededRandom(1),
+                initiating="create_process_instance", initiation_limiter=lim,
+            ),
+            _JOIN_S,
         )
         assert got == "ok"
 
@@ -373,13 +462,13 @@ def test_async_cancelled_call_returns_its_slot() -> None:
                 initiating="create_process_instance", initiation_limiter=lim,
             )
         )
-        await entered.wait()
+        await asyncio.wait_for(entered.wait(), _JOIN_S)
         assert lim.in_flight == 1
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
-            await task
+            await asyncio.wait_for(task, _JOIN_S)
         assert lim.in_flight == 0
-        assert await lim.acquire("create_process_instance") is True
+        assert await asyncio.wait_for(lim.acquire("create_process_instance"), _JOIN_S) is True
         assert lim.in_flight == 1
 
     asyncio.run(run())
@@ -390,114 +479,62 @@ class _FakeElapsed:
 
     def __init__(self) -> None:
         self.now = 0.0
-        self.parked: dict[str, threading.Event] = {}
 
     def __call__(self, start: float | None = None) -> float:
-        if start is None:
-            name = threading.current_thread().name
-            if (task := _current_task_name()) is not None:
-                name = task
-            self.parked.setdefault(name, threading.Event()).set()
-            return self.now
-        return self.now - start
-
-
-def _current_task_name() -> str | None:
-    try:
-        task = asyncio.current_task()
-    except RuntimeError:
-        return None
-    return task.get_name() if task is not None else None
+        return self.now if start is None else self.now - start
 
 
 def test_sync_block_expired_waiter_rejects_while_later_waiter_is_admitted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """release() with both waiters parked must wake both (notify_all, not notify)."""
     from camunda_orchestration_sdk.runtime import initiation_limiter as mod
 
     fake = _FakeElapsed()
     monkeypatch.setattr(mod, "monotonic_elapsed_since", fake)
+    _no_timeout_wakeups(monkeypatch)
     lim = SyncInitiationLimiter(1, "BLOCK", 1000)
-    peak: list[int] = []
-    assert lim.acquire("holder")
-    results: dict[str, object] = {}
+    with _block_workers(lim) as w:
+        w.start("A")  # A's wait starts at 0.0
+        fake.now = 0.9
+        w.start("B")  # B's wait starts at 0.9, so its deadline is later
+        fake.now = 1.0  # A's budget is spent; B has waited only 100 ms
 
-    def waiter(name: str) -> None:
-        try:
-            results[name] = lim.acquire(name)
-        except InitiationLimitError as exc:
-            results[name] = exc
-        peak.append(lim.in_flight)
-
-    def nudge() -> None:
-        # Holding the condition's lock guarantees every parked waiter is in wait().
-        with lim._cond:
-            lim._cond.notify_all()
-
-    a = threading.Thread(target=waiter, args=("A",), name="A")
-    a.start()
-    assert fake.parked.setdefault("A", threading.Event()).wait(5)
-    fake.now = 0.9  # B starts 900 ms after A, so its deadline is later
-    b = threading.Thread(target=waiter, args=("B",), name="B")
-    b.start()
-    assert fake.parked.setdefault("B", threading.Event()).wait(5)
-    nudge()
-
-    fake.now = 1.0  # A's budget is spent; B has waited only 100 ms
-    nudge()
-    a.join(5)
-    assert not a.is_alive()
-    assert isinstance(results["A"], InitiationLimitError)
-    assert b.is_alive() and "B" not in results
-    assert lim.in_flight == 1
-
-    lim.release()
-    b.join(5)
-    assert results["B"] is True
-    assert lim.in_flight == 1
-    assert max(peak) <= 1
+        w.release_holder()  # the only wake-up: both are parked, no timeout fires
+        assert isinstance(w.result("A"), InitiationLimitError)
+        assert "wait budget expired" in str(w.results["A"])
+        assert w.result("B") is True
+        assert lim.in_flight == 1
 
 
 def test_async_block_expired_waiter_rejects_while_later_waiter_is_admitted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """release() with both waiters parked must signal both futures."""
     from camunda_orchestration_sdk.runtime import initiation_limiter as mod
 
     fake = _FakeElapsed()
     monkeypatch.setattr(mod, "monotonic_elapsed_since", fake)
-
-    async def settle(n: int) -> None:
-        for _ in range(50):
-            if len(lim._waiters) == n:
-                return
-            await asyncio.sleep(0)
-        raise AssertionError(f"expected {n} parked waiters, got {len(lim._waiters)}")
-
-    def nudge() -> None:
-        for fut in list(lim._waiters):
-            if not fut.done():
-                fut.set_result(None)
-
+    _no_timeout_wakeups(monkeypatch)
     lim = AsyncInitiationLimiter(1, "BLOCK", 1000)
 
     async def run() -> None:
         assert await lim.acquire("holder")
-        a = asyncio.create_task(lim.acquire("A"), name="A")
-        await settle(1)
+        a = asyncio.create_task(lim.acquire("A"))
+        await _settle(lim, 1)
         fake.now = 0.9
-        b = asyncio.create_task(lim.acquire("B"), name="B")
-        await settle(2)
-
+        b = asyncio.create_task(lim.acquire("B"))
+        await _settle(lim, 2)
         fake.now = 1.0
-        nudge()
-        with pytest.raises(InitiationLimitError):
-            await a
-        await settle(1)
-        assert not b.done()
-        assert lim.in_flight == 1
-
-        await lim.release()
-        assert await asyncio.wait_for(b, 5) is True
-        assert lim.in_flight == 1
+        try:
+            await lim.release()
+            with pytest.raises(InitiationLimitError):
+                await asyncio.wait_for(a, _JOIN_S)
+            assert await asyncio.wait_for(b, _JOIN_S) is True
+            assert lim.in_flight == 1
+        finally:
+            for t in (a, b):
+                t.cancel()
+            await asyncio.gather(a, b, return_exceptions=True)
 
     asyncio.run(run())
