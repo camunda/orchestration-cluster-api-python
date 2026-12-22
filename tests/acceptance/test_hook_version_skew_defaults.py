@@ -111,6 +111,26 @@ def test_authenticated_user_from_a_server_predating_is_anonymous_decodes() -> No
     assert user.username == "demo"
 
 
+def test_wait_state_result_from_a_server_predating_start_date_decodes() -> None:
+    from camunda_orchestration_sdk.models.element_instance_wait_state_result import (
+        ElementInstanceWaitStateResult,
+    )
+
+    older_server_response = {
+        "rootProcessInstanceKey": "2251799813685250",
+        "processInstanceKey": "2251799813685250",
+        "elementInstanceKey": "2251799813685251",
+        "elementId": "wait",
+        "elementType": "INTERMEDIATE_CATCH_EVENT",
+        "tenantId": "<default>",
+        "bpmnProcessId": "order",
+        "details": {"waitStateType": "SIGNAL", "signalName": "go"},
+    }
+    result = ElementInstanceWaitStateResult.from_dict(older_server_response)
+    assert result.start_date is None
+    assert result.element_id == "wait"
+
+
 def test_other_required_fields_are_still_enforced() -> None:
     from camunda_orchestration_sdk.models.camunda_user_result import CamundaUserResult
 

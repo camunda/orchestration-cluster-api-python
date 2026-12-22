@@ -291,7 +291,7 @@ class ElementInstanceWaitStateResult:
                 pass
             return cast(datetime.datetime | None, data)
 
-        start_date = _parse_start_date(d.pop_required("startDate"))
+        start_date = _parse_start_date(d.pop("startDate", None))
 
         element_instance_wait_state_result = cls(
             root_process_instance_key=root_process_instance_key,

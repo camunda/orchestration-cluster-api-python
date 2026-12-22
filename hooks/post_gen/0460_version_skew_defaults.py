@@ -56,6 +56,13 @@ VERSION_SKEW_DEFAULTS: list[tuple[str, str, str, str, str]] = [
         '""',
         "added in 8.11; older servers omit the process name (empty when unnamed)",
     ),
+    (
+        "ElementInstanceWaitStateResult",
+        "element_instance_wait_state_result",
+        "startDate",
+        "None",
+        "added in 8.11, after wait-state search shipped in 8.10; older servers omit it",
+    ),
 ]
 
 
