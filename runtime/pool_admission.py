@@ -47,6 +47,7 @@ import asyncio
 import contextlib
 import contextvars
 import time
+from collections import deque
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
@@ -165,6 +166,55 @@ def transport_capacity(transport: httpx.AsyncBaseTransport) -> int | None | obje
     return _UNKNOWN
 
 
+class _FifoPermits:
+    """Counting permits with strict FIFO hand-off.
+
+    ``asyncio.Semaphore`` is not FIFO on every supported Python: on 3.10 a release
+    only bumps the counter, so a newer caller that runs before the woken waiter
+    takes the slot and the waiter re-queues at the back, where it can miss its
+    deadline. Here a release hands its permit directly to the oldest waiter, and a
+    new caller never takes a permit while anyone is queued.
+    """
+
+    def __init__(self, value: int) -> None:
+        self._value = value
+        self._waiters: deque[asyncio.Future[None]] = deque()
+
+    def locked(self) -> bool:
+        """Whether a new caller would have to queue."""
+        return self._value <= 0 or any(not w.done() for w in self._waiters)
+
+    async def acquire(self) -> Literal[True]:
+        if not self.locked():
+            self._value -= 1
+            return True
+        fut: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self._waiters.append(fut)
+        try:
+            await fut
+        except BaseException:
+            if fut.done() and not fut.cancelled():
+                # The permit was handed to us but we will not use it: pass it on.
+                self.release()
+            raise
+        finally:
+            # A handed-off future was already popped by release(); only a
+            # cancelled or interrupted waiter still sits in the queue. Skipping
+            # the scan on success keeps draining N waiters O(N), not O(N^2).
+            if fut.cancelled() or not fut.done():
+                with contextlib.suppress(ValueError):
+                    self._waiters.remove(fut)
+        return True  # the releaser handed its permit straight to us
+
+    def release(self) -> None:
+        while self._waiters:
+            waiter = self._waiters.popleft()
+            if not waiter.done():
+                waiter.set_result(None)
+                return
+        self._value += 1
+
+
 class AsyncPoolAdmission:
     """Client-wide admission permits sized to the pool's wire capacity."""
 
@@ -180,7 +230,7 @@ class AsyncPoolAdmission:
         self.capacity = capacity
         self.overflow: PoolOverflowPolicy = overflow
         self.wait_timeout_s = wait_timeout_s
-        self._semaphore = asyncio.Semaphore(capacity)
+        self._semaphore: _FifoPermits | asyncio.Semaphore = _FifoPermits(capacity)
         self._in_flight = 0
         self._waiting = 0
 
