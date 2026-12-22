@@ -33,6 +33,8 @@ def test_only_fields_added_after_the_floor_of_response_schemas_count() -> None:
             "allOf": [{"$ref": "#/components/schemas/Base"}],
             "x-properties-added-in-version": _added(
                 ("old", "8.10"),
+                ("alpha", "8.10.0-alpha3"),
+                ("build", "8.10.0+build.7"),
                 ("patch", "8.10.10"),
                 ("new", "8.11"),
                 ("pre", "8.12.0-alpha1"),
