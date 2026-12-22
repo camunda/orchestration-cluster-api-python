@@ -855,3 +855,47 @@ def test_revoked_tickets_keep_queue_position_against_fresh_arrival() -> None:
         assert admission.in_flight == 0
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("negotiated", ["http1", "http2"])
+def test_unnegotiated_connection_keeps_admission_conservative(negotiated: str) -> None:
+    """A same-origin connection still negotiating may settle on a lower stream
+    limit than a live sibling, so its presence keeps the bound at 1."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        version = b"HTTP/2" if negotiated == "http2" else b"HTTP/1.1"
+        transport, inner = _wrapped(version, admission)
+        live = (
+            _FakeHTTP2Connection(POOL_CAPACITY)
+            if negotiated == "http2"
+            else _FakeHTTP11Connection()
+        )
+        inner._pool._connections = [_FakePooled(live), _FakePooled(None)]
+        await transport.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        assert inner.limits_at_dispatch[-1] == 1, "admitted past a negotiating connection"
+
+    asyncio.run(run())
+
+
+def test_http1_only_mount_prunes_stale_bounds_and_keeps_one_key() -> None:
+    """An HTTP/1-only mount prunes an idle HTTP/2 mount's stale bound, and keeps
+    one constant bound rather than one per origin it ever saw."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        a, a_inner = _wrapped(b"HTTP/2", admission)
+        b, _b_inner = _wrapped(b"HTTP/1.1", admission, stream_aware=False)
+        a_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(2))]
+        await a.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        for i in range(5):
+            await b.handle_async_request(httpx.Request("GET", f"http://b{i}.example.com/"))
+        assert admission.limit == 2
+        assert len(admission._bounds[b]) == 1, "HTTP/1-only bounds grew per origin"
+        a_inner._pool._connections = []  # A's last connection is gone
+        await b.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == POOL_CAPACITY, "a stale HTTP/2 bound capped HTTP/1"
+
+    asyncio.run(run())

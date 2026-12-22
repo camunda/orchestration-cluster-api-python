@@ -227,13 +227,13 @@ def _pooled_connections(
     ]
 
 
-def _live_connections(
+def _open_connections(
     transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
 ) -> list[object]:
     """The transport's pooled connections to ``origin`` (all when ``None``) that
-    are open, unexpired and negotiated."""
+    are open and unexpired, negotiated or not."""
 
-    live: list[object] = []
+    open_: list[object] = []
     for connection in _pooled_connections(transport, origin):
         is_closed = getattr(connection, "is_closed", None)
         has_expired = getattr(connection, "has_expired", None)
@@ -241,10 +241,35 @@ def _live_connections(
             callable(has_expired) and has_expired()
         ):
             continue
+        open_.append(connection)
+    return open_
+
+
+def _live_connections(
+    transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
+) -> list[object]:
+    """The transport's pooled connections to ``origin`` (all when ``None``) that
+    are open, unexpired and negotiated."""
+
+    live: list[object] = []
+    for connection in _open_connections(transport, origin):
         inner = getattr(connection, "_connection", None)
         if inner is not None:
             live.append(inner)
     return live
+
+
+def _has_unnegotiated_connection(
+    transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
+) -> bool:
+    """Whether an open, unexpired pooled connection is still negotiating. httpcore
+    can place several requests on such a connection, so its unknown stream limit
+    must keep admission conservative."""
+
+    return any(
+        getattr(c, "_connection", None) is None
+        for c in _open_connections(transport, origin)
+    )
 
 
 def http2_stream_limit(
@@ -285,6 +310,8 @@ def negotiated_bound(
     admits requests past a stream limit that would make them queue inside
     httpcore, outside the overflow policy and deadline."""
 
+    if _has_unnegotiated_connection(transport, origin):
+        return 1  # a connection still negotiating may settle on any stream limit
     streams = http2_stream_limit(transport, origin)
     if streams is not None:
         return min(streams, capacity)
@@ -807,20 +834,24 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         if not self.admission.stream_aware:
             return
         if not self.stream_aware:
-            self.admission.set_bound(self, self.admission.capacity, origin)
-            return
-        # Re-read this origin's live connections before admission: a new origin,
-        # or a replacement for a closed or expired connection, has not negotiated
-        # yet, so it must not inherit another connection's stream limit. Done
-        # before pruning, so pruning never wakes waiters past a stale bound.
-        self.admission.set_bound(
-            self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
-        )
-        self._bound_origins.add(origin)
+            # A constant bound, independent of the origin: one key, never one per
+            # origin, so it does not grow with the client's origin history.
+            self.admission.set_bound(self, self.admission.capacity)
+        else:
+            # Re-read this origin's live connections before admission: a new
+            # origin, or a replacement for a closed or expired connection, has not
+            # negotiated yet, so it must not inherit another connection's stream
+            # limit. Done before pruning, so pruning never wakes waiters past a
+            # stale bound.
+            self.admission.set_bound(
+                self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
+            )
+            self._bound_origins.add(origin)
         # Origins with no pooled connection and no queued or in-flight request no
         # longer constrain anything, on this transport or any other mount sharing
         # the admission. An origin still awaiting its first connection keeps its
-        # bound, or its queued requests would be admitted past it.
+        # bound, or its queued requests would be admitted past it. HTTP/1-only
+        # transports prune too, so a stale HTTP/2 bound cannot cap them.
         for owner in self.admission.bound_owners():
             if isinstance(owner, AdmittedTransport):
                 owner._prune_idle_bounds(origin if owner is self else None)
