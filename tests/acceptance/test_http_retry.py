@@ -492,6 +492,88 @@ async def test_poll_loop_backs_off_on_errors_and_resets_after_success() -> None:
     assert sleeps[4] == 2.0
 
 
+class _StatusError(Exception):
+    def __init__(self, status_code: int) -> None:
+        super().__init__(f"HTTP {status_code}")
+        self.status_code = status_code
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [401, 403])
+async def test_poll_loop_uses_kernel_auth_backoff(status: int) -> None:
+    clock = ManualClock()
+    client = CamundaAsyncClient(
+        configuration=_config(None), clock=clock, random=_FixedRandom(1.0)
+    )
+    worker = JobWorker(
+        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    outcomes: list[Exception | None] = [_StatusError(status)] * 7 + [
+        None,
+        _StatusError(status),
+        RuntimeError("transient"),
+    ]
+
+    async def poll() -> list[Any]:
+        if not outcomes:
+            worker.running = False
+            return []
+        outcome = outcomes.pop(0)
+        if outcome is not None:
+            raise outcome
+        return []
+
+    setattr(worker, "_poll_for_jobs", poll)  # noqa: B010 — bypass the method type
+    worker.running = True
+    await worker.poll_loop()
+    sleeps = list(clock.sleeps)
+    # Auth rejections: kernel windows from the Ada defaults (2 s, x2, cap 60 s).
+    assert sleeps[:7] == [2.0, 4.0, 8.0, 16.0, 32.0, 60.0, 60.0]
+    assert sleeps[7] < 1.0
+    # Reset after success; auth rejections do not feed the transient error streak.
+    assert sleeps[8:10] == [2.0, 2.0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [401, 403])
+async def test_transient_error_during_auth_backoff_honours_auth_window(
+    status: int,
+) -> None:
+    # Contract trace transient-error-during-auth-backoff: a transient failure on the
+    # probe must not shorten the open auth window; the next attempt waits it out.
+    clock = ManualClock()
+    client = CamundaAsyncClient(
+        configuration=_config(None), clock=clock, random=_FixedRandom(1.0)
+    )
+    worker = JobWorker(
+        client, _complete, WorkerConfig(job_type="t", job_timeout_milliseconds=1000)
+    )
+    outcomes: list[Exception | None] = [_StatusError(status)] * 6 + [
+        RuntimeError("transient"),
+        RuntimeError("transient"),
+    ]
+    poll_times: list[float] = []
+
+    async def poll() -> list[Any]:
+        poll_times.append(clock.now())
+        if not outcomes:
+            worker.running = False
+            return []
+        outcome = outcomes.pop(0)
+        if outcome is not None:
+            raise outcome
+        return []
+
+    setattr(worker, "_poll_for_jobs", poll)  # noqa: B010 — bypass the method type
+    worker.running = True
+    await worker.poll_loop()
+    # The probe after the 60 s window fails transiently: every later attempt is
+    # spaced by the full auth window, not by the 2-4 s transient backoff.
+    probe = poll_times[6]
+    assert poll_times[7] - probe >= 60.0
+    assert poll_times[8] - poll_times[7] >= 60.0
+
+
 def test_seeded_jitter_stays_within_equal_jitter_bounds() -> None:
     client = CamundaAsyncClient(
         configuration=_config(None),
