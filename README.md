@@ -1093,7 +1093,7 @@ async with CamundaAsyncClient(
 - `WAIT` (default): the call waits for a free slot, up to `CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS` (default: the client's `timeout` argument, 5 seconds when omitted), then raises `PoolOverflowError`.
 - `FAIL_FAST`: the call raises `PoolOverflowError` at once.
 
-Admission bounds HTTP/1.1 connection capacity only. With `http2=True`, a request that has been admitted can still wait inside httpx for a free HTTP/2 stream when the server allows fewer concurrent streams than the admission capacity. That wait is outside `FAIL_FAST` and the `WAIT` deadline, and it is counted in `server_ms`.
+With `http2=True`, admission also follows the server's HTTP/2 stream limit: httpx carries all requests to one server over a single HTTP/2 connection, so the SDK admits one request until the first response shows what was negotiated, then admits up to the smaller of `max_connections` and the server's `SETTINGS_MAX_CONCURRENT_STREAMS` (or the full capacity if the server answered with HTTP/1.1). Calls beyond the stream limit therefore wait in the SDK's queue, so `FAIL_FAST` and the `WAIT` deadline apply to them and the wait is counted in `queued_ms`.
 
 `PoolOverflowError` (from `camunda_orchestration_sdk.runtime.pool_admission`) subclasses `httpx.PoolTimeout`, so existing handlers for httpx pool timeouts still catch it.
 
