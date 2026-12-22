@@ -556,24 +556,34 @@ def test_replay_trace(machine: str, case: Json) -> None:
 # key onto the setting the SDK actually resolves. A key (or a single case) this SDK does not
 # match is an explicit, reviewed exception with its reason, never a silent skip, and an
 # exception the trace no longer exercises fails, so the list cannot go stale. The
-# divergences are tracked in camunda/orchestration-cluster-api-python#704.
+# divergences were reviewed in https://github.com/camunda/orchestration-cluster-api-python/issues/704.
 
 # Keys this SDK does not expose, or exposes with a different default.
 DEFAULTS_KEY_EXCEPTIONS: dict[str, str] = {
-    "worker.maxJobsActive": "the SDK defaults max_concurrent_jobs to 10, not 32",
-    "auth.backoffBaseMs": "the worker has no auth-rejection backoff (auth machine unused)",
-    "auth.backoffCapMs": "the worker has no auth-rejection backoff (auth machine unused)",
-    "worker.commandAckTimeoutMs": "REST-only worker: no command ack timeout",
-    "call.retryUnknownOutcome": "no CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME setting",
-    "initiation.maxInFlight": "no initiation limiter (CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT)",
-    "initiation.overflow": "no initiation limiter (CAMUNDA_SDK_INITIATION_OVERFLOW)",
-    "initiation.maxWaitMs": "no initiation limiter (CAMUNDA_SDK_INITIATION_MAX_WAIT_MS)",
+    # Accepted divergence: raising the default to 32 would triple handler concurrency
+    # for existing users. Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
+    "worker.maxJobsActive": "the SDK keeps max_concurrent_jobs at 10, not 32 (accepted)",
+    # Tracked: https://github.com/camunda/orchestration-cluster-api-python/issues/706
+    "auth.backoffBaseMs": "worker does not use the kernel auth backoff yet (#706)",
+    "auth.backoffCapMs": "worker does not use the kernel auth backoff yet (#706)",
+    # Not applicable. Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
+    "worker.commandAckTimeoutMs": "not applicable: REST-only worker has no command ack",
+    # Tracked: https://github.com/camunda/orchestration-cluster-api-python/issues/707
+    "initiation.maxInFlight": "no initiation limiter yet (#707)",
+    "initiation.overflow": "no initiation limiter yet (#707)",
+    "initiation.maxWaitMs": "no initiation limiter yet (#707)",
 }
 # Single cases of an otherwise mapped key that this SDK resolves differently.
+# Accepted divergence: a silent fallback would hide a configuration mistake.
+# Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
 DEFAULTS_CASE_EXCEPTIONS: dict[str, str] = {
     "env/initiation.retryBackpressure=maybe": (
         "an unparseable CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE is a configuration error, "
-        "not the default"
+        "not the default (accepted)"
+    ),
+    "env/call.retryUnknownOutcome=maybe": (
+        "an unparseable CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME is a configuration error, "
+        "not the default (accepted)"
     ),
 }
 
@@ -617,6 +627,7 @@ def _resolve_default(key: str, env: dict[str, str]) -> Any:
         "gate.floorBackoffBaseMs": lambda: round(backpressure._BACKOFF_INITIAL_S * 1000),
         "gate.floorBackoffCapMs": lambda: round(backpressure._BACKOFF_MAX_S * 1000),
         "initiation.retryBackpressure": lambda: effective.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE,
+        "call.retryUnknownOutcome": lambda: effective.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME,
         "falcon.reconnectBaseMs": lambda: link.base_ms,
         "falcon.reconnectCapMs": lambda: link.cap_ms,
         "falcon.maxFailures": lambda: link.max_failures,

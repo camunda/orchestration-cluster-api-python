@@ -179,6 +179,56 @@ def test_possibly_applied_or_rejected_call_is_not_retried(code: int) -> None:
     assert script.hits == 1
 
 
+@pytest.mark.parametrize("code", [500, 502, 504])
+def test_unknown_outcome_is_retried_with_opt_in_sync(code: int) -> None:
+    script = _Script("/process-instances", [code, code, 200])
+    cfg = _config(3)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    result = client.create_process_instance(
+        data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+    )
+    assert str(result.process_instance_key) == "2"
+    assert script.hits == 3
+
+
+@pytest.mark.asyncio
+async def test_unknown_outcome_opt_in_respects_budget_async() -> None:
+    script = _Script("/process-instances", [504])
+    cfg = _config(2)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaAsyncClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        await client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 2
+
+
+def test_unknown_outcome_opt_in_does_not_retry_client_errors() -> None:
+    script = _Script("/process-instances", [400, 200])
+    cfg = _config(3)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 1
+
+
 def _client_methods() -> dict[str, ast.AsyncFunctionDef | ast.FunctionDef]:
     tree = ast.parse(_CLIENT_PY.read_text())
     out: dict[str, ast.AsyncFunctionDef | ast.FunctionDef] = {}
