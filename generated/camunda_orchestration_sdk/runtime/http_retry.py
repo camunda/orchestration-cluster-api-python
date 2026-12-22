@@ -7,8 +7,9 @@ when the failure proves the request was not applied:
 * a connect failure before the request was sent.
 
 An outcome that may have been applied (500 / 502 / 504, read timeout, reset after send)
-is NOT retried here: whether e.g. ``create_process_instance`` may be re-sent after a 504
-is an open contract question, because the instance may already exist.
+is NOT retried by default: ``create_process_instance`` re-sent after a 504 may create
+a second instance, because the first one may already exist. Retrying it is opt-in
+(``CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME``, Ada ``call.retryUnknownOutcome``, default off).
 
 Initiating calls (``create_process_instance``, ``create_deployment``, ``publish_message``,
 ``broadcast_signal``) fail fast on 429 / 503 (contract rows ``initiate.fail-fast`` and
@@ -144,6 +145,19 @@ def is_not_applied(exc: BaseException) -> bool:
     return isinstance(exc, _PRE_SEND_TRANSPORT_ERRORS)
 
 
+def is_unknown_outcome(exc: BaseException) -> bool:
+    """Whether a failed ordinary call may or may not have been applied by the server.
+
+    A 5xx other than 503, or a transport error after the request was sent.
+    """
+    if is_pool_overflow(exc) or is_not_applied(exc):
+        return False
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int):
+        return 500 <= status < 600 and status != 503
+    return isinstance(exc, httpx.TransportError)
+
+
 def _next_delay_s(
     attempt: int, max_attempts: int, random: RandomSource
 ) -> float | None:
@@ -179,6 +193,7 @@ def call_with_retry_sync(
     deadline: float | None = None,
     initiating: str | None = None,
     retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
 ) -> T:
     """Call ``invoke`` until it succeeds or a not-applied failure exhausts the budget.
 
@@ -192,6 +207,10 @@ def call_with_retry_sync(
     ``initiating`` names an initiating operation: a 429 / 503 then raises
     :class:`BackpressureError` at once, or once the budget is spent when
     ``retry_backpressure`` (the opt-in) is set.
+
+    ``retry_unknown_outcome`` (the opt-in) also retries failures whose outcome is
+    unknown (see :func:`is_unknown_outcome`); ``on_retry`` is called only for
+    not-applied failures.
     """
     attempt = 0
     while True:
@@ -202,14 +221,17 @@ def call_with_retry_sync(
             bp = initiating is not None and _is_backpressure_answer(exc)
             if bp and not retry_backpressure:
                 raise _as_backpressure_error(exc, initiating, attempt) from exc
-            if not is_not_applied(exc):
+            not_applied = is_not_applied(exc)
+            if not not_applied and not (
+                retry_unknown_outcome and is_unknown_outcome(exc)
+            ):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
                 if bp:
                     raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
-            if on_retry is not None:
+            if on_retry is not None and not_applied:
                 on_retry(exc)
             clock.sleep_sync(delay)
 
@@ -223,6 +245,7 @@ async def call_with_retry_async(
     deadline: float | None = None,
     initiating: str | None = None,
     retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
 ) -> T:
     attempt = 0
     while True:
@@ -233,13 +256,16 @@ async def call_with_retry_async(
             bp = initiating is not None and _is_backpressure_answer(exc)
             if bp and not retry_backpressure:
                 raise _as_backpressure_error(exc, initiating, attempt) from exc
-            if not is_not_applied(exc):
+            not_applied = is_not_applied(exc)
+            if not not_applied and not (
+                retry_unknown_outcome and is_unknown_outcome(exc)
+            ):
                 raise
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
                 if bp:
                     raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
-            if on_retry is not None:
+            if on_retry is not None and not_applied:
                 await on_retry(exc)
             await clock.sleep(delay)

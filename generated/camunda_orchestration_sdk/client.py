@@ -1284,7 +1284,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -1407,6 +1414,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -1427,7 +1437,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -1547,6 +1564,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -1567,7 +1587,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -1689,7 +1716,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -1811,6 +1845,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -1831,7 +1868,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -1958,6 +2002,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -1978,7 +2025,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2099,6 +2153,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -2119,7 +2176,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2243,7 +2307,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2361,6 +2432,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -2381,7 +2455,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2502,6 +2583,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -2522,7 +2606,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2605,7 +2696,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2734,6 +2832,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -2754,7 +2855,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2856,7 +2964,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -2943,7 +3058,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3063,6 +3185,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -3083,7 +3208,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3206,6 +3338,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -3226,7 +3361,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3329,7 +3471,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3417,7 +3566,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3523,7 +3679,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3607,7 +3770,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3712,7 +3882,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3795,7 +3972,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3895,7 +4079,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -3985,7 +4176,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4094,7 +4292,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4184,7 +4389,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4293,7 +4505,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4387,7 +4606,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4494,7 +4720,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4592,7 +4825,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4706,7 +4946,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4797,7 +5044,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4912,7 +5166,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -4998,7 +5259,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5100,7 +5368,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5201,7 +5476,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5318,7 +5600,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5417,7 +5706,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5544,7 +5840,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5638,7 +5941,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5759,6 +6069,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -5779,7 +6092,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5874,7 +6194,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -5996,6 +6323,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -6016,7 +6346,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6137,6 +6474,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -6157,7 +6497,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6252,7 +6599,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6372,6 +6726,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -6392,7 +6749,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6520,6 +6884,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -6540,7 +6907,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6637,7 +7011,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6723,7 +7104,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6813,7 +7201,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6896,7 +7291,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -6992,7 +7394,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7088,7 +7497,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7170,7 +7586,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7261,7 +7684,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7342,7 +7772,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7416,7 +7853,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7493,7 +7937,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7610,7 +8061,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7702,7 +8160,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7797,7 +8262,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7881,7 +8353,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -7971,7 +8450,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8088,6 +8574,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -8108,7 +8597,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8234,6 +8730,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -8254,7 +8753,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8378,6 +8884,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -8398,7 +8907,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8493,7 +9009,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8595,7 +9118,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8700,7 +9230,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8818,7 +9355,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -8941,6 +9485,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -8961,7 +9508,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9084,6 +9638,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -9104,7 +9661,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9227,6 +9791,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -9247,7 +9814,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9340,7 +9914,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9433,7 +10014,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9559,6 +10147,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -9579,7 +10170,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9702,6 +10300,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -9722,7 +10323,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9845,6 +10453,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -9865,7 +10476,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -9988,6 +10606,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -10008,7 +10629,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10131,6 +10759,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -10151,7 +10782,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10247,7 +10885,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10342,7 +10987,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10455,7 +11107,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10539,7 +11198,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10631,7 +11297,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10735,7 +11408,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -10858,6 +11538,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -10878,7 +11561,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11018,6 +11708,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -11038,7 +11731,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11170,6 +11870,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -11190,7 +11893,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11313,6 +12023,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -11333,7 +12046,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11424,7 +12144,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11514,7 +12241,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11607,7 +12341,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11696,7 +12437,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11780,7 +12528,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11857,7 +12612,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -11958,7 +12720,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12076,6 +12845,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -12096,7 +12868,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12190,7 +12969,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12274,7 +13060,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12389,6 +13182,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -12409,7 +13205,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12532,6 +13335,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -12552,7 +13358,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12647,7 +13460,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12743,7 +13563,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12833,7 +13660,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -12922,7 +13756,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13025,7 +13866,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13105,7 +13953,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13222,6 +14077,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13242,7 +14100,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13368,6 +14233,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13388,7 +14256,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13509,6 +14384,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13529,7 +14407,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13656,6 +14541,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13676,7 +14564,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13803,6 +14698,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13823,7 +14721,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -13949,6 +14854,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -13969,7 +14877,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14065,7 +14980,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14154,7 +15076,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14245,7 +15174,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14332,7 +15268,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14450,6 +15393,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -14470,7 +15416,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14601,6 +15554,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -14621,7 +15577,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14745,6 +15708,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -14765,7 +15731,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14854,7 +15827,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -14975,6 +15955,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -14995,7 +15978,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15101,7 +16091,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15328,6 +16325,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -15348,7 +16348,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15477,6 +16484,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -15497,7 +16507,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15628,6 +16645,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -15648,7 +16668,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15771,6 +16798,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -15791,7 +16821,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -15920,6 +16957,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -15940,7 +16980,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16061,6 +17108,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -16081,7 +17131,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16219,7 +17276,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16319,7 +17383,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16395,7 +17466,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16489,7 +17567,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16573,7 +17658,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16689,6 +17781,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -16709,7 +17804,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16832,6 +17934,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -16852,7 +17957,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -16949,7 +18061,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17053,7 +18172,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17161,6 +18287,9 @@ class CamundaClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="publish_message",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -17287,6 +18416,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -17307,7 +18439,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17442,6 +18581,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -17462,7 +18604,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17583,7 +18732,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17688,7 +18844,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17812,7 +18975,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -17937,6 +19107,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -17957,7 +19130,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18080,6 +19260,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18100,7 +19283,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18232,6 +19422,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18252,7 +19445,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18381,6 +19581,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18401,7 +19604,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18531,6 +19741,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18551,7 +19764,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18676,6 +19896,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18696,7 +19919,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18823,6 +20053,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -18843,7 +20076,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -18958,7 +20198,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19089,6 +20336,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -19109,7 +20359,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19232,6 +20489,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -19252,7 +20512,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19370,7 +20637,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19474,7 +20748,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19578,7 +20859,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19675,7 +20963,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -19832,6 +21127,9 @@ class CamundaClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="create_process_instance",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -19929,7 +21227,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20023,7 +21328,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20146,6 +21458,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -20166,7 +21481,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20293,6 +21615,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -20313,7 +21638,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20439,6 +21771,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -20459,7 +21794,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20585,6 +21927,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -20605,7 +21950,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20730,6 +22082,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -20750,7 +22105,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20864,7 +22226,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -20966,7 +22335,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21064,7 +22440,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21168,7 +22551,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21265,7 +22655,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21357,7 +22754,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21453,7 +22857,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21551,7 +22962,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21690,6 +23108,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -21710,7 +23131,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21844,6 +23272,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -21864,7 +23295,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -21960,7 +23398,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22058,7 +23503,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22160,7 +23612,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22273,7 +23732,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22354,7 +23820,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22457,7 +23930,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22583,7 +24063,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22705,6 +24192,9 @@ class CamundaClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="create_deployment",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -22822,7 +24312,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -22942,6 +24439,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -22962,7 +24462,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23085,6 +24592,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -23105,7 +24615,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23227,6 +24744,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -23247,7 +24767,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23373,6 +24900,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -23393,7 +24923,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23487,7 +25024,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23576,7 +25120,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23666,7 +25217,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23755,7 +25313,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23843,7 +25408,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -23923,7 +25495,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24040,6 +25619,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24060,7 +25642,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24186,6 +25775,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24206,7 +25798,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24331,6 +25930,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24351,7 +25953,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24478,6 +26087,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24498,7 +26110,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24619,6 +26238,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24639,7 +26261,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24763,6 +26392,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -24783,7 +26415,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24878,7 +26517,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -24968,7 +26614,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25057,7 +26710,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25147,7 +26807,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25234,7 +26901,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25345,7 +27019,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25461,7 +27142,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25554,7 +27242,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25657,6 +27352,9 @@ class CamundaClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="broadcast_signal",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -25743,7 +27441,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25869,6 +27574,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -25889,7 +27597,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -25984,7 +27699,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26074,7 +27796,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26163,7 +27892,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26252,7 +27988,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26340,7 +28083,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26431,7 +28181,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26512,7 +28269,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26630,6 +28394,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -26650,7 +28417,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26771,6 +28545,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -26791,7 +28568,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -26913,6 +28697,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -26933,7 +28720,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27055,6 +28849,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -27075,7 +28872,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27197,6 +29001,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -27217,7 +29024,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27339,6 +29153,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -27359,7 +29176,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27480,6 +29304,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -27500,7 +29327,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27595,7 +29429,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27686,7 +29527,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27775,7 +29623,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27866,7 +29721,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -27956,7 +29818,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28043,7 +29912,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28134,7 +30010,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28214,7 +30097,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28331,6 +30221,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -28351,7 +30244,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28472,6 +30372,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -28492,7 +30395,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28582,7 +30492,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28679,7 +30596,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28854,6 +30778,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -28874,7 +30801,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -28996,6 +30930,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -29016,7 +30953,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29128,7 +31072,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29252,6 +31203,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -29272,7 +31226,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29403,6 +31364,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -29423,7 +31387,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29554,6 +31525,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -29574,7 +31548,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29695,6 +31676,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -29715,7 +31699,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29800,7 +31791,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -29899,7 +31897,14 @@ class CamundaClient:
 
         try:
             call_with_retry_sync(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -30023,6 +32028,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -30043,7 +32051,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -30172,6 +32187,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -30192,7 +32210,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -30335,6 +32360,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -30355,7 +32383,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -30484,6 +32519,9 @@ class CamundaClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -30504,7 +32542,14 @@ class CamundaClient:
                 raise
         try:
             call_with_retry_sync(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             self._bp.record_healthy_hint()
@@ -30988,7 +33033,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31111,6 +33163,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -31131,7 +33186,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31251,6 +33313,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -31271,7 +33336,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31393,7 +33465,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31515,6 +33594,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -31535,7 +33617,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31662,6 +33751,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -31682,7 +33774,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31803,6 +33902,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -31823,7 +33925,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -31947,7 +34056,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32065,6 +34181,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -32085,7 +34204,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32208,6 +34334,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -32228,7 +34357,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32311,7 +34447,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32440,6 +34583,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -32460,7 +34606,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32562,7 +34715,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32649,7 +34809,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32771,6 +34938,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -32791,7 +34961,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -32914,6 +35091,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -32934,7 +35114,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33037,7 +35224,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33127,7 +35321,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33235,7 +35436,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33321,7 +35529,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33428,7 +35643,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33511,7 +35733,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33613,7 +35842,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33705,7 +35941,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33816,7 +36059,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -33906,7 +36156,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34017,7 +36274,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34111,7 +36375,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34220,7 +36491,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34320,7 +36598,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34436,7 +36721,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34529,7 +36821,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34646,7 +36945,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34732,7 +37038,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34836,7 +37149,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -34939,7 +37259,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35058,7 +37385,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35159,7 +37493,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35288,7 +37629,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35382,7 +37730,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35503,6 +37858,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -35523,7 +37881,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35618,7 +37983,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35740,6 +38112,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -35760,7 +38135,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35881,6 +38263,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -35901,7 +38286,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -35996,7 +38388,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36116,6 +38515,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -36136,7 +38538,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36264,6 +38673,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -36284,7 +38696,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36381,7 +38800,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36467,7 +38893,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36557,7 +38990,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36640,7 +39080,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36738,7 +39185,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36834,7 +39288,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -36918,7 +39379,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37011,7 +39479,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37094,7 +39569,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37168,7 +39650,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37245,7 +39734,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37362,7 +39858,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37454,7 +39957,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37549,7 +40059,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37633,7 +40150,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37723,7 +40247,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37840,6 +40371,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -37860,7 +40394,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -37986,6 +40527,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -38006,7 +40550,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38130,6 +40681,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -38150,7 +40704,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38245,7 +40806,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38347,7 +40915,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38452,7 +41027,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38570,7 +41152,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38693,6 +41282,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -38713,7 +41305,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38836,6 +41435,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -38856,7 +41458,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -38979,6 +41588,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -38999,7 +41611,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39092,7 +41711,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39187,7 +41813,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39313,6 +41946,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -39333,7 +41969,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39456,6 +42099,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -39476,7 +42122,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39599,6 +42252,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -39619,7 +42275,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39742,6 +42405,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -39762,7 +42428,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -39885,6 +42558,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -39905,7 +42581,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40001,7 +42684,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40098,7 +42788,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40211,7 +42908,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40295,7 +42999,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40387,7 +43098,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40491,7 +43209,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40614,6 +43339,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -40634,7 +43362,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40774,6 +43509,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -40794,7 +43532,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -40928,6 +43673,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -40948,7 +43696,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41071,6 +43826,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -41091,7 +43849,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41184,7 +43949,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41274,7 +44046,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41367,7 +44146,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41458,7 +44244,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41542,7 +44335,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41619,7 +44419,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41722,7 +44529,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41840,6 +44654,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -41860,7 +44677,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -41954,7 +44778,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42038,7 +44869,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42153,6 +44991,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -42173,7 +45014,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42296,6 +45144,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -42316,7 +45167,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42411,7 +45269,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42507,7 +45372,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42597,7 +45469,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42688,7 +45567,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42791,7 +45677,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42871,7 +45764,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -42988,6 +45888,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43008,7 +45911,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43134,6 +46044,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43154,7 +46067,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43275,6 +46195,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43295,7 +46218,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43422,6 +46352,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43442,7 +46375,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43569,6 +46509,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43589,7 +46532,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43715,6 +46665,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -43735,7 +46688,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43831,7 +46791,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -43920,7 +46887,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44011,7 +46985,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44098,7 +47079,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44216,6 +47204,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -44236,7 +47227,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44369,6 +47367,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -44389,7 +47390,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44515,6 +47523,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -44535,7 +47546,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44624,7 +47642,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44745,6 +47770,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -44765,7 +47793,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -44871,7 +47906,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45098,6 +48140,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45118,7 +48163,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45247,6 +48299,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45267,7 +48322,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45398,6 +48460,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45418,7 +48483,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45541,6 +48613,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45561,7 +48636,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45690,6 +48772,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45710,7 +48795,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45831,6 +48923,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -45851,7 +48946,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -45989,7 +49091,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46089,7 +49198,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46165,7 +49281,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46259,7 +49382,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46343,7 +49473,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46461,6 +49598,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -46481,7 +49621,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46604,6 +49751,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -46624,7 +49774,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46721,7 +49878,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46825,7 +49989,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -46933,6 +50104,9 @@ class CamundaAsyncClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="publish_message",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -47061,6 +50235,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -47081,7 +50258,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47216,6 +50400,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -47236,7 +50423,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47357,7 +50551,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47462,7 +50663,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47586,7 +50794,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47711,6 +50926,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -47731,7 +50949,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -47856,6 +51081,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -47876,7 +51104,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48010,6 +51245,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48030,7 +51268,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48159,6 +51404,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48179,7 +51427,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48309,6 +51564,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48329,7 +51587,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48454,6 +51719,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48474,7 +51742,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48601,6 +51876,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48621,7 +51899,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48736,7 +52021,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -48869,6 +52161,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -48889,7 +52184,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49012,6 +52314,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -49032,7 +52337,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49150,7 +52462,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49256,7 +52575,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49360,7 +52686,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49459,7 +52792,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49616,6 +52956,9 @@ class CamundaAsyncClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="create_process_instance",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -49713,7 +53056,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49809,7 +53159,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -49932,6 +53289,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -49952,7 +53312,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50081,6 +53448,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -50101,7 +53471,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50229,6 +53606,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -50249,7 +53629,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50375,6 +53762,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -50395,7 +53785,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50522,6 +53919,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -50542,7 +53942,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50656,7 +54063,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50760,7 +54174,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50858,7 +54279,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -50964,7 +54392,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51061,7 +54496,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51153,7 +54595,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51249,7 +54698,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51349,7 +54805,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51488,6 +54951,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -51508,7 +54974,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51642,6 +55115,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -51662,7 +55138,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51758,7 +55241,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51858,7 +55348,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -51962,7 +55459,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52077,7 +55581,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52160,7 +55671,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52263,7 +55781,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52389,7 +55914,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52511,6 +56043,9 @@ class CamundaAsyncClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="create_deployment",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -52628,7 +56163,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52748,6 +56290,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -52768,7 +56313,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -52893,6 +56445,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -52913,7 +56468,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53035,6 +56597,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -53055,7 +56620,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53181,6 +56753,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -53201,7 +56776,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53297,7 +56879,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53388,7 +56977,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53478,7 +57074,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53567,7 +57170,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53655,7 +57265,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53735,7 +57352,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53852,6 +57476,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -53872,7 +57499,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -53998,6 +57632,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -54018,7 +57655,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54145,6 +57789,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -54165,7 +57812,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54292,6 +57946,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -54312,7 +57969,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54433,6 +58097,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -54453,7 +58120,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54579,6 +58253,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -54599,7 +58276,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54694,7 +58378,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54784,7 +58475,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54873,7 +58571,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -54963,7 +58668,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55050,7 +58762,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55161,7 +58880,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55277,7 +59003,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55370,7 +59103,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55473,6 +59213,9 @@ class CamundaAsyncClient:
                 self._clock,
                 self._random,
                 _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
                 initiating="broadcast_signal",
                 retry_backpressure=bool(
                     self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE
@@ -55561,7 +59304,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55687,6 +59437,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -55707,7 +59460,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55802,7 +59562,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55892,7 +59659,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -55981,7 +59755,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56072,7 +59853,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56162,7 +59950,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56253,7 +60048,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56334,7 +60136,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56452,6 +60261,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -56472,7 +60284,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56593,6 +60412,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -56613,7 +60435,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56735,6 +60564,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -56755,7 +60587,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -56877,6 +60716,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -56897,7 +60739,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57019,6 +60868,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -57039,7 +60891,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57161,6 +61020,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -57181,7 +61043,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57302,6 +61171,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -57322,7 +61194,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57417,7 +61296,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57508,7 +61394,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57597,7 +61490,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57688,7 +61588,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57778,7 +61685,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57865,7 +61779,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -57958,7 +61879,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58038,7 +61966,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58155,6 +62090,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -58175,7 +62113,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58296,6 +62241,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -58316,7 +62264,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58406,7 +62361,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58503,7 +62465,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58680,6 +62649,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -58700,7 +62672,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58824,6 +62803,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -58844,7 +62826,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -58956,7 +62945,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59080,6 +63076,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -59100,7 +63099,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59233,6 +63239,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -59253,7 +63262,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59384,6 +63400,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -59404,7 +63423,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59527,6 +63553,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -59547,7 +63576,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59636,7 +63672,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59735,7 +63778,14 @@ class CamundaAsyncClient:
 
         try:
             await call_with_retry_async(
-                _invoke_once, _budget, self._clock, self._random, _on_not_applied
+                _invoke_once,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -59859,6 +63909,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -59879,7 +63932,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -60008,6 +64068,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -60028,7 +64091,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -60171,6 +64241,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -60191,7 +64264,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
@@ -60320,6 +64400,9 @@ class CamundaAsyncClient:
                         self._random,
                         _on_not_applied,
                         deadline=_deadline,
+                        retry_unknown_outcome=bool(
+                            self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                        ),
                     )
                     return _kept[-1]
 
@@ -60340,7 +64423,14 @@ class CamundaAsyncClient:
                 raise
         try:
             await call_with_retry_async(
-                _invoke, _budget, self._clock, self._random, _on_not_applied
+                _invoke,
+                _budget,
+                self._clock,
+                self._random,
+                _on_not_applied,
+                retry_unknown_outcome=bool(
+                    self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME
+                ),
             )
             _result = _kept[-1]
             await self._bp.record_healthy_hint()
