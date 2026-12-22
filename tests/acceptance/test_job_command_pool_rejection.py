@@ -183,3 +183,42 @@ async def test_rejected_command_past_its_deadline_is_not_retried(
 
     assert pool.rejected == 1
     assert len(errors) == 1
+
+
+_RUN_COMMANDS = ["complete_job", "fail_job", "throw_job_error"]
+
+
+@pytest.mark.parametrize("command", _RUN_COMMANDS)
+@pytest.mark.parametrize("token", [None, "lease-1"])
+def test_pool_retry_after_delayed_wakeup_is_not_sent_past_deadline(
+    command: str, token: str | None
+) -> None:
+    """A backoff sleep that overruns the job deadline must not send the retry (#701)."""
+    clock = ManualClock(start=_START_S)
+    worker = _worker(_FullPool("/x", 0), _complete, clock)
+    deadline_s = _START_S + 1.0
+    run = worker._job_command_run(command, "1", token, int(deadline_s * 1000))  # pyright: ignore[reportPrivateUsage]
+    run.before_send()
+    delay = run.after_error(PoolOverflowError("HTTP pool full"))
+    assert delay is not None
+    clock.sleep_sync(2.0)  # delayed wake-up, past the deadline
+    with pytest.raises(JobCommandRetriesExhausted):
+        run.before_send()
+
+
+@pytest.mark.parametrize("command", _RUN_COMMANDS)
+@pytest.mark.parametrize("token", [None, "lease-1"])
+def test_pool_retry_admission_is_bounded_by_deadline(
+    command: str, token: str | None
+) -> None:
+    """A queued pool admission for the retry must not outlive the job deadline (#701)."""
+    clock = ManualClock(start=_START_S)
+    worker = _worker(_FullPool("/x", 0), _complete, clock)
+    deadline_s = _START_S + 1.0
+    run = worker._job_command_run(command, "1", token, int(deadline_s * 1000))  # pyright: ignore[reportPrivateUsage]
+    run.before_send()
+    run.after_error(PoolOverflowError("HTTP pool full"))
+    run.before_send()
+    budget = run.admission_budget_s()
+    assert budget is not None
+    assert budget <= deadline_s - clock.now()
