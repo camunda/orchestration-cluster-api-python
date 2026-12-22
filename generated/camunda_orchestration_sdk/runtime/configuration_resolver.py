@@ -174,6 +174,7 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     # HTTP retry budget
     CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: str
     CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE: str
+    CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME: str
 
     # Application user agent (appended to the SDK User-Agent token)
     CAMUNDA_USER_AGENT: str
@@ -230,6 +231,7 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     # HTTP retry budget
     "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
     "CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE",
+    "CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME",
     # Application user agent
     "CAMUNDA_USER_AGENT",
     # mTLS
@@ -521,6 +523,16 @@ class CamundaSdkConfiguration(BaseModel):
             "retry budget. Off by default: such a call is sent once and raises "
             "BackpressureError. Deployment uploads (create_deployment, "
             "deploy_resources_from_files) stay single-attempt even when this is on."
+        ),
+    )
+    CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME: bool = Field(
+        default=False,
+        description=(
+            "Also retry ordinary calls whose outcome is unknown (500, 502, 504 or "
+            "another 5xx except 503, or a transport error after the request was sent) "
+            "within the HTTP retry budget. Off by default: such a call may already have "
+            "been applied, so it is sent once and the error is raised. Job commands "
+            "and single-attempt calls (multipart uploads, activate_jobs) are not affected."
         ),
     )
 

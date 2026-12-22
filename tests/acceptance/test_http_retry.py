@@ -179,6 +179,56 @@ def test_possibly_applied_or_rejected_call_is_not_retried(code: int) -> None:
     assert script.hits == 1
 
 
+@pytest.mark.parametrize("code", [500, 502, 504])
+def test_unknown_outcome_is_retried_with_opt_in_sync(code: int) -> None:
+    script = _Script("/process-instances", [code, code, 200])
+    cfg = _config(3)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    result = client.create_process_instance(
+        data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+    )
+    assert str(result.process_instance_key) == "2"
+    assert script.hits == 3
+
+
+@pytest.mark.asyncio
+async def test_unknown_outcome_opt_in_respects_budget_async() -> None:
+    script = _Script("/process-instances", [504])
+    cfg = _config(2)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaAsyncClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        await client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 2
+
+
+def test_unknown_outcome_opt_in_does_not_retry_client_errors() -> None:
+    script = _Script("/process-instances", [400, 200])
+    cfg = _config(3)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    client = CamundaClient(
+        configuration=cfg,
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises((errors.ApiError, errors.UnexpectedStatus)):
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert script.hits == 1
+
+
 def _client_methods() -> dict[str, ast.AsyncFunctionDef | ast.FunctionDef]:
     tree = ast.parse(_CLIENT_PY.read_text())
     out: dict[str, ast.AsyncFunctionDef | ast.FunctionDef] = {}
@@ -820,3 +870,148 @@ def test_retryable_failure_recorded_once_before_permit_release(
         else ["acquire", "release"]
     )
     assert log.events == retried + final
+
+
+# A not-applied failure (429 / 503) after an earlier unknown outcome (5xx, ...) must not
+# be reported as "safe to resend": the first attempt may already have been applied. The
+# final error is the earlier unknown outcome, for both fail-fast backpressure and a spent
+# budget, on initiating and ordinary calls, sync and async.
+_MIXED_CASES = [
+    # (codes, max_attempts, retry_backpressure, expected hits)
+    ([504, 429], 3, False, 2),  # initiating fail-fast on backpressure
+    ([504, 503], 3, False, 2),
+    ([504, 429], 2, True, 2),  # backpressure opt-in, budget spent
+    ([502, 503, 429], 3, True, 3),
+]
+
+
+def _mixed_cfg(max_attempts: int, retry_bp: bool) -> Any:
+    cfg = _config(max_attempts, retry_backpressure=retry_bp)
+    cfg["CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME"] = "true"
+    return cfg
+
+
+@pytest.mark.parametrize("codes,max_attempts,retry_bp,hits", _MIXED_CASES)
+def test_unknown_outcome_is_preserved_before_backpressure_sync(
+    codes: list[int], max_attempts: int, retry_bp: bool, hits: int
+) -> None:
+    script = _Script("/process-instances", codes)
+    client = CamundaClient(
+        configuration=_mixed_cfg(max_attempts, retry_bp),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises(Exception) as info:
+        client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert not isinstance(info.value, BackpressureError)
+    assert getattr(info.value, "status_code", None) == codes[0]
+    assert script.hits == hits
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("codes,max_attempts,retry_bp,hits", _MIXED_CASES)
+async def test_unknown_outcome_is_preserved_before_backpressure_async(
+    codes: list[int], max_attempts: int, retry_bp: bool, hits: int
+) -> None:
+    script = _Script("/process-instances", codes)
+    client = CamundaAsyncClient(
+        configuration=_mixed_cfg(max_attempts, retry_bp),
+        clock=ManualClock(),
+        httpx_args={"transport": httpx.MockTransport(script)},
+    )
+    with pytest.raises(Exception) as info:
+        await client.create_process_instance(
+            data=ProcessCreationById(process_definition_id=ProcessDefinitionId("p"))
+        )
+    assert not isinstance(info.value, BackpressureError)
+    assert getattr(info.value, "status_code", None) == codes[0]
+    assert script.hits == hits
+
+
+def test_unknown_outcome_is_preserved_on_ordinary_budget_exhaustion() -> None:
+    from camunda_orchestration_sdk.runtime.http_retry import call_with_retry_sync
+    from camunda_orchestration_sdk.runtime.random_source import SeededRandom as _R
+
+    class _E(Exception):
+        def __init__(self, status_code: int) -> None:
+            super().__init__(status_code)
+            self.status_code = status_code
+
+    seq = iter([_E(504), _E(429)])
+
+    def invoke() -> None:
+        raise next(seq)
+
+    with pytest.raises(_E) as info:
+        call_with_retry_sync(
+            invoke, 2, ManualClock(), _R(1), retry_unknown_outcome=True
+        )
+    assert info.value.status_code == 504
+
+
+# Any terminal rejection after an earlier unknown outcome -- an HTTP client error (409,
+# 400, 404) or the SDK's own admission rejection -- must also surface that unknown
+# outcome, in both retry loops, without retrying the terminal rejection.
+def _terminal_rejections() -> list[Callable[[], Exception]]:
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    class _E(Exception):
+        def __init__(self, status_code: int) -> None:
+            super().__init__(status_code)
+            self.status_code = status_code
+
+    return [
+        lambda: _E(409),
+        lambda: _E(400),
+        lambda: _E(404),
+        lambda: PoolOverflowError("pool full"),
+    ]
+
+
+class _Unknown(Exception):
+    status_code = 504
+
+
+@pytest.mark.parametrize("idx", range(4))
+def test_unknown_outcome_is_preserved_before_terminal_rejection_sync(idx: int) -> None:
+    from camunda_orchestration_sdk.runtime.http_retry import call_with_retry_sync
+
+    seq = iter([_Unknown(), _terminal_rejections()[idx](), _Unknown()])
+    calls = 0
+
+    def invoke() -> None:
+        nonlocal calls
+        calls += 1
+        raise next(seq)
+
+    with pytest.raises(_Unknown) as info:
+        call_with_retry_sync(
+            invoke, 5, ManualClock(), SeededRandom(1), retry_unknown_outcome=True
+        )
+    assert info.value.__cause__ is not None
+    assert calls == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("idx", range(4))
+async def test_unknown_outcome_is_preserved_before_terminal_rejection_async(
+    idx: int,
+) -> None:
+    from camunda_orchestration_sdk.runtime.http_retry import call_with_retry_async
+
+    seq = iter([_Unknown(), _terminal_rejections()[idx](), _Unknown()])
+    calls = 0
+
+    async def invoke() -> None:
+        nonlocal calls
+        calls += 1
+        raise next(seq)
+
+    with pytest.raises(_Unknown) as info:
+        await call_with_retry_async(
+            invoke, 5, ManualClock(), SeededRandom(1), retry_unknown_outcome=True
+        )
+    assert info.value.__cause__ is not None
+    assert calls == 2

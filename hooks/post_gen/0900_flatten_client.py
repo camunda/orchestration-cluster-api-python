@@ -35,11 +35,16 @@ _INITIATING_METHODS: frozenset[str] = frozenset(
 
 
 def _initiating_kwargs(method_name: str) -> str:
-    """Extra call_with_retry_* arguments for an initiating method ('' otherwise)."""
+    """Extra call_with_retry_* arguments: the unknown-outcome opt-in, plus the
+    initiating-call arguments for an initiating method."""
+    unknown = (
+        ", retry_unknown_outcome="
+        "bool(self.configuration.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME)"
+    )
     if method_name not in _INITIATING_METHODS:
-        return ""
+        return unknown
     return (
-        f', initiating="{method_name}", '
+        unknown + f', initiating="{method_name}", '
         "retry_backpressure=bool(self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE)"
     )
 
