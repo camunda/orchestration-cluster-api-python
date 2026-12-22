@@ -383,7 +383,7 @@ PRs to `stable/**` must pass the `API compatibility` check (`scripts/api_compat.
 
 ### API spec examples: prefer ergonomic helpers
 
-The `examples/operation-map.json` file maps OpenAPI `operationId`s to example regions that are displayed in the Camunda docs API reference (via `docusaurus-plugin-openapi-docs`).
+The `examples/operation-map.json` file maps OpenAPI `operationId`s to example regions that are displayed in the Camunda docs API reference (via `docusaurus-plugin-openapi-docs`). Keys are the spec `operationId` exactly as written (camelCase, e.g. `activateJobs`), not the Python method name, matching the other Camunda SDKs; `scripts/check_example_coverage.py` fails on any other key.
 
 When an ergonomic helper method exists for a generated operation, the operation-map entry **must** point to the helper — not to the raw generated method. Users should see the best developer experience by default.
 
