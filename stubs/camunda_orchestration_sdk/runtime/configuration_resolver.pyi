@@ -308,7 +308,8 @@ class CamundaSdkConfiguration(BaseModel):
             "Retry initiating calls (create_process_instance, create_deployment, "
             "publish_message, broadcast_signal) answered 429 / 503 within the HTTP "
             "retry budget. Off by default: such a call is sent once and raises "
-            "BackpressureError."
+            "BackpressureError. Deployment uploads (create_deployment, "
+            "deploy_resources_from_files) stay single-attempt even when this is on."
         ),
     )
     CAMUNDA_HTTP_MAX_CONNECTIONS: int | None = Field(
