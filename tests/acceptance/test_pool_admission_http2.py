@@ -34,8 +34,11 @@ POOL_CAPACITY = 8
 class _H2Server:
     """Minimal h2c server with a stream limit and fixed latency, on its own loop thread."""
 
-    def __init__(self, max_streams: int = MAX_STREAMS) -> None:
+    def __init__(self, max_streams: int = MAX_STREAMS, *, hold: bool = False) -> None:
         self.max_streams = max_streams
+        #: When set, responses wait for :meth:`release` instead of a fixed latency.
+        self.hold = hold
+        self._released: asyncio.Event | None = None
         self.in_flight = 0
         self.max_in_flight = 0
         self.port = 0
@@ -49,6 +52,26 @@ class _H2Server:
         self._thread.start()
         self._ready.wait(10)
         return self
+
+    def hold_next(self) -> None:
+        """Hold responses again until the next :meth:`release`."""
+        done = threading.Event()
+
+        def clear() -> None:
+            assert self._released is not None
+            self._released.clear()
+            done.set()
+
+        self._loop.call_soon_threadsafe(clear)
+        assert done.wait(10)
+
+    def release(self) -> None:
+        """Let every held (and future) response through."""
+        self._loop.call_soon_threadsafe(self._release_now)
+
+    def _release_now(self) -> None:
+        assert self._released is not None
+        self._released.set()
 
     def __exit__(self, *_: Any) -> None:
         asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop).result(10)
@@ -69,6 +92,7 @@ class _H2Server:
 
     def _run(self) -> None:
         asyncio.set_event_loop(self._loop)
+        self._released = asyncio.Event()
         server = self._loop.run_until_complete(
             asyncio.start_server(self._handle, "127.0.0.1", 0)
         )
@@ -103,7 +127,11 @@ class _H2Server:
         async def respond(stream_id: int) -> None:
             self.in_flight += 1
             self.max_in_flight = max(self.max_in_flight, self.in_flight)
-            await asyncio.sleep(LATENCY_S)
+            if self.hold:
+                assert self._released is not None
+                await self._released.wait()
+            else:
+                await asyncio.sleep(LATENCY_S)
             self.in_flight -= 1
             async with lock:
                 conn.send_headers(
@@ -190,29 +218,42 @@ def test_fail_fast_rejects_beyond_negotiated_streams(server: _H2Server) -> None:
     assert len(rejected) == POOL_CAPACITY - MAX_STREAMS
 
 
-def test_stream_wait_is_queued_not_server_time(server: _H2Server) -> None:
-    """Under WAIT, the wait for a free stream happens in the SDK queue: it is
-    reported as ``queued_ms`` and ``server_ms`` stays near the server latency."""
+def test_stream_wait_is_queued_not_server_time() -> None:
+    """Under WAIT, calls beyond the stream limit wait in the SDK queue, not inside
+    httpcore: while the server holds every response, exactly ``MAX_STREAMS`` calls
+    are admitted and the rest are counted as waiting. Responses are gated by an
+    explicit event, so the outcome does not depend on scheduling latency."""
 
     from camunda_orchestration_sdk.runtime.pool_admission import TIMING_EXTENSION
 
-    async def run() -> list[httpx.Response]:
+    calls = 6
+
+    async def run(server: _H2Server) -> list[httpx.Response]:
         client, admission = _admitted_client(wait_timeout_ms=60_000)
         async with client:
             url = f"http://127.0.0.1:{server.port}/"
+            server.release()
             (await client.get(url)).raise_for_status()
-            responses = await asyncio.gather(*(client.get(url) for _ in range(6)))
-            assert admission.in_flight == 0
+            assert admission.limit == MAX_STREAMS
+            server.hold_next()
+            tasks = [asyncio.ensure_future(client.get(url)) for _ in range(calls)]
+            # Safety net against runner load, not a timing assertion: the state
+            # below is reached as soon as the requests are dispatched.
+            for _ in range(1000):
+                if admission.waiting == calls - MAX_STREAMS and server.in_flight == MAX_STREAMS:
+                    break
+                await asyncio.sleep(0.01)
+            assert admission.in_flight == MAX_STREAMS
+            assert admission.waiting == calls - MAX_STREAMS
+            server.release()
+            responses = await asyncio.gather(*tasks)
+            assert admission.in_flight == 0 and admission.waiting == 0
             return responses
 
-    responses = asyncio.run(run())
-    assert server.max_in_flight <= MAX_STREAMS
-    timings = [r.extensions[TIMING_EXTENSION] for r in responses]
-    # 6 calls over 2 streams take 3 rounds: some must have queued for >= 1 round.
-    assert max(t.queued_ms for t in timings) >= LATENCY_S * 1000 * 0.9
-    # Without stream-aware admission the queued calls would spend 2-3 rounds in
-    # server_ms. Generous bound: a safety net, not a timing assertion.
-    assert max(t.server_ms for t in timings) < LATENCY_S * 1000 * 1.9
+    with _H2Server(hold=True) as server:
+        responses = asyncio.run(run(server))
+        assert server.max_in_flight <= MAX_STREAMS
+    assert all(TIMING_EXTENSION in r.extensions for r in responses)
 
 
 def test_shrinking_limit_withholds_permits_until_in_flight_drains() -> None:
@@ -237,5 +278,183 @@ def test_shrinking_limit_withholds_permits_until_in_flight_drains() -> None:
         await admission.acquire()
         await admission.acquire()
         assert admission.in_flight == 4
+
+    asyncio.run(run())
+
+
+# Shrinking must never leave spendable permits above the new limit, whichever way
+# a permit comes back: a release that wakes a not-yet-resumed waiter, or a
+# cancelled waiter's refund.
+
+
+def test_shrink_with_woken_waiter_does_not_over_admit() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        PoolOverflowError,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(4, wait_timeout_s=10.0)
+        for _ in range(4):
+            await admission.acquire()
+        waiter = asyncio.ensure_future(admission.acquire())
+        await asyncio.sleep(0)
+        assert admission.waiting == 1
+        for _ in range(4):
+            admission.release()  # the first release wakes the waiter
+        admission.set_limit(1)  # before the waiter resumes
+        await waiter
+        assert admission.in_flight == 1
+        admission.overflow = "FAIL_FAST"
+        with pytest.raises(PoolOverflowError):
+            await admission.acquire()
+
+    asyncio.run(run())
+
+
+def test_cancelled_waiter_refund_respects_shrink() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        PoolOverflowError,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(4, wait_timeout_s=10.0)
+        for _ in range(4):
+            await admission.acquire()
+        waiter = asyncio.ensure_future(admission.acquire())
+        await asyncio.sleep(0)
+        waiter.cancel()
+        admission.release()  # may hand the permit to the cancelled waiter
+        admission.set_limit(1)
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        assert admission.in_flight == 3
+        admission.overflow = "FAIL_FAST"
+        with pytest.raises(PoolOverflowError):
+            await admission.acquire()
+        for _ in range(3):
+            admission.release()
+        await admission.acquire()
+        with pytest.raises(PoolOverflowError):
+            await admission.acquire()
+
+    asyncio.run(run())
+
+
+# Negotiated bounds are per transport and follow the live connections.
+
+
+class _FakeHTTP2Connection:
+    def __init__(self, max_streams: int) -> None:
+        self._max_streams = max_streams
+        self._max_streams_semaphore = object()
+
+
+class _FakeHTTP11Connection:
+    pass
+
+
+class _FakePooled:
+    def __init__(self, inner: object) -> None:
+        self._connection = inner
+        self.expired = False
+
+    def is_closed(self) -> bool:
+        return False
+
+    def has_expired(self) -> bool:
+        return self.expired
+
+
+class _FakePool:
+    def __init__(self) -> None:
+        self._connections: list[_FakePooled] = []
+        self._max_connections = POOL_CAPACITY
+        self._http2 = True
+
+
+class _FakeTransport(httpx.AsyncBaseTransport):
+    """Answers with ``version`` and records the admission limit at dispatch."""
+
+    def __init__(self, version: bytes) -> None:
+        self._pool = _FakePool()
+        self.version = version
+        self.limits_at_dispatch: list[int] = []
+        self.admission: Any = None
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self.limits_at_dispatch.append(self.admission.limit)
+        return httpx.Response(200, content=b"{}", extensions={"http_version": self.version})
+
+
+def _wrapped(version: bytes, admission: Any, stream_aware: bool = True) -> tuple[Any, _FakeTransport]:
+    from camunda_orchestration_sdk.runtime.pool_admission import AdmittedTransport
+
+    inner = _FakeTransport(version)
+    inner.admission = admission
+    return AdmittedTransport(inner, admission, stream_aware=stream_aware), inner
+
+
+def test_one_mount_cannot_widen_another_mounts_stream_limit() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        h2, h2_inner = _wrapped(b"HTTP/2", admission)
+        h1, h1_inner = _wrapped(b"HTTP/1.1", admission)
+        wide, wide_inner = _wrapped(b"HTTP/2", admission)
+        h2_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(2))]
+        h1_inner._pool._connections = [_FakePooled(_FakeHTTP11Connection())]
+        wide_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(100))]
+        request = httpx.Request("GET", "http://example.com/")
+        await wide.handle_async_request(request)
+        await h2.handle_async_request(request)
+        await h1.handle_async_request(request)
+        assert admission.limit == 2, "an HTTP/1.1 mount widened the HTTP/2 limit"
+        await wide.handle_async_request(request)
+        assert admission.limit == 2, "a higher-limit mount widened the HTTP/2 limit"
+
+    asyncio.run(run())
+
+
+def test_unaware_mount_does_not_widen_stream_limit() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        mounts = [
+            _wrapped(b"HTTP/2", admission),
+            _wrapped(b"HTTP/1.1", admission, stream_aware=False),
+        ]
+        assert len(mounts) == 2 and admission.limit == 1
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("negotiated", ["http2", "http1"])
+def test_replacement_connection_starts_serialised(negotiated: str) -> None:
+    """A learned bound dies with its connection: once it closes or expires, the
+    next request is admitted conservatively before it reaches the replacement."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        version = b"HTTP/2" if negotiated == "http2" else b"HTTP/1.1"
+        transport, inner = _wrapped(version, admission)
+        conn = _FakePooled(
+            _FakeHTTP2Connection(POOL_CAPACITY)
+            if negotiated == "http2"
+            else _FakeHTTP11Connection()
+        )
+        inner._pool._connections = [conn]
+        request = httpx.Request("GET", "http://example.com/")
+        await transport.handle_async_request(request)
+        assert admission.limit == POOL_CAPACITY
+        conn.expired = True  # replaced by a connection that has not negotiated
+        inner._pool._connections = [conn, _FakePooled(None)]
+        inner.version = b"unknown"
+        await transport.handle_async_request(request)
+        assert inner.limits_at_dispatch[-1] == 1
 
     asyncio.run(run())

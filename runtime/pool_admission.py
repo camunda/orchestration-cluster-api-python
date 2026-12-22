@@ -39,7 +39,10 @@ until a response shows what was negotiated. An HTTP/1.1 response restores the
 full capacity; an HTTP/2 response sets the limit to the smaller of the capacity
 and the stream limit the connection negotiated, re-read after every HTTP/2
 response so a later SETTINGS change is followed. If the stream limit cannot be
-read, admission stays serialised. Overflow beyond the stream limit therefore
+read, admission stays serialised. Bounds are tracked per transport and the
+limit is their minimum, so one mount can never widen another's; before each
+request the bound is re-read from the live connections, so a replacement for a
+closed or expired connection starts serialised again. Overflow beyond the stream limit therefore
 waits in the SDK's queue, honouring ``FAIL_FAST`` and the ``WAIT`` deadline, and
 counts in ``queued_ms``.
 
@@ -54,6 +57,8 @@ import asyncio
 import contextlib
 import contextvars
 import time
+import weakref
+from collections import deque
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
@@ -181,20 +186,110 @@ def http2_enabled(transport: httpx.AsyncBaseTransport) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
-def http2_stream_limit(transport: httpx.AsyncBaseTransport) -> int | None:
-    """Smallest concurrent-stream limit negotiated by the transport's open HTTP/2
-    connections, or ``None`` when none can be read."""
+def _live_connections(transport: httpx.AsyncBaseTransport) -> list[object]:
+    """The transport's pooled connections that are open, unexpired and negotiated."""
 
     pool = getattr(transport, "_pool", None)
-    limits: list[int] = []
+    live: list[object] = []
     for connection in list(getattr(pool, "_connections", None) or ()):
+        is_closed = getattr(connection, "is_closed", None)
+        has_expired = getattr(connection, "has_expired", None)
+        if (callable(is_closed) and is_closed()) or (
+            callable(has_expired) and has_expired()
+        ):
+            continue
         inner = getattr(connection, "_connection", None)
+        if inner is not None:
+            live.append(inner)
+    return live
+
+
+def http2_stream_limit(transport: httpx.AsyncBaseTransport) -> int | None:
+    """Smallest concurrent-stream limit negotiated by the transport's live HTTP/2
+    connections, or ``None`` when none can be read. Closed or expired connections
+    are ignored: their replacement negotiates its own limit."""
+
+    limits: list[int] = []
+    for inner in _live_connections(transport):
         if getattr(inner, "_max_streams_semaphore", None) is None:
             continue  # not an HTTP/2 connection, or not yet initialised
         value = getattr(inner, "_max_streams", None)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
             limits.append(value)
     return min(limits) if limits else None
+
+
+def negotiated_bound(transport: httpx.AsyncBaseTransport, capacity: int) -> int:
+    """Requests a stream-aware transport can carry right now without httpcore
+    queueing them: the smallest live HTTP/2 stream limit, ``capacity`` when only
+    live HTTP/1.1 connections are open, and 1 when nothing live has been
+    negotiated yet (a new or replacement connection)."""
+
+    streams = http2_stream_limit(transport)
+    if streams is not None:
+        return min(streams, capacity)
+    live = _live_connections(transport)
+    if live and all(type(c).__name__.endswith("HTTP11Connection") for c in live):
+        return capacity
+    return 1
+
+
+class _AdmissionGate:
+    """FIFO permit gate with an adjustable limit.
+
+    Unlike ``asyncio.Semaphore``, a permit is counted as held the moment it is
+    granted to a waiter (even before that waiter resumes), and every permit
+    returned, including by a cancelled waiter, goes back through :meth:`release`.
+    A grant therefore happens only while ``held < limit``, so shrinking the limit
+    can never leave spendable permits above it."""
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._held = 0
+        self._waiters: deque[asyncio.Future[bool]] = deque()
+
+    @property
+    def _value(self) -> int:
+        """Free permits (``asyncio.Semaphore``-compatible view)."""
+        return max(0, self._limit - self._held)
+
+    def locked(self) -> bool:
+        while self._waiters and self._waiters[0].done():
+            self._waiters.popleft()
+        return self._held >= self._limit or bool(self._waiters)
+
+    async def acquire(self) -> Literal[True]:
+        if not self.locked():
+            self._held += 1
+            return True
+        fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        self._waiters.append(fut)
+        try:
+            await fut
+        except BaseException:
+            if fut.done() and not fut.cancelled():
+                self.release()  # granted, then cancelled before resuming
+            else:
+                fut.cancel()
+                self._wake()
+            raise
+        return True
+
+    def release(self) -> None:
+        self._held -= 1
+        self._wake()
+
+    def set_limit(self, limit: int) -> None:
+        self._limit = limit
+        self._wake()
+
+    def _wake(self) -> None:
+        while self._waiters and self._held < self._limit:
+            fut = self._waiters.popleft()
+            if fut.done():
+                continue
+            self._held += 1
+            fut.set_result(True)
 
 
 class AsyncPoolAdmission:
@@ -217,9 +312,11 @@ class AsyncPoolAdmission:
         self.stream_aware = stream_aware
         # Until a response shows what was negotiated, HTTP/2 is serialised.
         self._limit = 1 if stream_aware else capacity
-        self._semaphore = asyncio.Semaphore(self._limit)
-        # Permits to withhold on release after the limit shrank below in-flight.
-        self._debt = 0
+        self._semaphore = _AdmissionGate(self._limit)
+        # Per-transport negotiated bounds; the limit is their minimum.
+        self._bounds: weakref.WeakKeyDictionary[object, int] = (
+            weakref.WeakKeyDictionary()
+        )
         self._in_flight = 0
         self._waiting = 0
 
@@ -231,29 +328,22 @@ class AsyncPoolAdmission:
     def set_limit(self, limit: int) -> None:
         """Change how many requests may be in flight, between 1 and ``capacity``.
 
-        Growing hands out permits at once; shrinking takes free permits now and
-        withholds the rest as in-flight requests complete."""
+        Growing admits queued callers at once; shrinking admits nobody new until
+        the requests already in flight drop below the new limit."""
 
         limit = max(1, min(limit, self.capacity))
-        delta = limit - self._limit
         self._limit = limit
-        if delta > 0:
-            repaid = min(self._debt, delta)
-            self._debt -= repaid
-            for _ in range(delta - repaid):
-                self._semaphore.release()
-        elif delta < 0:
-            self._debt -= delta
-            # Not locked means free permits and no waiters: take them back now.
-            while self._debt and not self._semaphore.locked():
-                self._semaphore._value -= 1
-                self._debt -= 1
+        self._semaphore.set_limit(limit)
+
+    def set_bound(self, owner: object, bound: int) -> None:
+        """Record the bound one transport can carry; the limit is the smallest
+        bound across transports, so one mount can never widen another's."""
+
+        self._bounds[owner] = max(1, min(bound, self.capacity))
+        self.set_limit(min(self._bounds.values()))
 
     def _return_permit(self) -> None:
-        if self._debt:
-            self._debt -= 1
-        else:
-            self._semaphore.release()
+        self._semaphore.release()
 
     @property
     def in_flight(self) -> int:
@@ -434,13 +524,28 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
     """Transport wrapper that admits requests through an :class:`AsyncPoolAdmission`."""
 
     def __init__(
-        self, inner: httpx.AsyncBaseTransport, admission: AsyncPoolAdmission
+        self,
+        inner: httpx.AsyncBaseTransport,
+        admission: AsyncPoolAdmission,
+        *,
+        stream_aware: bool | None = None,
     ) -> None:
         self.inner = inner
         self.admission = admission
+        #: Whether this transport's bound follows negotiated HTTP/2 streams.
+        self.stream_aware = admission.stream_aware if stream_aware is None else stream_aware
+        if admission.stream_aware:
+            admission.set_bound(self, 1 if self.stream_aware else admission.capacity)
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         start = time.perf_counter()
+        if self.stream_aware:
+            # Re-read the live connections before admission: a replacement for a
+            # closed or expired connection has not negotiated yet, so it must not
+            # inherit the old connection's stream limit.
+            self.admission.set_bound(
+                self, negotiated_bound(self.inner, self.admission.capacity)
+            )
         await self.admission.acquire(request)
         sent = time.perf_counter()
         try:
@@ -449,7 +554,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
             self.admission.release()
             raise
         done = time.perf_counter()
-        if self.admission.stream_aware:
+        if self.stream_aware:
             self._follow_negotiated_capacity(response)
         response.extensions = {
             **response.extensions,
@@ -473,9 +578,9 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         version = response.extensions.get("http_version")
         if version == b"HTTP/2":
             streams = http2_stream_limit(self.inner)
-            self.admission.set_limit(streams if streams is not None else 1)
+            self.admission.set_bound(self, streams if streams is not None else 1)
         elif isinstance(version, bytes) and version.startswith(b"HTTP/1"):
-            self.admission.set_limit(self.admission.capacity)
+            self.admission.set_bound(self, self.admission.capacity)
 
     async def __aenter__(self) -> "AdmittedTransport":
         await self.inner.__aenter__()
@@ -529,12 +634,11 @@ def install_pool_admission(
     if not capacities:
         return None
     capacity = min(capacities)
-    stream_aware = False
-    for transport in transports:
+    def _h2(transport: httpx.AsyncBaseTransport) -> bool:
         enabled = http2_enabled(transport)
-        if enabled is None:
-            enabled = bool((httpx_args or {}).get("http2"))
-        stream_aware = stream_aware or enabled
+        return bool((httpx_args or {}).get("http2")) if enabled is None else enabled
+
+    stream_aware = any(_h2(t) for t in transports)
     wait_timeout_s: float | None
     if wait_timeout_ms is not None:
         wait_timeout_s = wait_timeout_ms / 1000.0
@@ -553,9 +657,13 @@ def install_pool_admission(
     )
     # httpx keeps the default transport and per-proxy mounts on private attributes;
     # wrapping them in place keeps every other client setting (TLS, proxies, limits).
-    client._transport = AdmittedTransport(client._transport, admission)
+    client._transport = AdmittedTransport(
+        client._transport, admission, stream_aware=_h2(client._transport)
+    )
     client._mounts = {
-        pattern: (AdmittedTransport(t, admission) if t is not None else None)
+        pattern: (
+            AdmittedTransport(t, admission, stream_aware=_h2(t)) if t is not None else None
+        )
         for pattern, t in mounts.items()
     }
     return admission
