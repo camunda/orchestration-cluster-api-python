@@ -87,6 +87,16 @@ class AgentInstanceDefinitionResult:
             def _parse_system_prompt_item(
                 data: object,
             ) -> DocumentContent | ObjectContent | TextContent:
+                if isinstance(data, dict):
+                    payload = cast(dict[str, Any], data)
+                    discriminator = payload.get("contentType")
+                    if discriminator == "TEXT":
+                        return TextContent.from_dict(payload)
+                    if discriminator == "DOCUMENT":
+                        return DocumentContent.from_dict(payload)
+                    if discriminator == "OBJECT":
+                        return ObjectContent.from_dict(payload)
+
                 try:
                     if not isinstance(data, dict):
                         raise TypeError()
