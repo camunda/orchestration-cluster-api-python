@@ -607,6 +607,7 @@ __all__: list[str] = [
     "IncidentStateEnum",
     "IncidentStateExactMatch",
     "InferredAncestorKeyInstruction",
+    "InitiationLimitError",
     "IsolatedAsyncJobHandler",
     "IsolatedJobHandler",
     "IsolatedSyncJobHandler",
@@ -1156,6 +1157,7 @@ from .runtime.random_source import (
 )
 from .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError
 from .runtime.http_retry import BackpressureError
+from .runtime.initiation_limiter import InitiationLimitError
 
 from camunda_orchestration_sdk.models import (
     ActivatedJobResult,

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Awaitable, Callable, TypeVar
 import httpx
 from .clock import Clock
+from .initiation_limiter import AsyncInitiationLimiter, SyncInitiationLimiter
 from .random_source import RandomSource
 
 T = TypeVar("T")
@@ -51,6 +52,28 @@ def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool: 
 def _raise_preserving_unknown(
     unknown: BaseException | None, final: BaseException
 ) -> None: ...
+def _call_with_retry_sync(
+    invoke: Callable[[], T],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], None] | None = None,
+    deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
+) -> T: ...
+async def _call_with_retry_async(
+    invoke: Callable[[], Awaitable[T]],
+    max_attempts: int,
+    clock: Clock,
+    random: RandomSource,
+    on_retry: Callable[[BaseException], Awaitable[None]] | None = None,
+    deadline: float | None = None,
+    initiating: str | None = None,
+    retry_backpressure: bool = False,
+    retry_unknown_outcome: bool = False,
+) -> T: ...
 def call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,
@@ -61,6 +84,7 @@ def call_with_retry_sync(
     initiating: str | None = None,
     retry_backpressure: bool = False,
     retry_unknown_outcome: bool = False,
+    initiation_limiter: SyncInitiationLimiter | None = None,
 ) -> T: ...
 async def call_with_retry_async(
     invoke: Callable[[], Awaitable[T]],
@@ -72,4 +96,5 @@ async def call_with_retry_async(
     initiating: str | None = None,
     retry_backpressure: bool = False,
     retry_unknown_outcome: bool = False,
+    initiation_limiter: AsyncInitiationLimiter | None = None,
 ) -> T: ...

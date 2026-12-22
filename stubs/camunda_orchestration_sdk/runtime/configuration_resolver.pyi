@@ -77,6 +77,9 @@ class CamundaSdkConfigPartial(TypedDict, total=False):
     CAMUNDA_HTTP_POOL_WAIT_TIMEOUT_MS: str
     CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS: str
     CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE: str
+    CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT: str
+    CAMUNDA_SDK_INITIATION_OVERFLOW: str
+    CAMUNDA_SDK_INITIATION_MAX_WAIT_MS: str
     CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME: str
     CAMUNDA_USER_AGENT: str
     CAMUNDA_LOAD_ENVFILE: str
@@ -127,6 +130,9 @@ CAMUNDA_SDK_CONFIG_KEYS: tuple[str, ...] = (
     # HTTP retry budget
     "CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS",
     "CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE",
+    "CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT",
+    "CAMUNDA_SDK_INITIATION_OVERFLOW",
+    "CAMUNDA_SDK_INITIATION_MAX_WAIT_MS",
     "CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME",
     # Application user agent
     "CAMUNDA_USER_AGENT",
@@ -314,6 +320,43 @@ class CamundaSdkConfiguration(BaseModel):
             "deploy_resources_from_files) stay single-attempt even when this is on."
         ),
     )
+    CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Maximum number of initiating calls (create_process_instance, "
+            "create_deployment, publish_message, broadcast_signal) in flight per client. "
+            "0 (default) means no limit. A negative or unparseable value means 0."
+        ),
+    )
+    CAMUNDA_SDK_INITIATION_OVERFLOW: Literal["FAIL_FAST", "BLOCK"] = Field(
+        default="FAIL_FAST",
+        description=(
+            "What an initiating call does when CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT calls "
+            "are in flight: FAIL_FAST (default) raises InitiationLimitError at once; BLOCK "
+            "waits up to CAMUNDA_SDK_INITIATION_MAX_WAIT_MS for a slot, then raises it. "
+            "Case-insensitive; an unknown value means FAIL_FAST."
+        ),
+    )
+    CAMUNDA_SDK_INITIATION_MAX_WAIT_MS: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "With CAMUNDA_SDK_INITIATION_OVERFLOW=BLOCK, how long in milliseconds an "
+            "initiating call waits for a slot. Default 0 (no wait). A negative or "
+            "unparseable value means 0."
+        ),
+    )
+    @field_validator(
+        "CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT",
+        "CAMUNDA_SDK_INITIATION_MAX_WAIT_MS",
+        mode="before",
+    )
+    @classmethod
+    def _lenient_non_negative_int(cls, v: Any) -> int: ...
+    @field_validator("CAMUNDA_SDK_INITIATION_OVERFLOW", mode="before")
+    @classmethod
+    def _lenient_overflow(cls, v: Any) -> str: ...
     CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME: bool = Field(
         default=False,
         description=(
