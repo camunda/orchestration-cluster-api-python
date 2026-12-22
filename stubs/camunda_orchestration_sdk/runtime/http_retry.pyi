@@ -48,6 +48,9 @@ def _next_delay_s(
     attempt: int, max_attempts: int, random: RandomSource
 ) -> float | None: ...
 def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool: ...
+def _raise_preserving_unknown(
+    unknown: BaseException | None, final: BaseException
+) -> None: ...
 def call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,

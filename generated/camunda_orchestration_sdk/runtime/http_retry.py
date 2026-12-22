@@ -184,6 +184,19 @@ def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool:
     return deadline is not None and clock.now() + delay >= deadline
 
 
+def _raise_preserving_unknown(
+    unknown: BaseException | None, final: BaseException
+) -> None:
+    """Re-raise an earlier unknown outcome instead of a later not-applied failure.
+
+    With ``retry_unknown_outcome`` on, a 504 followed by 429 / 503 must not surface as
+    "not applied, safe to resend": the first attempt may already have been applied. The
+    later failure is chained as ``__cause__``.
+    """
+    if unknown is not None:
+        raise unknown from final
+
+
 def call_with_retry_sync(
     invoke: Callable[[], T],
     max_attempts: int,
@@ -210,24 +223,33 @@ def call_with_retry_sync(
 
     ``retry_unknown_outcome`` (the opt-in) also retries failures whose outcome is
     unknown (see :func:`is_unknown_outcome`); ``on_retry`` is called only for
-    not-applied failures.
+    not-applied failures. Once an attempt had an unknown outcome, a later terminal
+    not-applied failure (fail-fast backpressure or a spent budget) raises that unknown
+    outcome instead, so the caller never sees a "safe to resend" error for a call that
+    may already have been applied.
     """
     attempt = 0
+    unknown: BaseException | None = None
     while True:
         attempt += 1
         try:
             return invoke()
         except Exception as exc:
+            not_applied = is_not_applied(exc)
             bp = initiating is not None and _is_backpressure_answer(exc)
             if bp and not retry_backpressure:
+                _raise_preserving_unknown(unknown, exc)
                 raise _as_backpressure_error(exc, initiating, attempt) from exc
-            not_applied = is_not_applied(exc)
             if not not_applied and not (
                 retry_unknown_outcome and is_unknown_outcome(exc)
             ):
                 raise
+            if not not_applied:
+                unknown = exc
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
+                if not_applied:
+                    _raise_preserving_unknown(unknown, exc)
                 if bp:
                     raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
@@ -248,21 +270,27 @@ async def call_with_retry_async(
     retry_unknown_outcome: bool = False,
 ) -> T:
     attempt = 0
+    unknown: BaseException | None = None
     while True:
         attempt += 1
         try:
             return await invoke()
         except Exception as exc:
+            not_applied = is_not_applied(exc)
             bp = initiating is not None and _is_backpressure_answer(exc)
             if bp and not retry_backpressure:
+                _raise_preserving_unknown(unknown, exc)
                 raise _as_backpressure_error(exc, initiating, attempt) from exc
-            not_applied = is_not_applied(exc)
             if not not_applied and not (
                 retry_unknown_outcome and is_unknown_outcome(exc)
             ):
                 raise
+            if not not_applied:
+                unknown = exc
             delay = _next_delay_s(attempt, max_attempts, random)
             if delay is None or _past_deadline(clock, delay, deadline):
+                if not_applied:
+                    _raise_preserving_unknown(unknown, exc)
                 if bp:
                     raise _as_backpressure_error(exc, initiating, attempt) from exc
                 raise
