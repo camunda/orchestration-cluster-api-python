@@ -309,45 +309,96 @@ class _AdmissionGate:
     granted to a waiter (even before that waiter resumes), and every permit
     returned, including by a cancelled waiter, goes back through :meth:`release`.
     A grant therefore happens only while ``held < limit``, so shrinking the limit
-    can never leave spendable permits above it."""
+    can never leave spendable permits above it.
+
+    Every acquisition carries a ticket (its arrival order). The queue is kept in
+    ticket order, so a caller that re-queues with its original ticket keeps its
+    place; and when a shrink leaves more grants than the limit allows,
+    :meth:`confirm` revokes the newest unconfirmed grants first, so older callers
+    are never overtaken by newer ones."""
 
     def __init__(self, limit: int) -> None:
         self._limit = limit
         self._held = 0
-        self._waiters: deque[asyncio.Future[bool]] = deque()
+        self._next_ticket = 0
+        self._waiters: deque[tuple[int, asyncio.Future[bool]]] = deque()
+        #: Granted, not yet confirmed tickets -> whether the grant was revoked.
+        self._granted: dict[int, bool] = {}
 
     @property
     def _value(self) -> int:
         """Free permits (``asyncio.Semaphore``-compatible view)."""
         return max(0, self._limit - self._held)
 
+    def new_ticket(self) -> int:
+        ticket = self._next_ticket
+        self._next_ticket += 1
+        return ticket
+
     def locked(self) -> bool:
-        while self._waiters and self._waiters[0].done():
+        while self._waiters and self._waiters[0][1].done():
             self._waiters.popleft()
         return self._held >= self._limit or bool(self._waiters)
 
-    async def acquire(self) -> Literal[True]:
+    def _enqueue(self, ticket: int, fut: "asyncio.Future[bool]") -> None:
+        index = len(self._waiters)
+        while index > 0 and self._waiters[index - 1][0] > ticket:
+            index -= 1
+        self._waiters.insert(index, (ticket, fut))
+
+    async def acquire(self, ticket: int | None = None) -> Literal[True]:
+        if ticket is None:
+            ticket = self.new_ticket()
         if not self.locked():
             self._held += 1
+            self._granted[ticket] = False
             return True
         fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
-        self._waiters.append(fut)
+        entry = (ticket, fut)
+        self._enqueue(ticket, fut)
         try:
             await fut
         except BaseException:
             if fut.done() and not fut.cancelled():
-                self.release()  # granted, then cancelled before resuming
+                self.cancel_grant(ticket)  # granted, then cancelled before resuming
             else:
                 fut.cancel()
                 # Prune eagerly, so cancelled waiters never accumulate behind a
                 # long-held head of the queue.
                 try:
-                    self._waiters.remove(fut)
+                    self._waiters.remove(entry)
                 except ValueError:
                     pass
                 self._wake()
             raise
         return True
+
+    def confirm(self, ticket: int) -> bool:
+        """Turn ``ticket``'s grant into a dispatch, if the limit still allows it.
+
+        While more permits are held than the limit allows, the newest unconfirmed
+        grant is revoked (its owner re-queues with its ticket when it resumes).
+        Returns ``False``, with the permit already returned, when ``ticket``'s own
+        grant is revoked; the caller then re-queues with the same ticket."""
+
+        while self._held > self._limit:
+            pending = [t for t, revoked in self._granted.items() if not revoked]
+            if not pending:
+                break
+            newest = max(pending)
+            self._granted[newest] = True
+            self._held -= 1
+            if newest == ticket:
+                break
+        revoked = self._granted.pop(ticket, False)
+        return not revoked
+
+    def cancel_grant(self, ticket: int | None = None) -> None:
+        """Return an unconfirmed grant (a no-op for one already revoked)."""
+
+        if ticket is not None and self._granted.pop(ticket, False):
+            return  # revoked: its permit is already back
+        self.release()
 
     def release(self) -> None:
         self._held -= 1
@@ -359,10 +410,11 @@ class _AdmissionGate:
 
     def _wake(self) -> None:
         while self._waiters and self._held < self._limit:
-            fut = self._waiters.popleft()
+            ticket, fut = self._waiters.popleft()
             if fut.done():
                 continue
             self._held += 1
+            self._granted[ticket] = False
             fut.set_result(True)
 
 
@@ -419,6 +471,11 @@ class AsyncPoolAdmission:
         self._bounds.setdefault(owner, {})[key] = max(1, min(bound, self.capacity))
         self._refresh_limit()
 
+    def bound_owners(self) -> list[object]:
+        """Transports that currently hold a registered bound."""
+
+        return list(self._bounds.keys())
+
     def forget_bound(self, owner: object, key: object = None) -> None:
         """Drop a bound that no longer constrains anything (no connection left)."""
 
@@ -432,8 +489,8 @@ class AsyncPoolAdmission:
         values = [b for bounds in self._bounds.values() for b in bounds.values()]
         self.set_limit(min(values) if values else self._initial_limit)
 
-    def _return_permit(self) -> None:
-        self._semaphore.release()
+    def _return_permit(self, ticket: int | None = None) -> None:
+        self._semaphore.cancel_grant(ticket)
 
     @property
     def in_flight(self) -> int:
@@ -461,6 +518,40 @@ class AsyncPoolAdmission:
         Returns the WAIT deadline (wall time) used, so a caller re-queueing the
         same request can pass it back as ``policy_at`` without resetting it."""
 
+        return await self.admit(request, policy_at=policy_at)
+
+    async def admit(
+        self,
+        request: httpx.Request | None = None,
+        revalidate: Callable[[], None] | None = None,
+        *,
+        policy_at: float | None = None,
+    ) -> float | None:
+        """Take one permit and confirm it against the limit at dispatch time.
+
+        ``revalidate`` runs once the permit is granted (e.g. to re-read the
+        negotiated bound, which may have shrunk while the caller queued). If the
+        admitted set then exceeds the limit, the newest unconfirmed grants are
+        revoked first; a revoked caller re-queues in its original position under
+        the same deadline, so FIFO order survives a shrink."""
+
+        ticket = self._semaphore.new_ticket()
+        while True:
+            policy_at = await self._acquire(request, policy_at, ticket)
+            if revalidate is not None:
+                try:
+                    revalidate()
+                except BaseException:
+                    self._in_flight -= 1
+                    self._return_permit(ticket)
+                    raise
+            if self._semaphore.confirm(ticket):
+                return policy_at
+            self._in_flight -= 1  # revoked: its permit is already back
+
+    async def _acquire(
+        self, request: httpx.Request | None, policy_at: float | None, ticket: int
+    ) -> float | None:
         deadlines = _admission_deadline.get()
         if any(d.remaining() <= 0 for d in deadlines):
             raise AdmissionDeadlineExceeded(
@@ -468,7 +559,7 @@ class AsyncPoolAdmission:
                 request=request,
             )
         if not self._semaphore.locked():
-            await self._semaphore.acquire()
+            await self._semaphore.acquire(ticket)
             self._in_flight += 1
             return policy_at
         if self.overflow == "FAIL_FAST":
@@ -482,7 +573,7 @@ class AsyncPoolAdmission:
             policy_at = live_clock.now() + policy_s
         self._waiting += 1
         try:
-            outcome = await self._wait_for_permit(deadlines, policy_at)
+            outcome = await self._wait_for_permit(deadlines, policy_at, ticket)
         finally:
             self._waiting -= 1
         if outcome == "caller":
@@ -500,7 +591,7 @@ class AsyncPoolAdmission:
         if any(d.remaining() <= 0 for d in deadlines):
             # A permit released before expiry can still resume us after it: the
             # caller's budget is spent, so hand the permit back instead of sending.
-            self._return_permit()
+            self._return_permit(ticket)
             raise AdmissionDeadlineExceeded(
                 "Caller deadline expired before the queued request was resumed",
                 request=request,
@@ -508,7 +599,7 @@ class AsyncPoolAdmission:
         if policy_at is not None and live_clock.now() >= policy_at:
             # Same race for the WAIT deadline: the loop resumed us only after it
             # passed, so hand the permit back and time out instead of sending.
-            self._return_permit()
+            self._return_permit(ticket)
             raise PoolOverflowError(
                 f"Timed out after {policy_s}s waiting for HTTP pool capacity "
                 f"({self._limit} in flight)",
@@ -537,6 +628,7 @@ class AsyncPoolAdmission:
         self,
         deadlines: tuple[_CallerDeadline, ...],
         policy_at: float | None = None,
+        ticket: int | None = None,
     ) -> Literal["acquired", "caller", "policy"]:
         """Wait for a permit, racing the policy deadline ``policy_at`` (wall time) and every caller
         deadline (each on its own clock). Returns which finished first; on a timeout
@@ -548,7 +640,11 @@ class AsyncPoolAdmission:
         re-checked on a short wall-time poll instead."""
 
         injected = any(d.clock is not live_clock for d in deadlines)
-        acquire = asyncio.ensure_future(self._semaphore.acquire())
+        acquire = asyncio.ensure_future(
+            self._semaphore.acquire()
+            if ticket is None
+            else self._semaphore.acquire(ticket)
+        )
         try:
             while True:
                 if acquire.done():
@@ -569,17 +665,19 @@ class AsyncPoolAdmission:
                     bounds.append(_INJECTED_CLOCK_POLL_S)
                 await asyncio.wait({acquire}, timeout=min(bounds) if bounds else None)
         except BaseException:
-            if await self._abandon(acquire):
-                self._return_permit()  # acquired while we were cancelled
+            if await self._abandon(acquire, ticket):
+                self._return_permit(ticket)  # acquired while we were cancelled
             raise
-        if await self._abandon(acquire):
+        if await self._abandon(acquire, ticket):
             return "acquired"  # won the race while timing out: keep the permit
         error = None if acquire.cancelled() else acquire.exception()
         if error is not None:
             raise error  # a failed acquisition surfaces, never a silent timeout
         return outcome
 
-    async def _abandon(self, acquire: "asyncio.Future[Literal[True]]") -> bool:
+    async def _abandon(
+        self, acquire: "asyncio.Future[Literal[True]]", ticket: int | None = None
+    ) -> bool:
         """Cancel a pending acquisition; return whether it holds a permit anyway."""
         if not acquire.done():
             acquire.cancel()
@@ -589,21 +687,25 @@ class AsyncPoolAdmission:
                 # asyncio.wait never raises the child's cancellation, so this is the
                 # caller's own: propagate it, and return a permit the abandoned
                 # acquisition may still take once it settles.
-                acquire.add_done_callback(self._release_if_acquired)
+                acquire.add_done_callback(
+                    lambda done: self._release_if_acquired(done, ticket)
+                )
                 raise
         return (
             acquire.done() and not acquire.cancelled() and acquire.exception() is None
         )
 
-    def _release_if_acquired(self, acquire: "asyncio.Future[Literal[True]]") -> None:
+    def _release_if_acquired(
+        self, acquire: "asyncio.Future[Literal[True]]", ticket: int | None = None
+    ) -> None:
         if not acquire.cancelled() and acquire.exception() is None:
-            self._return_permit()
+            self._return_permit(ticket)
 
     def release(self) -> None:
         """Return one permit."""
 
         self._in_flight -= 1
-        self._return_permit()
+        self._semaphore.release()
 
 
 class _ReleasingStream(httpx.AsyncByteStream):
@@ -687,10 +789,18 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         )
         self._bound_origins.add(origin)
         # Origins with no pooled connection and no queued or in-flight request no
-        # longer constrain anything. An origin still awaiting its first connection
-        # keeps its bound, or its queued requests would be admitted past it.
+        # longer constrain anything, on this transport or any other mount sharing
+        # the admission. An origin still awaiting its first connection keeps its
+        # bound, or its queued requests would be admitted past it.
+        for owner in self.admission.bound_owners():
+            if isinstance(owner, AdmittedTransport):
+                owner._prune_idle_bounds(origin if owner is self else None)
+
+    def _prune_idle_bounds(self, keep: tuple[str, str, int] | None = None) -> None:
+        """Forget bounds of origins with no request and no pooled connection."""
+
         for key in list(self._bound_origins):
-            if key != origin and key not in self._active:
+            if key != keep and key not in self._active:
                 if not _pooled_connections(self.inner, key):
                     self.admission.forget_bound(self, key)
                     self._bound_origins.discard(key)
@@ -701,16 +811,10 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self._enter(origin)
         try:
             self._register_bound(origin)
-            policy_at = await self.admission.acquire(request)
             # A queued caller resumes on the bound read when it queued; the
-            # connection may have changed meanwhile. Re-read it and, if the
-            # admitted set now exceeds it, re-queue under the same deadline.
-            while True:
-                self._register_bound(origin)
-                if not self.admission.over_limit():
-                    break
-                self.admission.withdraw()
-                policy_at = await self.admission.acquire(request, policy_at=policy_at)
+            # connection may have changed meanwhile. Re-read it on admission; if
+            # the admitted set then exceeds it, the newest grants re-queue.
+            await self.admission.admit(request, lambda: self._register_bound(origin))
         except BaseException:
             self._leave(origin)
             raise
