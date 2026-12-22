@@ -35,6 +35,7 @@ __all__ = [
     "GATE_MS_LAST",
     "LOW_RATIO_PERCENT",
     "MIN_RATIO_SAMPLES",
+    "RECONNECT_COUNT_LAST",
     "SLOT_COUNT_LAST",
     "WINDOW_COUNT_LAST",
     "WINDOW_IDLE_RESET_MS",
@@ -44,6 +45,7 @@ __all__ = [
     "AuthOutput",
     "BackpressureState",
     "CallClass",
+    "CallTiming",
     "CommandSettle",
     "FloorBackoff",
     "GateSeverity",
@@ -63,6 +65,7 @@ __all__ = [
     "PollOutput",
     "PollPacing",
     "PollState",
+    "PoolCallKind",
     "RetryAction",
     "RetryCommand",
     "RetryDecision",
@@ -76,6 +79,7 @@ __all__ = [
     "SignalClass",
     "SignalRoute",
     "SlotState",
+    "TransportPoolState",
     "acquire_permit",
     "activation_floor",
     "admits_rpc",
@@ -83,6 +87,7 @@ __all__ = [
     "auth_window_open",
     "can_acquire",
     "classify_activate_error",
+    "closed_orphans",
     "counts_as_completed",
     "decide_handler",
     "elapsed_ms",
@@ -93,6 +98,7 @@ __all__ = [
     "gate_is_unlimited",
     "gate_permits_max",
     "gate_snapshot",
+    "idle_streams",
     "initiation_acquire",
     "initiation_release",
     "initiation_step",
@@ -104,13 +110,16 @@ __all__ = [
     "is_outcome_unknown_status",
     "is_retryable_status",
     "jitter_min",
+    "live_in_flight",
     "make_auth_backoff",
     "make_backpressure",
+    "make_bounded_transport_pool",
     "make_command_settle",
     "make_http_gate",
     "make_initiation_limiter",
     "make_poll",
     "make_slot_state",
+    "make_transport_pool",
     "mark_stopped",
     "may_release_slot",
     "may_retry",
@@ -121,6 +130,11 @@ __all__ = [
     "on_http_backpressure",
     "on_http_healthy",
     "poll_step",
+    "pool_acquire",
+    "pool_connection_closed",
+    "pool_rejection_step",
+    "pool_release",
+    "pool_size_for",
     "release_permit",
     "release_slots",
     "requested_batch_size",
@@ -132,7 +146,9 @@ __all__ = [
     "settle_lease",
     "settle_step",
     "should_repoll",
+    "split_timing",
     "uses_backpressure_gate",
+    "wire_capacity",
 ]
 
 # Ada subtype bounds (Camunda_Contract).
@@ -1345,4 +1361,182 @@ def initiation_step(
         saw_unknown=saw_unknown,
         idempotent=idempotent,
         retry_unknown_outcome=retry_unknown_outcome,
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Transport pool (traces/transport_pool.json; Ada section 16)
+# --------------------------------------------------------------------------------------
+
+RECONNECT_COUNT_LAST = 1_000_000_000  # Reconnect_Count'Last
+PoolCallKind = Literal["ordinary", "jobCommand"]
+
+
+@dataclass(frozen=True)
+class TransportPoolState:
+    """What lies between "the kernel admitted this call" and "the bytes are on the wire".
+
+    Wire capacity is ``connections * streams``; ``in_flight <= cap <= wire capacity``, so an
+    admitted call always has a free stream and the HTTP library never queues it."""
+
+    connections: int = 1
+    streams: int = 1
+    cap: int = 1
+    overflow: InitiationOverflow = "failFast"
+    max_wait_ms: int = 0
+    in_flight: int = 0
+    open: int = 0
+    lost: int = 0
+    orphaned: int = 0
+    reconnects: int = 0
+
+
+@dataclass(frozen=True)
+class CallTiming:
+    queued_ms: int = 0
+    server_ms: int = 0
+
+
+def wire_capacity(connections: int, streams: int) -> int:
+    return connections * streams
+
+
+def pool_size_for(cap: int, streams: int) -> int:
+    """Connections needed to carry ``cap`` concurrent requests: ``ceil(cap / streams)``."""
+    return -(-cap // streams)
+
+
+def make_transport_pool(
+    cap: int, streams: int, overflow: InitiationOverflow, max_wait_ms: int
+) -> TransportPoolState:
+    """A pool sized from the admission cap (the default)."""
+    return TransportPoolState(
+        pool_size_for(cap, streams), streams, cap, overflow, max_wait_ms
+    )
+
+
+def make_bounded_transport_pool(
+    connections: int,
+    streams: int,
+    cap: int,
+    overflow: InitiationOverflow,
+    max_wait_ms: int,
+) -> TransportPoolState:
+    """Admission bounded to a fixed pool: ``cap = min(cap, wire capacity)``."""
+    return TransportPoolState(
+        connections,
+        streams,
+        min(cap, wire_capacity(connections, streams)),
+        overflow,
+        max_wait_ms,
+    )
+
+
+def live_in_flight(p: TransportPoolState) -> int:
+    """Calls in flight on connections that are still open."""
+    return p.in_flight - p.orphaned
+
+
+def idle_streams(p: TransportPoolState) -> int:
+    """Free streams on the connections that are open now."""
+    return max(0, p.open * p.streams - live_in_flight(p))
+
+
+def closed_orphans(p: TransportPoolState, calls: int) -> int:
+    """Calls orphaned when one open connection closes (Ada ``Closed_Orphans``)."""
+    live = live_in_flight(p)
+    rest = (p.open - 1) * p.streams
+    return max(min(calls, p.streams, live), live - rest if live > rest else 0)
+
+
+def pool_acquire(
+    p: TransportPoolState, waited_ms: int
+) -> tuple[InitiationAdmission, bool, TransportPoolState]:
+    """Ask to put one call on the wire: ``(admission, new_connection, next_state)``.
+
+    A new connection is opened only when every open stream is busy; one opened to replace a
+    closed connection counts as a reconnect."""
+    if p.overflow == "block" and 0 < waited_ms and waited_ms >= p.max_wait_ms:
+        return "rejected", False, p
+    if p.in_flight < p.cap:
+        if idle_streams(p) == 0:
+            if p.lost > 0:
+                p = replace(
+                    p,
+                    open=p.open + 1,
+                    lost=p.lost - 1,
+                    reconnects=min(p.reconnects + 1, RECONNECT_COUNT_LAST),
+                    in_flight=p.in_flight + 1,
+                )
+            else:
+                p = replace(p, open=p.open + 1, in_flight=p.in_flight + 1)
+            return "admitted", True, p
+        return "admitted", False, replace(p, in_flight=p.in_flight + 1)
+    if p.overflow == "block" and waited_ms < p.max_wait_ms:
+        return "wait", False, p
+    return "rejected", False, p
+
+
+def pool_release(
+    p: TransportPoolState, on_closed_connection: bool = False
+) -> TransportPoolState:
+    """A call is done; its connection stays open (keep-alive). Clamps at 0."""
+    if on_closed_connection and p.orphaned > 0:
+        return replace(p, orphaned=p.orphaned - 1, in_flight=p.in_flight - 1)
+    if p.in_flight > 0:
+        return replace(
+            p, in_flight=p.in_flight - 1, orphaned=min(p.orphaned, p.in_flight - 1)
+        )
+    return p
+
+
+def pool_connection_closed(p: TransportPoolState, calls: int = 0) -> TransportPoolState:
+    """An open connection closed; its ``calls`` stay admitted but hold no live stream."""
+    if p.open > 0:
+        return replace(
+            p,
+            orphaned=p.orphaned + closed_orphans(p, calls),
+            open=p.open - 1,
+            lost=p.lost + 1,
+        )
+    return p
+
+
+def split_timing(
+    admitted_at_ms: int, sent_at_ms: int, responded_at_ms: int
+) -> CallTiming:
+    """``queued_ms`` (admission -> bytes on the wire) and ``server_ms`` (wire -> response)."""
+    return CallTiming(sent_at_ms - admitted_at_ms, responded_at_ms - sent_at_ms)
+
+
+def pool_rejection_step(
+    kind: PoolCallKind,
+    attempt: int,
+    now_ms: int,
+    deadline_ms: int,
+    base_ms: int,
+    max_delay_ms: int,
+) -> RetryDecision:
+    """What follows a call the pool rejected locally (Ada ``Pool_Rejection_Step``).
+
+    The rejected call was never sent. An ordinary request fails fast (``giveUp``,
+    ``terminal``). A job command (complete / fail / throw error) is retried with the
+    contract backoff while the retry would be sent before the job's lease deadline
+    (``now_ms + delay < deadline_ms``); otherwise ``giveUp``, ``exhausted``. A deadline at or
+    before ``now_ms`` (or unknown, passed as 0) never retries. ``attempt`` is the rejected
+    attempt (1 = the first send); both clocks are the adapter's."""
+    if kind == "ordinary":
+        return RetryDecision(
+            action="giveUp", reason="terminal", delay_ms=0, next_attempt=attempt
+        )
+    delay = retry_delay_ms(attempt, base_ms, max_delay_ms)
+    if deadline_ms > now_ms and delay < deadline_ms - now_ms:
+        return RetryDecision(
+            action="retry",
+            reason="none",
+            delay_ms=delay,
+            next_attempt=min(attempt + 1, ATTEMPT_COUNT_LAST),
+        )
+    return RetryDecision(
+        action="giveUp", reason="exhausted", delay_ms=0, next_attempt=attempt
     )
