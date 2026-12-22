@@ -1266,7 +1266,46 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
         r"\1copy = \2\n"
         r"\1# Share the (admission-wrapped) async client with the copy.\n"
         r"\1copy._async_client = self._async_client\n"
+        r"\1# The copy borrows the client: its lifetime stays with the owner.\n"
+        r"\1copy._async_client_borrowed = self._async_client is not None\n"
         r"\1return copy\n",
+        class_content,
+    )
+
+    # A borrowed client must not be entered/closed by the copy: re-entering
+    # the owner's httpx client raises RuntimeError and exiting would close
+    # the owner's transport. Track ownership and make the copy's async
+    # context manager a no-op while it still borrows the owner's client.
+    class_content = class_content.replace(
+        ua_anchor,
+        ua_anchor
+        + "    _async_client_borrowed: bool = field(default=False, init=False)\n",
+    )
+    set_re = re.compile(
+        r"^(        )self\._async_client = async_client\n", re.M
+    )
+    assert len(set_re.findall(class_content)) == 2, (
+        "expected set_async_httpx_client on both client classes"
+    )
+    class_content = set_re.sub(
+        r"\1self._async_client = async_client\n\1self._async_client_borrowed = False\n",
+        class_content,
+    )
+    aenter_re = re.compile(
+        r"^(        )await self\.get_async_httpx_client\(\)\.__aenter__\(\)$", re.M
+    )
+    aexit_re = re.compile(
+        r"^(        )await self\.get_async_httpx_client\(\)\.__aexit__\(\*args, \*\*kwargs\)$",
+        re.M,
+    )
+    assert len(aenter_re.findall(class_content)) == 2, "expected two async __aenter__ bodies"
+    assert len(aexit_re.findall(class_content)) == 2, "expected two async __aexit__ bodies"
+    class_content = aenter_re.sub(
+        r"\1if not self._async_client_borrowed:\n\1    await self.get_async_httpx_client().__aenter__()",
+        class_content,
+    )
+    class_content = aexit_re.sub(
+        r"\1if not self._async_client_borrowed:\n\1    await self.get_async_httpx_client().__aexit__(*args, **kwargs)",
         class_content,
     )
 
