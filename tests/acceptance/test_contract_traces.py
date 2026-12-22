@@ -563,9 +563,6 @@ DEFAULTS_KEY_EXCEPTIONS: dict[str, str] = {
     # Accepted divergence: raising the default to 32 would triple handler concurrency
     # for existing users. Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
     "worker.maxJobsActive": "the SDK keeps max_concurrent_jobs at 10, not 32 (accepted)",
-    # Tracked: https://github.com/camunda/orchestration-cluster-api-python/issues/706
-    "auth.backoffBaseMs": "worker does not use the kernel auth backoff yet (#706)",
-    "auth.backoffCapMs": "worker does not use the kernel auth backoff yet (#706)",
     # Not applicable. Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
     "worker.commandAckTimeoutMs": "not applicable: REST-only worker has no command ack",
 }
@@ -614,6 +611,8 @@ def _resolve_default(key: str, env: dict[str, str]) -> Any:
             str(worker.job_command_retry_unfenced_fail_and_error)
         ],
         "jobCommandRetry.leaseMarginMs": lambda: worker.job_command_retry_lease_margin_ms,
+        "auth.backoffBaseMs": lambda: JobWorker._auth_backoff_base_ms,
+        "auth.backoffCapMs": lambda: JobWorker._auth_backoff_cap_ms,
         "call.maxAttempts": lambda: http_retry.resolve_max_attempts(
             effective.CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS
         ),
