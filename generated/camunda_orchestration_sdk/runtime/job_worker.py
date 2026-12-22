@@ -152,6 +152,16 @@ def _job_command_status(exc: BaseException) -> int | None:
     return status if isinstance(status, int) else None
 
 
+def _auth_status(exc: BaseException) -> int | None:
+    """The HTTP status of an auth rejection (401/403), else ``None``."""
+    status = _job_command_status(exc)
+    if status is None and isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+    if status is not None and kernel.classify_activate_error(status) == "auth":
+        return status
+    return None
+
+
 # SDK operation name -> the kernel's retry command.
 _RETRY_COMMANDS: dict[str, kernel.RetryCommand] = {
     "complete_job": "complete",
@@ -1036,6 +1046,11 @@ class JobWorker:
         )
         # Consecutive activation (poll) errors, for the activation error backoff.
         self._activation_errors = 0
+        # Auth rejection (401/403) backoff for activation (issue #706): the contract
+        # kernel's auth machine, with the Ada defaults (base 2 s, x2, cap 60 s).
+        self._auth: kernel.AuthBackoffState = kernel.make_auth_backoff(
+            self._auth_backoff_base_ms, self._auth_backoff_cap_ms
+        )
         self._execution_strategy_override = execution_strategy
         self._startup_jitter_max_seconds = startup_jitter_max_seconds
 
@@ -1517,6 +1532,14 @@ class JobWorker:
                 self.logger.error(f"Stopping worker: {e}")
                 raise
             except Exception as e:
+                if _auth_status(e) is not None:
+                    delay = self._auth_rejected_s()
+                    self.logger.error(
+                        f"Activation rejected by authorization ({e}); "
+                        f"retrying activation in {delay:.2f}s"
+                    )
+                    await self._clock.sleep(delay)
+                    continue
                 self._activation_errors += 1
                 delay = self._activation_backoff_s(self._activation_errors)
                 self.logger.error(
@@ -1528,6 +1551,7 @@ class JobWorker:
             # A successful poll resets the activation error backoff. The next long poll
             # follows at once: the server holds it open until jobs arrive.
             self._activation_errors = 0
+            self._auth_request_ok()
             if jobs:
                 await self._clock.sleep(0)  # yield, then poll for more at once
             else:
@@ -1539,8 +1563,24 @@ class JobWorker:
     # equal jitter (each wait uniform in [d/2, d]), reset after a successful poll.
     _activation_backoff_base_ms: int = 2000
     _activation_backoff_max_ms: int = 60_000
+    # Auth rejection backoff (issue #706): Ada defaults auth.backoffBaseMs/backoffCapMs.
+    _auth_backoff_base_ms: int = 2000
+    _auth_backoff_cap_ms: int = 60_000
     # Wait before the next poll after an empty poll or while every slot is held.
     _idle_poll_wait_s: float = 0.1
+
+    def _now_ms(self) -> int:
+        return round(self._clock.now() * 1000)
+
+    def _auth_rejected_s(self) -> float:
+        """Record a 401/403 in the kernel auth machine; return the wait before the next probe."""
+        out, self._auth = kernel.auth_step(self._auth, "rejected", self._now_ms())
+        return out.wait_ms / 1000.0
+
+    def _auth_request_ok(self) -> None:
+        out, self._auth = kernel.auth_step(self._auth, "requestOk", self._now_ms())
+        if out.log_recovered:
+            self.logger.info("Activation authorization recovered")
 
     def _activation_backoff_s(self, consecutive_errors: int) -> float:
         delay_ms = kernel.retry_delay_ms(
