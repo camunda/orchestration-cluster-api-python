@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import contextvars
-from collections.abc import AsyncIterator, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Literal
@@ -108,7 +108,10 @@ class AsyncPoolAdmission:
 
 class _ReleasingStream(httpx.AsyncByteStream):
     def __init__(
-        self, inner: httpx.AsyncByteStream, admission: AsyncPoolAdmission
+        self,
+        inner: httpx.AsyncByteStream,
+        admission: AsyncPoolAdmission,
+        on_done: Callable[[], None] | None = None,
     ) -> None: ...
     def __aiter__(self) -> AsyncIterator[bytes]: ...
     async def aclose(self) -> None: ...
@@ -121,6 +124,8 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         *,
         stream_aware: bool | None = None,
     ) -> None: ...
+    def _enter(self, origin: tuple[str, str, int]) -> None: ...
+    def _leave(self, origin: tuple[str, str, int]) -> None: ...
     def _register_bound(self, origin: tuple[str, str, int]) -> None: ...
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response: ...
     def _follow_negotiated_capacity(
