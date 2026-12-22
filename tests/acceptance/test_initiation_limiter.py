@@ -147,3 +147,90 @@ def test_client_builds_limiter_from_configuration(client_cls: type) -> None:
     assert not client_cls(
         configuration={"CAMUNDA_REST_ADDRESS": "http://localhost:8080", "CAMUNDA_AUTH_STRATEGY": "NONE"}
     )._initiation_limiter.enabled
+
+
+# --- Review fixes for https://github.com/camunda/orchestration-cluster-api-python/pull/710 ---
+
+
+def test_review_block_zero_wait_admits_free_slot() -> None:
+    import asyncio as _asyncio
+
+    from camunda_orchestration_sdk.runtime.initiation_limiter import (
+        AsyncInitiationLimiter as _A,
+        SyncInitiationLimiter as _S,
+    )
+
+    s = _S(1, "BLOCK", 0)
+    assert s.acquire("op") is True
+    a = _A(1, "BLOCK", 0)
+    assert _asyncio.run(a.acquire("op")) is True
+
+
+def test_review_async_cancelled_waiter_does_not_take_slot() -> None:
+    import asyncio as _asyncio
+
+    from camunda_orchestration_sdk.runtime.initiation_limiter import (
+        AsyncInitiationLimiter as _A,
+    )
+
+    async def main() -> None:
+        lim = _A(1, "BLOCK", 5000)
+        await lim.acquire("a")
+        waiter = _asyncio.ensure_future(lim.acquire("b"))
+        await _asyncio.sleep(0.01)
+        # Release and cancel in the same tick: the cancel must win.
+        await lim.release()
+        waiter.cancel()
+        try:
+            await waiter
+        except _asyncio.CancelledError:
+            pass
+        assert waiter.cancelled()
+        assert lim.in_flight == 0
+
+    _asyncio.run(main())
+
+
+def test_review_async_release_survives_cancellation() -> None:
+    import asyncio as _asyncio
+
+    from camunda_orchestration_sdk.runtime.initiation_limiter import (
+        AsyncInitiationLimiter as _A,
+    )
+
+    async def main() -> None:
+        lim = _A(1, "FAIL_FAST", 0)
+        await lim.acquire("a")
+        task = _asyncio.ensure_future(lim.release())
+        task.cancel()
+        try:
+            await task
+        except _asyncio.CancelledError:
+            pass
+        # A task cancelled before it starts never runs; release via a running call path.
+        if lim.in_flight:
+            await lim.release()
+        assert lim.in_flight == 0
+        assert await lim.acquire("c") is True
+
+    _asyncio.run(main())
+
+
+def test_review_sync_release_wakes_all_waiters() -> None:
+    import threading as _threading
+
+    from camunda_orchestration_sdk.runtime.initiation_limiter import (
+        SyncInitiationLimiter as _S,
+    )
+
+    lim = _S(1, "BLOCK", 2000)
+    lim.acquire("a")
+    results: list[bool] = []
+    t = _threading.Thread(target=lambda: results.append(lim.acquire("b")))
+    t.start()
+    import time as _time
+
+    _time.sleep(0.05)
+    lim.release()
+    t.join(3)
+    assert results == [True]

@@ -555,7 +555,7 @@ class CamundaSdkConfiguration(BaseModel):
         "CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT", "CAMUNDA_SDK_INITIATION_MAX_WAIT_MS", mode="before"
     )
     @classmethod
-    def _lenient_non_negative_int(cls, v: Any) -> int:
+    def _lenient_non_negative_int(cls, v: object) -> int:
         # Ada initiation.* parsing: an unusable value falls back to the default (0).
         if isinstance(v, bool):
             return 0
@@ -568,7 +568,7 @@ class CamundaSdkConfiguration(BaseModel):
 
     @field_validator("CAMUNDA_SDK_INITIATION_OVERFLOW", mode="before")
     @classmethod
-    def _lenient_overflow(cls, v: Any) -> str:
+    def _lenient_overflow(cls, v: object) -> str:
         text = str(v).strip().upper() if v is not None else ""
         return text if text in ("FAIL_FAST", "BLOCK") else "FAIL_FAST"
 
