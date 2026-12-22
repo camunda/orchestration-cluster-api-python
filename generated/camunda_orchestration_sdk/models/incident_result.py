@@ -187,7 +187,7 @@ class IncidentResult:
                 return data
             return cast(int | None, data)
 
-        storage_ordinal = _parse_storage_ordinal(d.pop_required("storageOrdinal"))
+        storage_ordinal = _parse_storage_ordinal(d.pop("storageOrdinal", None))
 
         incident_result = cls(
             process_definition_id=process_definition_id,

@@ -58,9 +58,9 @@ class DeploymentConfigurationResponse:
         d = RequiredFields(src_dict, cls.__name__)
         is_multi_tenancy_enabled = d.pop_required("isMultiTenancyEnabled")
 
-        is_tenants_api_enabled = d.pop_required("isTenantsApiEnabled")
+        is_tenants_api_enabled = d.pop("isTenantsApiEnabled", False)
 
-        is_wait_states_enabled = d.pop_required("isWaitStatesEnabled")
+        is_wait_states_enabled = d.pop("isWaitStatesEnabled", False)
 
         max_request_size = d.pop_required("maxRequestSize")
 
