@@ -697,3 +697,58 @@ def test_cancelled_waiters_do_not_accumulate() -> None:
         await admission.acquire()
 
     asyncio.run(run())
+
+
+def test_reconnect_revalidation_preserves_fifo_order() -> None:
+    """Three queued callers granted under a 3-stream bound must dispatch in
+    arrival order when a reconnect shrinks the bound to 1 before they resume."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True, wait_timeout_s=10.0)
+        transport, inner = _wrapped(b"HTTP/2", admission)
+        inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(3))]
+        await transport.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        assert admission.limit == 3
+        for _ in range(3):
+            await admission.acquire()
+        order: list[str] = []
+
+        async def call(name: str) -> None:
+            await transport.handle_async_request(httpx.Request("GET", "http://example.com/"))
+            order.append(name)
+
+        queued = []
+        for name in "abc":
+            queued.append(asyncio.ensure_future(call(name)))
+            await asyncio.sleep(0.01)  # deterministic arrival order
+        inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(1))]
+        inner.version = b"HTTP/2"
+        for _ in range(3):
+            admission.release()  # grants all three under the old bound of 3
+        await asyncio.wait_for(asyncio.gather(*queued), 5)
+        assert order == ["a", "b", "c"], "a newer caller overtook an older one"
+        assert admission.in_flight == 0
+
+    asyncio.run(run())
+
+
+def test_idle_bound_of_another_mount_is_pruned() -> None:
+    """A mount whose last connection closed with no request left must not pin the
+    shared limit when traffic flows through another mount."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        a, a_inner = _wrapped(b"HTTP/2", admission)
+        b, b_inner = _wrapped(b"HTTP/2", admission)
+        a_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(2))]
+        b_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(8))]
+        await a.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        await b.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == 2
+        a_inner._pool._connections = []  # A's last connection is gone
+        await b.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == 8, "an idle mount's stale bound pinned the limit"
+
+    asyncio.run(run())

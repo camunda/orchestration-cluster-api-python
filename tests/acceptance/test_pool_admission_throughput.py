@@ -834,7 +834,7 @@ def test_failed_queued_acquisition_raises_instead_of_admitting(
         def locked(self) -> bool:
             return True
 
-        async def acquire(self) -> Literal[True]:
+        async def acquire(self, ticket: int | None = None) -> Literal[True]:
             await asyncio.sleep(0)
             raise RuntimeError("bound to a different event loop")
 
