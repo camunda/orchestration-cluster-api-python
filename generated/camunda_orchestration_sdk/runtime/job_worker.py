@@ -1968,6 +1968,10 @@ class _JobCommandRetryRun:
         # then only allowed while no other worker can hold the job.
         self.uncertain: BaseException | None = None
         self.last_error: BaseException | None = None
+        # Issue #701: a retry after a local pool rejection must be sent before the job's
+        # deadline (seconds). Set once such a retry is scheduled; enforced before sending
+        # and while the retry waits for pool admission.
+        self.pool_retry_deadline_s: float | None = None
 
     def _retry_blocked(self, at_s: float) -> bool:
         """Whether a retry sent at ``at_s`` would fall outside the job's lease. An unfenced
@@ -1992,11 +1996,13 @@ class _JobCommandRetryRun:
         ``None`` when the attempt is not bound to the job's lease. An unfenced fail /
         throw-error retried after an unknown outcome must not wait for pool capacity
         past the cutoff, or it could land on a later activation of the job."""
-        if not (self.unfenced_fail_or_error and self.uncertain is not None):
-            return None
-        if self.cutoff_s is None:
-            return 0.0
-        return self.cutoff_s - self._worker._clock.now()
+        now = self._worker._clock.now()
+        budgets: list[float] = []
+        if self.pool_retry_deadline_s is not None:
+            budgets.append(self.pool_retry_deadline_s - now)
+        if self.unfenced_fail_or_error and self.uncertain is not None:
+            budgets.append(0.0 if self.cutoff_s is None else self.cutoff_s - now)
+        return min(budgets) if budgets else None
 
     def before_send(self) -> None:
         """Count the attempt; refuse a retry that would leave the within-lease window
@@ -2007,6 +2013,21 @@ class _JobCommandRetryRun:
             last = self.last_error or self.uncertain or RuntimeError("no prior attempt")
             self.attempt -= 1  # this attempt is not sent
             raise self._stop_at_lease(last) from last
+        if (
+            self.attempt > 1
+            and self.pool_retry_deadline_s is not None
+            and self._worker._clock.now() >= self.pool_retry_deadline_s
+        ):
+            # The backoff sleep overran the job deadline after a pool rejection (#701).
+            last = self.last_error or RuntimeError("no prior attempt")
+            self.attempt -= 1  # this attempt is not sent
+            self._worker.logger.warning(
+                f"job {self.job_key}: {self.command} not retried past the job deadline "
+                f"after {self.attempt} attempts; the job will time out and be re-activated"
+            )
+            raise JobCommandRetriesExhausted(
+                self.command, self.job_key, last, self.attempt
+            ) from last
 
     def _backoff_ms(self) -> tuple[int, int]:
         w = self._worker
@@ -2046,6 +2067,8 @@ class _JobCommandRetryRun:
         delay = decision.delay_ms / 1000.0 * (0.5 + 0.5 * w._random.next())
         if self._retry_blocked(w._clock.now() + delay):
             raise self._stop_at_lease(exc) from exc
+        if self.deadline_ms is not None:
+            self.pool_retry_deadline_s = self.deadline_ms / 1000.0
         w.logger.debug(
             f"{command} for job {job_key} rejected by the full HTTP pool (not sent); "
             f"retry in {delay:.2f}s"
