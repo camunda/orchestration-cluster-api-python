@@ -985,3 +985,63 @@ def test_fifo_permit_handoff_does_not_rescan_the_queue() -> None:
 
     asyncio.run(main())
     assert removals == 0
+
+
+_COPY_METHODS: list[tuple[str, Any]] = [
+    ("with_timeout", httpx.Timeout(30.0)),
+    ("with_headers", {"X-Test": "1"}),
+    ("with_cookies", {"c": "1"}),
+]
+
+
+@pytest.mark.parametrize(("method", "arg"), _COPY_METHODS)
+def test_low_level_client_copies_keep_pool_admission(server: _Server, method: str, arg: Any) -> None:
+    """Copies from with_timeout()/with_headers()/with_cookies() must reuse the
+    admission-wrapped async httpx client, so FAIL_FAST still bounds them."""
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    async def run() -> list[Any]:
+        async with _client(
+            server.port,
+            CAMUNDA_HTTP_MAX_CONNECTIONS="2",
+            CAMUNDA_HTTP_POOL_OVERFLOW="FAIL_FAST",
+        ) as client:
+            original = client.client.get_async_httpx_client()
+            copy = getattr(client.client, method)(arg)
+            copied = copy.get_async_httpx_client()
+            assert copied is original
+            return await asyncio.gather(
+                *(copied.post("/process-instances", json={}) for _ in range(10)),
+                return_exceptions=True,
+            )
+
+    results = asyncio.run(run())
+    assert sum(isinstance(r, PoolOverflowError) for r in results) == 8
+
+
+@pytest.mark.parametrize("cls_name", ["Client", "AuthenticatedClient"])
+@pytest.mark.parametrize(("method", "arg"), _COPY_METHODS)
+def test_low_level_client_copies_do_not_own_shared_lifecycle(
+    cls_name: str, method: str, arg: Any
+) -> None:
+    """A copy shares the original's async httpx client but not its lifetime:
+    entering a copy inside the original's context must not re-enter the
+    shared client, and exiting the copy must not close it."""
+    import camunda_orchestration_sdk.client as client_mod
+
+    cls = getattr(client_mod, cls_name)
+    kwargs: dict[str, Any] = {"base_url": "http://localhost"}
+    if cls_name == "AuthenticatedClient":
+        kwargs["token"] = "t"
+
+    async def run() -> None:
+        original = cls(**kwargs)
+        async with original:
+            shared = original.get_async_httpx_client()
+            copy = getattr(original, method)(arg)
+            async with copy:
+                assert copy.get_async_httpx_client() is shared
+            assert not shared.is_closed
+        assert shared.is_closed
+
+    asyncio.run(run())

@@ -264,7 +264,7 @@ class UserTaskResult:
                 return data
             return cast(None | str, data)
 
-        display_name = _parse_display_name(d.pop_required("displayName"))
+        display_name = _parse_display_name(d.pop("displayName", None))
 
         state = UserTaskStateEnum(d.pop_required("state"))
 
@@ -351,7 +351,7 @@ class UserTaskResult:
 
         priority = d.pop_required("priority")
 
-        is_suspended = d.pop_required("isSuspended")
+        is_suspended = d.pop("isSuspended", False)
 
         user_task_key = UserTaskKey(d.pop_required("userTaskKey"))
 
@@ -412,7 +412,7 @@ class UserTaskResult:
         tags = cast(list[str], d.pop_required("tags"))
 
         variables: list[VariableSearchResult] = []
-        _variables = d.pop_required("variables")
+        _variables = d.pop("variables", [])
         for variables_item_data in _variables:
             variables_item = VariableSearchResult.from_dict(variables_item_data)
 

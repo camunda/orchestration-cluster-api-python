@@ -22219,6 +22219,8 @@ components:
       x-properties-added-in-version:
       - propertyName: items
         addedInVersion: '8.8'
+      - propertyName: page
+        addedInVersion: '8.6'
     CamundaUserResult:
       type: object
       required:
@@ -22557,6 +22559,8 @@ components:
         addedInVersion: '8.8'
       - propertyName: filter
         addedInVersion: '8.8'
+      - propertyName: page
+        addedInVersion: '8.6'
     AuthorizationFilter:
       description: Authorization search filter.
       type: object
@@ -22707,6 +22711,8 @@ components:
       x-properties-added-in-version:
       - propertyName: items
         addedInVersion: '8.8'
+      - propertyName: page
+        addedInVersion: '8.6'
     AuthorizationCreateResult:
       x-semantic-provider:
       - authorizationKey
@@ -30002,6 +30008,8 @@ components:
         addedInVersion: '8.8'
       - propertyName: $notIn
         addedInVersion: '8.8'
+      - propertyName: $like
+        addedInVersion: '8.8'
       properties:
         $eq:
           description: Checks for equality with the provided value.
@@ -31234,6 +31242,8 @@ components:
         addedInVersion: '8.6'
       - propertyName: filter
         addedInVersion: '8.6'
+      - propertyName: page
+        addedInVersion: '8.6'
     IncidentFilter:
       description: Incident search filter.
       type: object
@@ -31515,6 +31525,8 @@ components:
           $ref: '#/components/schemas/SearchQueryPageResponse'
       x-properties-added-in-version:
       - propertyName: items
+        addedInVersion: '8.6'
+      - propertyName: page
         addedInVersion: '8.6'
     IncidentResult:
       type: object
@@ -36846,6 +36858,8 @@ components:
       x-properties-added-in-version:
       - propertyName: state
         addedInVersion: '8.10'
+      - propertyName: $or
+        addedInVersion: '8.11'
       properties:
         name:
           description: Name of this process definition.
@@ -37748,6 +37762,12 @@ components:
       x-properties-added-in-version:
       - propertyName: processDefinitionVersionTag
         addedInVersion: '8.11'
+      - propertyName: runtimeInstructions
+        addedInVersion: '8.8'
+      - propertyName: tags
+        addedInVersion: '8.8'
+      - propertyName: businessId
+        addedInVersion: '8.9'
     ProcessInstanceCreationInstructionByKey:
       type: object
       title: Process creation by key
@@ -38588,6 +38608,47 @@ components:
         addedInVersion: '8.8'
       - propertyName: processDefinitionKey
         addedInVersion: '8.8'
+      - propertyName: startDate
+        addedInVersion: '8.6'
+      - propertyName: endDate
+        addedInVersion: '8.6'
+      - propertyName: state
+        addedInVersion: '8.8'
+      - propertyName: hasIncident
+        addedInVersion: '8.8'
+      - propertyName: suspendedDate
+        addedInVersion: '8.10'
+      - propertyName: tenantId
+        addedInVersion: '8.6'
+      - propertyName: variables
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: parentProcessInstanceKey
+        addedInVersion: '8.6'
+      - propertyName: parentElementInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: batchOperationId
+        addedInVersion: '8.6'
+      - propertyName: batchOperationKey
+        addedInVersion: '8.8'
+        addedInVersionOverride: '8.8'
+      - propertyName: errorMessage
+        addedInVersion: '8.6'
+      - propertyName: hasRetriesLeft
+        addedInVersion: '8.8'
+      - propertyName: elementInstanceState
+        addedInVersion: '8.8'
+      - propertyName: elementId
+        addedInVersion: '8.8'
+      - propertyName: hasElementInstanceIncident
+        addedInVersion: '8.8'
+      - propertyName: incidentErrorHashCode
+        addedInVersion: '8.8'
+      - propertyName: tags
+        addedInVersion: '8.8'
+      - propertyName: businessId
+        addedInVersion: '8.9'
     ProcessInstanceFilter:
       description: Process instance search filter.
       type: object
@@ -38601,6 +38662,49 @@ components:
       - propertyName: processDefinitionVersionTag
         addedInVersion: '8.8'
       - propertyName: processDefinitionKey
+        addedInVersion: '8.8'
+      - propertyName: startDate
+        addedInVersion: '8.6'
+      - propertyName: endDate
+        addedInVersion: '8.6'
+      - propertyName: state
+        addedInVersion: '8.8'
+      - propertyName: hasIncident
+        addedInVersion: '8.8'
+      - propertyName: suspendedDate
+        addedInVersion: '8.10'
+      - propertyName: tenantId
+        addedInVersion: '8.6'
+      - propertyName: variables
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: parentProcessInstanceKey
+        addedInVersion: '8.6'
+      - propertyName: parentElementInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: batchOperationId
+        addedInVersion: '8.6'
+      - propertyName: batchOperationKey
+        addedInVersion: '8.8'
+        addedInVersionOverride: '8.8'
+      - propertyName: errorMessage
+        addedInVersion: '8.6'
+      - propertyName: hasRetriesLeft
+        addedInVersion: '8.8'
+      - propertyName: elementInstanceState
+        addedInVersion: '8.8'
+      - propertyName: elementId
+        addedInVersion: '8.8'
+      - propertyName: hasElementInstanceIncident
+        addedInVersion: '8.8'
+      - propertyName: incidentErrorHashCode
+        addedInVersion: '8.8'
+      - propertyName: tags
+        addedInVersion: '8.8'
+      - propertyName: businessId
+        addedInVersion: '8.9'
+      - propertyName: $or
         addedInVersion: '8.8'
       properties:
         processDefinitionId:
@@ -39807,6 +39911,8 @@ components:
       x-properties-added-in-version:
       - propertyName: filter
         addedInVersion: '8.11'
+      - propertyName: page
+        addedInVersion: '8.6'
     RoleUserFilterRequest:
       description: Role user filter request
       type: object
@@ -41075,6 +41181,8 @@ components:
       x-properties-added-in-version:
       - propertyName: includeVariables
         addedInVersion: '8.11'
+      - propertyName: page
+        addedInVersion: '8.6'
     UserTaskFilter:
       description: User task filter request.
       type: object
@@ -41111,6 +41219,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: displayName
         addedInVersion: '8.11'
+      - propertyName: $or
+        addedInVersion: '8.10'
       properties:
         state:
           description: The user task state.
@@ -42506,6 +42616,8 @@ components:
         addedInVersionOverride: '8.8'
       - propertyName: filter
         addedInVersionOverride: '8.8'
+      - propertyName: page
+        addedInVersion: '8.6'
     UserFilterFields:
       description: User search filter fields.
       type: object
@@ -42542,6 +42654,8 @@ components:
         addedInVersionOverride: '8.8'
       - propertyName: email
         addedInVersionOverride: '8.8'
+      - propertyName: $or
+        addedInVersion: '8.10'
       properties:
         username:
           description: The username of the user.
@@ -42589,6 +42703,8 @@ components:
       x-properties-added-in-version:
       - propertyName: items
         addedInVersionOverride: '8.8'
+      - propertyName: page
+        addedInVersion: '8.6'
     VariableSearchQuerySortRequest:
       type: object
       properties:
@@ -42805,6 +42921,18 @@ components:
         addedInVersion: '8.8'
       - propertyName: isTruncated
         addedInVersion: '8.8'
+      - propertyName: name
+        addedInVersion: '8.8'
+      - propertyName: tenantId
+        addedInVersion: '8.8'
+      - propertyName: variableKey
+        addedInVersion: '8.8'
+      - propertyName: scopeKey
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: rootProcessInstanceKey
+        addedInVersion: '8.9'
     VariableResult:
       description: Variable search response item.
       type: object
@@ -45753,6 +45881,49 @@ components:
         addedInVersion: '8.8'
       - propertyName: processDefinitionKey
         addedInVersion: '8.8'
+      - propertyName: startDate
+        addedInVersion: '8.6'
+      - propertyName: endDate
+        addedInVersion: '8.6'
+      - propertyName: state
+        addedInVersion: '8.8'
+      - propertyName: hasIncident
+        addedInVersion: '8.8'
+      - propertyName: suspendedDate
+        addedInVersion: '8.10'
+      - propertyName: tenantId
+        addedInVersion: '8.6'
+      - propertyName: variables
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: parentProcessInstanceKey
+        addedInVersion: '8.6'
+      - propertyName: parentElementInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: batchOperationId
+        addedInVersion: '8.6'
+      - propertyName: batchOperationKey
+        addedInVersion: '8.8'
+        addedInVersionOverride: '8.8'
+      - propertyName: errorMessage
+        addedInVersion: '8.6'
+      - propertyName: hasRetriesLeft
+        addedInVersion: '8.8'
+      - propertyName: elementInstanceState
+        addedInVersion: '8.8'
+      - propertyName: elementId
+        addedInVersion: '8.8'
+      - propertyName: hasElementInstanceIncident
+        addedInVersion: '8.8'
+      - propertyName: incidentErrorHashCode
+        addedInVersion: '8.8'
+      - propertyName: tags
+        addedInVersion: '8.8'
+      - propertyName: businessId
+        addedInVersion: '8.9'
+      - propertyName: $or
+        addedInVersion: '8.8'
       properties:
         processDefinitionId:
           description: The process definition id.
@@ -48079,6 +48250,8 @@ components:
       x-properties-added-in-version:
       - propertyName: state
         addedInVersion: '8.10'
+      - propertyName: $or
+        addedInVersion: '8.11'
       properties:
         name:
           description: Name of this process definition.
@@ -48617,6 +48790,49 @@ components:
         addedInVersion: '8.8'
       - propertyName: processDefinitionKey
         addedInVersion: '8.8'
+      - propertyName: startDate
+        addedInVersion: '8.6'
+      - propertyName: endDate
+        addedInVersion: '8.6'
+      - propertyName: state
+        addedInVersion: '8.8'
+      - propertyName: hasIncident
+        addedInVersion: '8.8'
+      - propertyName: suspendedDate
+        addedInVersion: '8.10'
+      - propertyName: tenantId
+        addedInVersion: '8.6'
+      - propertyName: variables
+        addedInVersion: '8.8'
+      - propertyName: processInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: parentProcessInstanceKey
+        addedInVersion: '8.6'
+      - propertyName: parentElementInstanceKey
+        addedInVersion: '8.8'
+      - propertyName: batchOperationId
+        addedInVersion: '8.6'
+      - propertyName: batchOperationKey
+        addedInVersion: '8.8'
+        addedInVersionOverride: '8.8'
+      - propertyName: errorMessage
+        addedInVersion: '8.6'
+      - propertyName: hasRetriesLeft
+        addedInVersion: '8.8'
+      - propertyName: elementInstanceState
+        addedInVersion: '8.8'
+      - propertyName: elementId
+        addedInVersion: '8.8'
+      - propertyName: hasElementInstanceIncident
+        addedInVersion: '8.8'
+      - propertyName: incidentErrorHashCode
+        addedInVersion: '8.8'
+      - propertyName: tags
+        addedInVersion: '8.8'
+      - propertyName: businessId
+        addedInVersion: '8.9'
+      - propertyName: $or
+        addedInVersion: '8.8'
       properties:
         processDefinitionId:
           description: The process definition id.
@@ -48930,6 +49146,8 @@ components:
         addedInVersion: '8.11'
       - propertyName: displayName
         addedInVersion: '8.11'
+      - propertyName: $or
+        addedInVersion: '8.10'
       properties:
         state:
           description: The user task state.
@@ -49149,6 +49367,8 @@ components:
         addedInVersionOverride: '8.8'
       - propertyName: email
         addedInVersionOverride: '8.8'
+      - propertyName: $or
+        addedInVersion: '8.10'
       properties:
         username:
           description: The username of the user.

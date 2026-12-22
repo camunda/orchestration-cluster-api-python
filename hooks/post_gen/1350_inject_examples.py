@@ -80,6 +80,27 @@ def _build_examples_text(
     return f"\n\n{base_indent}Examples:\n" + "\n\n".join(blocks) + "\n"
 
 
+def _method_to_operation_id(spec_path: Path) -> dict[str, str]:
+    """Map generated snake_case method names back to their spec ``operationId``.
+
+    ``examples/operation-map.json`` is keyed by the spec ``operationId``
+    (camelCase), like the other Camunda SDKs. Build the reverse index with the
+    generator's own naming rule so lookups match the generated method names.
+    """
+    import yaml
+    from openapi_python_client.strings import PythonIdentifier
+
+    with open(spec_path, "r", encoding="utf-8") as f:
+        spec = yaml.safe_load(f)  # YAML or JSON
+    index: dict[str, str] = {}
+    for path_item in spec.get("paths", {}).values():
+        for operation in path_item.values():
+            if isinstance(operation, dict) and "operationId" in operation:
+                op_id = operation["operationId"]
+                index[str(PythonIdentifier(op_id, prefix=""))] = op_id
+    return index
+
+
 def run(context: dict[str, str]) -> None:
     out_dir = Path(context["out_dir"]).resolve()
     examples_dir = (
@@ -95,6 +116,12 @@ def run(context: dict[str, str]) -> None:
 
     with open(map_path, "r", encoding="utf-8") as f:
         operation_map: dict[str, list[dict[str, str]]] = json.load(f)
+
+    spec_path_str = context.get("bundled_spec_path") or context.get("spec_path")
+    if not spec_path_str or not Path(spec_path_str).exists():
+        print("bundled spec not found — skipping example injection")
+        return
+    method_to_op = _method_to_operation_id(Path(spec_path_str))
 
     client_file = out_dir / "camunda_orchestration_sdk" / "client.py"
     if not client_file.exists():
@@ -122,7 +149,8 @@ def run(context: dict[str, str]) -> None:
         for method_node in class_node.body:
             if not isinstance(method_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            if method_node.name not in operation_map:
+            op_id = method_to_op.get(method_node.name)
+            if op_id is None or op_id not in operation_map:
                 continue
 
             # Verify the first statement is a docstring
@@ -140,7 +168,7 @@ def run(context: dict[str, str]) -> None:
 
             # Collect snippets for this method
             snippets: list[tuple[str, str]] = []
-            for ref in operation_map[method_node.name]:
+            for ref in operation_map[op_id]:
                 code = _extract_region(examples_dir / ref["file"], ref["region"])
                 if code:
                     snippets.append((ref["label"], code))

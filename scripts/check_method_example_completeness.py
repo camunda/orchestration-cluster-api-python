@@ -112,6 +112,12 @@ if operation_map_path.exists():
     with open(operation_map_path) as f:
         operation_map = json.load(f)
 
+# operation-map.json is keyed by spec operationId (camelCase). Resolve each
+# key to the generated snake_case method name with the generator's naming rule.
+from openapi_python_client.strings import PythonIdentifier  # noqa: E402
+
+operation_map = {str(PythonIdentifier(k, prefix="")): v for k, v in operation_map.items()}
+
 # Build per-file region caches for operation-map validation
 _file_region_cache: dict[str, set[str]] = {}
 

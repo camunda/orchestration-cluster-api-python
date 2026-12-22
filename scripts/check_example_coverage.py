@@ -13,13 +13,6 @@ import sys
 from pathlib import Path
 
 
-def _to_snake_case(name: str) -> str:
-    """Convert camelCase operationId to snake_case method name."""
-    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", name)
-    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s)
-    return s.lower()
-
-
 root_dir = Path(__file__).resolve().parent.parent
 spec_path = root_dir / "external-spec" / "bundled" / "rest-api.bundle.json"
 map_path = root_dir / "examples" / "operation-map.json"
@@ -63,8 +56,8 @@ for path_str, path_item in (spec.get("paths") or {}).items():
             )
 
 map_keys = set(operation_map.keys())
-covered = [op for op in spec_ops if _to_snake_case(op["operationId"]) in map_keys]
-missing = [op for op in spec_ops if _to_snake_case(op["operationId"]) not in map_keys]
+covered = [op for op in spec_ops if op["operationId"] in map_keys]
+missing = [op for op in spec_ops if op["operationId"] not in map_keys]
 
 print(f"Spec operations: {len(spec_ops)}")
 print(f"Covered:         {len(covered)}")
@@ -119,7 +112,13 @@ examples_dir = root_dir / "examples"
 integrity_errors: list[str] = []
 file_region_cache: dict[Path, set[str]] = {}
 
+spec_op_ids = {op["operationId"] for op in spec_ops}
+
 for op_id, entries in operation_map.items():
+    if op_id not in spec_op_ids:
+        integrity_errors.append(
+            f"{op_id}: key is not a spec operationId (keys must be the camelCase operationId)"
+        )
     if not isinstance(entries, list):
         integrity_errors.append(f"{op_id}: value is not a list")
         continue

@@ -392,7 +392,7 @@ class JobSearchResult:
                 return data
             return cast(int | None, data)
 
-        storage_ordinal = _parse_storage_ordinal(d.pop_required("storageOrdinal"))
+        storage_ordinal = _parse_storage_ordinal(d.pop("storageOrdinal", None))
 
         retries = d.pop_required("retries")
 

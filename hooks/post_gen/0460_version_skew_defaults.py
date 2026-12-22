@@ -5,6 +5,10 @@ before the field existed do not send. The generated ``d.pop("field")`` (made
 ``pop_required`` by hook 1260) then rejects an otherwise valid response from
 those servers. For each listed field this hook pops with a default instead.
 
+Fields the spec dates after the oldest supported server are defaulted automatically
+by hook 0465; list a field here only when that hook cannot (no default derivable from
+its schema, or a field the spec does not date).
+
 Runs before 1260, which only rewrites bare single-argument pops. An entry the
 bundled spec does not declare as required (an older SPEC_REF) is skipped; one it
 does declare must match, so a renamed model or field fails generation instead of
@@ -65,7 +69,8 @@ def apply(source: str, wire_name: str, default: str) -> str:
     if patched in source:
         return source
     bare = re.compile(r'\bd\.pop\("' + re.escape(wire_name) + r'"\)')
-    updated, count = bare.subn(patched, source)
+    # A callable, so backslashes in the default (a repr'd string) are kept as written.
+    updated, count = bare.subn(lambda _m: patched, source)
     if count != 1:
         raise SystemExit(
             f'hook 0460: expected exactly one d.pop("{wire_name}"), found {count}; '
