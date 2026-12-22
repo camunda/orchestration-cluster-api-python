@@ -151,3 +151,5 @@ def install_pool_admission(
     wait_timeout_ms: int | None = None,
     timeout_configured: bool = True,
 ) -> AsyncPoolAdmission | None: ...
+
+_FifoPermits = _AdmissionGate

@@ -832,3 +832,8 @@ def install_pool_admission(
         for pattern, t in mounts.items()
     }
     return admission
+
+
+#: Alias kept for callers of the FIFO permit primitive introduced on main
+#: (#689); :class:`_AdmissionGate` provides the same FIFO hand-off.
+_FifoPermits = _AdmissionGate

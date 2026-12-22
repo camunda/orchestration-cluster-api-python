@@ -16,6 +16,7 @@ policy and timing split must behave as configured.
 from __future__ import annotations
 
 import asyncio
+import collections
 import json
 import threading
 import time
@@ -881,3 +882,168 @@ async def test_abandon_propagates_caller_cancellation() -> None:
     await asyncio.sleep(0)  # run the done callback
     # The acquisition settled after its caller left: its permit is handed back.
     assert admission._semaphore._value == 1  # pyright: ignore[reportPrivateUsage]
+
+
+# Released slots go to the oldest waiter: a newer call must never take a slot
+# freed for a call that was already queued (otherwise older calls can miss their
+# deadlines while newer ones overtake them).
+
+
+@pytest.mark.parametrize("wait_timeout_s", [None, 30.0])
+@pytest.mark.parametrize("stdlib_semaphore", ["current", "py310"])
+def test_released_slots_are_handed_to_the_oldest_waiter(
+    wait_timeout_s: float | None,
+    stdlib_semaphore: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FIFO must not depend on the interpreter's ``asyncio.Semaphore``: on Python
+    3.10 a release only bumps the counter, so a newer caller that runs before the
+    woken waiter takes the slot, and the waiter re-queues at the back."""
+    if stdlib_semaphore == "py310":
+        monkeypatch.setattr(asyncio, "Semaphore", _Py310Semaphore)
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def scenario() -> list[str]:
+        admission = AsyncPoolAdmission(2, wait_timeout_s=wait_timeout_s)
+        await admission.acquire()
+        await admission.acquire()  # saturate
+        order: list[str] = []
+
+        async def call(name: str) -> None:
+            await admission.acquire()
+            order.append(name)
+
+        tasks = [asyncio.ensure_future(call(f"old{i}")) for i in range(4)]
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert admission.waiting == 4
+        for i in range(4):
+            admission.release()
+            # A newer call arrives right after the release, before the queued
+            # waiter has resumed.
+            tasks.append(asyncio.ensure_future(call(f"new{i}")))
+            await asyncio.sleep(0)
+        for _ in range(4):
+            await asyncio.wait_for(asyncio.shield(asyncio.sleep(0.01)), 1.0)
+            admission.release()
+        await asyncio.wait_for(asyncio.gather(*tasks), 2.0)
+        return order
+
+    order = asyncio.run(scenario())
+    assert order[:4] == ["old0", "old1", "old2", "old3"], order
+    assert sorted(order[4:]) == ["new0", "new1", "new2", "new3"], order
+
+
+class _Py310Semaphore:
+    """``asyncio.Semaphore`` as shipped in Python 3.10 (not FIFO under contention)."""
+
+    def __init__(self, value: int = 1) -> None:
+        self._value = value
+        self._waiters: collections.deque[asyncio.Future[None]] = collections.deque()
+
+    def locked(self) -> bool:
+        return self._value == 0
+
+    async def acquire(self) -> Literal[True]:
+        while self._value <= 0:
+            fut: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+            self._waiters.append(fut)
+            try:
+                await fut
+            finally:
+                self._waiters.remove(fut)
+        self._value -= 1
+        return True
+
+    def release(self) -> None:
+        self._value += 1
+        for fut in self._waiters:
+            if not fut.done():
+                fut.set_result(None)
+                return
+
+
+def test_fifo_permit_handoff_does_not_rescan_the_queue() -> None:
+    """A handed-off waiter must not scan the queue again (O(N^2) drain)."""
+    from camunda_orchestration_sdk.runtime.pool_admission import _FifoPermits
+
+    removals = 0
+
+    class _CountingDeque(collections.deque):  # type: ignore[type-arg]
+        def remove(self, value: Any) -> None:
+            nonlocal removals
+            removals += 1
+            super().remove(value)
+
+    async def main() -> None:
+        permits = _FifoPermits(1)
+        permits._waiters = _CountingDeque()
+        await permits.acquire()
+        tasks = [asyncio.create_task(permits.acquire()) for _ in range(20)]
+        await asyncio.sleep(0)
+        for task in tasks:
+            permits.release()
+            await task
+
+    asyncio.run(main())
+    assert removals == 0
+
+
+_COPY_METHODS: list[tuple[str, Any]] = [
+    ("with_timeout", httpx.Timeout(30.0)),
+    ("with_headers", {"X-Test": "1"}),
+    ("with_cookies", {"c": "1"}),
+]
+
+
+@pytest.mark.parametrize(("method", "arg"), _COPY_METHODS)
+def test_low_level_client_copies_keep_pool_admission(server: _Server, method: str, arg: Any) -> None:
+    """Copies from with_timeout()/with_headers()/with_cookies() must reuse the
+    admission-wrapped async httpx client, so FAIL_FAST still bounds them."""
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    async def run() -> list[Any]:
+        async with _client(
+            server.port,
+            CAMUNDA_HTTP_MAX_CONNECTIONS="2",
+            CAMUNDA_HTTP_POOL_OVERFLOW="FAIL_FAST",
+        ) as client:
+            original = client.client.get_async_httpx_client()
+            copy = getattr(client.client, method)(arg)
+            copied = copy.get_async_httpx_client()
+            assert copied is original
+            return await asyncio.gather(
+                *(copied.post("/process-instances", json={}) for _ in range(10)),
+                return_exceptions=True,
+            )
+
+    results = asyncio.run(run())
+    assert sum(isinstance(r, PoolOverflowError) for r in results) == 8
+
+
+@pytest.mark.parametrize("cls_name", ["Client", "AuthenticatedClient"])
+@pytest.mark.parametrize(("method", "arg"), _COPY_METHODS)
+def test_low_level_client_copies_do_not_own_shared_lifecycle(
+    cls_name: str, method: str, arg: Any
+) -> None:
+    """A copy shares the original's async httpx client but not its lifetime:
+    entering a copy inside the original's context must not re-enter the
+    shared client, and exiting the copy must not close it."""
+    import camunda_orchestration_sdk.client as client_mod
+
+    cls = getattr(client_mod, cls_name)
+    kwargs: dict[str, Any] = {"base_url": "http://localhost"}
+    if cls_name == "AuthenticatedClient":
+        kwargs["token"] = "t"
+
+    async def run() -> None:
+        original = cls(**kwargs)
+        async with original:
+            shared = original.get_async_httpx_client()
+            copy = getattr(original, method)(arg)
+            async with copy:
+                assert copy.get_async_httpx_client() is shared
+            assert not shared.is_closed
+        assert shared.is_closed
+
+    asyncio.run(run())

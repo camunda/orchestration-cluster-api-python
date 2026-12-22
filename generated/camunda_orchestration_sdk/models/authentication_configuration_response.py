@@ -56,7 +56,7 @@ class AuthenticationConfigurationResponse:
 
         is_login_delegated = d.pop_required("isLoginDelegated")
 
-        is_camunda_groups_enabled = d.pop_required("isCamundaGroupsEnabled")
+        is_camunda_groups_enabled = d.pop("isCamundaGroupsEnabled", False)
 
         authentication_configuration_response = cls(
             can_logout=can_logout,

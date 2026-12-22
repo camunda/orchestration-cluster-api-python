@@ -17,6 +17,24 @@ import yaml
 SpecNode = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 
+ADDED_IN_VERSION = "x-properties-added-in-version"
+
+
+def merge_added_in_version(
+    own: list[dict[str, object]], inherited: list[dict[str, object]]
+) -> list[dict[str, object]]:
+    """``own`` followed by the ``inherited`` entries for properties it does not date."""
+    merged: list[dict[str, object]] = []
+    dated: set[object] = set()
+    for entry in [*own, *inherited]:
+        name = entry.get("propertyName")
+        if name in dated:
+            continue
+        dated.add(name)
+        merged.append(entry)
+    return merged
+
+
 def to_pascal_case(name: str) -> str:
     """Convert a camelCase, snake_case, space-separated, or mixed name to PascalCase.
 
@@ -276,6 +294,13 @@ class SpecFlattener:
 
                     # Merge other fields
                     if isinstance(item, dict):
+                        # Property dates (hook 0465) accumulate: keeping only the
+                        # child's list would drop every inherited field's date.
+                        added = item.get(ADDED_IN_VERSION)
+                        if isinstance(added, list) and ADDED_IN_VERSION in new_schema:
+                            new_schema[ADDED_IN_VERSION] = merge_added_in_version(
+                                new_schema[ADDED_IN_VERSION], added
+                            )
                         for k, v in item.items():
                             if k not in [
                                 "properties",

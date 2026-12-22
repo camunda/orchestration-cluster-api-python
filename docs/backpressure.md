@@ -55,7 +55,7 @@ Throttling these would be counterproductive — they reduce cluster load, not in
 
 ### Initiating Calls Fail Fast
 
-The gate shapes concurrency; it does not retry initiating calls. `create_process_instance`, `create_deployment`, `publish_message` and `broadcast_signal` answered 429 / 503 are sent once and raise `BackpressureError` (`runtime/http_retry.py`, contract rows `initiate.fail-fast` and `initiate.retry-backpressure` from camunda/orchestration-cluster-api-ada#99). The 429 / 503 is still recorded on the gate. `CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE=true` opts in to retrying them within `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS`; a spent budget also raises `BackpressureError`. Other calls keep retrying not-applied failures.
+The gate shapes concurrency; it does not retry initiating calls. `create_process_instance`, `create_deployment`, `publish_message` and `broadcast_signal` answered 429 / 503 are sent once and raise `BackpressureError` (`runtime/http_retry.py`, contract rows `initiate.fail-fast` and `initiate.retry-backpressure` from camunda/orchestration-cluster-api-ada#99). The 429 / 503 is still recorded on the gate. `CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE=true` opts in to retrying them within `CAMUNDA_SDK_HTTP_RETRY_MAX_ATTEMPTS`; a spent budget also raises `BackpressureError`. The opt-in does not cover deployment uploads: `create_deployment` (and `deploy_resources_from_files`) send a multipart body that cannot be replayed, so they stay single-attempt and raise `BackpressureError` on 429 / 503 whatever the setting. Other calls keep retrying not-applied failures.
 
 ### Two Profiles
 

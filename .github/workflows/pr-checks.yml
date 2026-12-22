@@ -26,10 +26,10 @@ concurrency:
 
 jobs:
   commitlint:
-    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@c0ec44c298237ae6e772f696dda7987d85024906 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-commitlint.yml@1c5d205bc99a9845468de935a6a0891231cd2042 # v1
 
   breaking-change-guard:
     permissions:
       contents: read
       pull-requests: read   # reads the PR's labels (bypass label)
-    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@c0ec44c298237ae6e772f696dda7987d85024906 # v1
+    uses: camunda/sdk-infra/.github/workflows/sdk-breaking-change-guard.yml@1c5d205bc99a9845468de935a6a0891231cd2042 # v1

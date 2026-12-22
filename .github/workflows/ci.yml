@@ -113,7 +113,7 @@ jobs:
       - name: Start Integration Stack
         if: matrix.python-version == '3.12' || env.FULL_MATRIX == 'true'
         timeout-minutes: 10
-        uses: camunda/sdk-infra/actions/start-camunda@c0ec44c298237ae6e772f696dda7987d85024906 # v1
+        uses: camunda/sdk-infra/actions/start-camunda@1c5d205bc99a9845468de935a6a0891231cd2042 # v1
         with:
           docker-dir: docker
 
@@ -127,7 +127,7 @@ jobs:
 
       - name: Stop Integration Stack
         if: always() && (matrix.python-version == '3.12' || env.FULL_MATRIX == 'true')
-        uses: camunda/sdk-infra/actions/stop-camunda@c0ec44c298237ae6e772f696dda7987d85024906 # v1
+        uses: camunda/sdk-infra/actions/stop-camunda@1c5d205bc99a9845468de935a6a0891231cd2042 # v1
         with:
           docker-dir: docker
           artifact-name: integration-docker-logs-py${{ matrix.python-version }}
@@ -138,11 +138,11 @@ jobs:
 
       - name: Check SDK Example Coverage
         if: matrix.python-version == '3.12'
-        run: python scripts/check_example_coverage.py
+        run: uv run python scripts/check_example_coverage.py
 
       - name: Check Method Example Completeness
         if: matrix.python-version == '3.12'
-        run: python scripts/check_method_example_completeness.py
+        run: uv run python scripts/check_method_example_completeness.py
 
   # Build the wheel from this change's committed SDK and install it as a user would: clean
   # venv, runtime dependencies only, on the wheel's own Requires-Python floor and the newest

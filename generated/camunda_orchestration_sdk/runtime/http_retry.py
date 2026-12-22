@@ -15,7 +15,9 @@ Initiating calls (``create_process_instance``, ``create_deployment``, ``publish_
 ``initiate.retry-backpressure``, camunda/orchestration-cluster-api-ada#99): they are sent
 once and raise :class:`BackpressureError`. Retrying them within the same budget is opt-in
 (``CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE``); a spent budget also raises
-:class:`BackpressureError`. A connect failure before send is still retried.
+:class:`BackpressureError`. Deployment uploads (``create_deployment``,
+``deploy_resources_from_files``) stay single-attempt even with the opt-in: their
+multipart body cannot be replayed. A connect failure before send is still retried.
 
 Job commands (``complete_job``, ``fail_job``, ``throw_job_error``) never go through this
 layer: the job worker owns their retry rule, so there is exactly one retry layer per call.

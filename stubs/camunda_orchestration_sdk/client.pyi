@@ -487,6 +487,7 @@ class Client:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _async_client_borrowed: bool = field(default=False, init=False)
     def __attrs_post_init__(self) -> None: ...
     def with_headers(self, headers: dict[str, str]) -> "Client": ...
     def with_cookies(self, cookies: dict[str, str]) -> "Client": ...
@@ -522,6 +523,7 @@ class AuthenticatedClient:
     )
     _client: httpx.Client | None = field(default=None, init=False)
     _async_client: httpx.AsyncClient | None = field(default=None, init=False)
+    _async_client_borrowed: bool = field(default=False, init=False)
     def __attrs_post_init__(self) -> None: ...
     token: str
     prefix: str = "Bearer"
