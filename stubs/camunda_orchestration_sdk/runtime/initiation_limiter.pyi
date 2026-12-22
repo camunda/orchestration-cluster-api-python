@@ -18,6 +18,10 @@ def make_limiter_state(
     max_in_flight: int, overflow: str, max_wait_ms: int
 ) -> kernel.InitiationLimiterState: ...
 
+_MAX_WAIT_SLICE_MS = 3_600_000
+
+def _wait_slice_s(max_wait_ms: int, waited_ms: int) -> float: ...
+
 class SyncInitiationLimiter:
     def __init__(self, max_in_flight: int, overflow: str, max_wait_ms: int) -> None: ...
     @property
