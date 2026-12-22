@@ -515,7 +515,7 @@ def _saturated(wait_timeout_s: float | None) -> Any:
     from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
 
     admission = AsyncPoolAdmission(1, wait_timeout_s=wait_timeout_s)
-    admission._semaphore = asyncio.Semaphore(0)  # pool full, nothing releases
+    admission._semaphore.set_limit(0)  # pool full, nothing releases
     return admission
 
 
@@ -751,7 +751,7 @@ def test_with_timeout_bounds_saturated_admission(
         async_client = client.get_async_httpx_client()
         admission = install_pool_admission(async_client, {})
         assert admission is not None and admission.wait_timeout_s == initial_s
-        admission._semaphore = asyncio.Semaphore(0)  # pool full, nothing releases
+        admission._semaphore.set_limit(0)  # pool full, nothing releases
         client.with_timeout(httpx.Timeout(new_s))
         request = async_client.build_request("GET", "/v2/topology")
         start = time.monotonic()
@@ -828,11 +828,13 @@ def test_failed_queued_acquisition_raises_instead_of_admitting(
     """A queued acquisition that fails (e.g. a semaphore bound to another event
     loop raises ``RuntimeError``) must propagate, not count as an admission."""
 
-    class _BrokenSemaphore(asyncio.Semaphore):
+    from camunda_orchestration_sdk.runtime.pool_admission import _AdmissionGate
+
+    class _BrokenSemaphore(_AdmissionGate):
         def locked(self) -> bool:
             return True
 
-        async def acquire(self) -> Literal[True]:
+        async def acquire(self, ticket: int | None = None) -> Literal[True]:
             await asyncio.sleep(0)
             raise RuntimeError("bound to a different event loop")
 
