@@ -200,8 +200,12 @@ class _FifoPermits:
                 self.release()
             raise
         finally:
-            with contextlib.suppress(ValueError):
-                self._waiters.remove(fut)
+            # A handed-off future was already popped by release(); only a
+            # cancelled or interrupted waiter still sits in the queue. Skipping
+            # the scan on success keeps draining N waiters O(N), not O(N^2).
+            if fut.cancelled() or not fut.done():
+                with contextlib.suppress(ValueError):
+                    self._waiters.remove(fut)
         return True  # the releaser handed its permit straight to us
 
     def release(self) -> None:
