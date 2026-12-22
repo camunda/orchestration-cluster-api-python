@@ -879,3 +879,35 @@ async def test_abandon_propagates_caller_cancellation() -> None:
     await asyncio.sleep(0)  # run the done callback
     # The acquisition settled after its caller left: its permit is handed back.
     assert admission._semaphore._value == 1  # pyright: ignore[reportPrivateUsage]
+
+
+_COPY_METHODS: list[tuple[str, Any]] = [
+    ("with_timeout", httpx.Timeout(30.0)),
+    ("with_headers", {"X-Test": "1"}),
+    ("with_cookies", {"c": "1"}),
+]
+
+
+@pytest.mark.parametrize(("method", "arg"), _COPY_METHODS)
+def test_low_level_client_copies_keep_pool_admission(server: _Server, method: str, arg: Any) -> None:
+    """Copies from with_timeout()/with_headers()/with_cookies() must reuse the
+    admission-wrapped async httpx client, so FAIL_FAST still bounds them."""
+    from camunda_orchestration_sdk.runtime.pool_admission import PoolOverflowError
+
+    async def run() -> list[Any]:
+        async with _client(
+            server.port,
+            CAMUNDA_HTTP_MAX_CONNECTIONS="2",
+            CAMUNDA_HTTP_POOL_OVERFLOW="FAIL_FAST",
+        ) as client:
+            original = client.client.get_async_httpx_client()
+            copy = getattr(client.client, method)(arg)
+            copied = copy.get_async_httpx_client()
+            assert copied is original
+            return await asyncio.gather(
+                *(copied.post("/process-instances", json={}) for _ in range(10)),
+                return_exceptions=True,
+            )
+
+    results = asyncio.run(run())
+    assert sum(isinstance(r, PoolOverflowError) for r in results) == 8

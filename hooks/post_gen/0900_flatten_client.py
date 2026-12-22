@@ -1250,6 +1250,26 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
         ),
     )
 
+    # with_headers()/with_cookies()/with_timeout() return an attrs evolve()
+    # copy, and _async_client is field(init=False), so the copy would lazily
+    # build a fresh httpx.AsyncClient with its own pool and without the
+    # AdmittedTransport wrapper, bypassing CAMUNDA_HTTP_POOL_OVERFLOW. The
+    # original's async client already received the update in place, so let
+    # the copy share it (and with it the pool admission).
+    evolve_re = re.compile(
+        r"^(        )return (evolve\(self, (?:headers|cookies|timeout)=.*\))\n", re.M
+    )
+    assert len(evolve_re.findall(class_content)) == 6, (
+        "expected with_headers/with_cookies/with_timeout evolve() returns on both client classes"
+    )
+    class_content = evolve_re.sub(
+        r"\1copy = \2\n"
+        r"\1# Share the (admission-wrapped) async client with the copy.\n"
+        r"\1copy._async_client = self._async_client\n"
+        r"\1return copy\n",
+        class_content,
+    )
+
     # Prepare imports
     imports_content = "\n".join(import_lines)
     if "from __future__ import annotations" not in imports_content:
