@@ -752,3 +752,106 @@ def test_idle_bound_of_another_mount_is_pruned() -> None:
         assert admission.limit == 8, "an idle mount's stale bound pinned the limit"
 
     asyncio.run(run())
+
+
+def test_expired_connection_of_another_mount_is_pruned() -> None:
+    """A mount whose only retained connection has expired must not pin the shared
+    limit: httpcore only drops expired entries during its own pool cleanup."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        a, a_inner = _wrapped(b"HTTP/2", admission)
+        b, b_inner = _wrapped(b"HTTP/2", admission)
+        a_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(2))]
+        b_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(8))]
+        await a.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        await b.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == 2
+        a_inner._pool._connections[0].expired = True  # retained but expired
+        await b.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == 8, "an expired connection's bound pinned the limit"
+
+    asyncio.run(run())
+
+
+def _revoked_setup() -> Any:
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    admission = AsyncPoolAdmission(4, stream_aware=True, wait_timeout_s=10.0)
+    admission.set_limit(4)
+    return admission
+
+
+def test_revoked_tickets_keep_queue_position_against_later_waiter() -> None:
+    """Grants revoked by a shrink keep their FIFO places: a waiter queued after
+    them must not be dispatched first when the surviving holder releases."""
+
+    async def run() -> None:
+        admission = _revoked_setup()
+        for _ in range(4):
+            await admission.acquire()
+        order: list[str] = []
+        shrink = {"done": False}
+
+        def revalidate() -> None:
+            if not shrink["done"]:
+                shrink["done"] = True
+                admission.set_limit(1)
+
+        async def call(name: str) -> None:
+            await admission.admit(revalidate=revalidate)
+            order.append(name)
+            await asyncio.sleep(0)
+            admission.release()
+
+        tasks = []
+        for name in "abcd":
+            tasks.append(asyncio.ensure_future(call(name)))
+            await asyncio.sleep(0.01)
+        for _ in range(3):
+            admission.release()  # grants a, b, c; d still queued
+        for _ in range(4):
+            await asyncio.sleep(0)
+        admission.release()  # last original holder
+        await asyncio.wait_for(asyncio.gather(*tasks), 5)
+        assert order == ["a", "b", "c", "d"], order
+        assert admission.in_flight == 0
+
+    asyncio.run(run())
+
+
+def test_revoked_tickets_keep_queue_position_against_fresh_arrival() -> None:
+    """A fresh acquisition after a shrink must queue behind revoked grants."""
+
+    async def run() -> None:
+        admission = _revoked_setup()
+        for _ in range(4):
+            await admission.acquire()
+        order: list[str] = []
+        shrink = {"done": False}
+
+        def revalidate() -> None:
+            if not shrink["done"]:
+                shrink["done"] = True
+                admission.set_limit(1)
+
+        async def call(name: str) -> None:
+            await admission.admit(revalidate=revalidate)
+            order.append(name)
+            await asyncio.sleep(0)
+            admission.release()
+
+        tasks = []
+        for name in "abc":
+            tasks.append(asyncio.ensure_future(call(name)))
+            await asyncio.sleep(0.01)
+        for _ in range(4):
+            admission.release()  # grants a, b, c; one permit free under 4
+        await asyncio.sleep(0)  # a confirms and revokes b, c
+        tasks.append(asyncio.ensure_future(call("e")))
+        await asyncio.wait_for(asyncio.gather(*tasks), 5)
+        assert order == ["a", "b", "c", "e"], order
+        assert admission.in_flight == 0
+
+    asyncio.run(run())
