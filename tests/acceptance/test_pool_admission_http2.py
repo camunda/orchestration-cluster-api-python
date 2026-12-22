@@ -558,3 +558,119 @@ def test_queued_origin_keeps_its_bound_while_another_origin_dispatches() -> None
         assert transport._active == {}
 
     asyncio.run(run())
+
+
+class _FakeDrainingHTTP2Connection(_FakeHTTP2Connection):
+    """An HTTP/2 connection that received GOAWAY: open, but takes no new streams."""
+
+    def is_available(self) -> bool:
+        return False
+
+
+def test_draining_http2_connection_does_not_count_as_capacity() -> None:
+    from camunda_orchestration_sdk.runtime.pool_admission import negotiated_bound
+
+    inner = _FakeTransport(b"HTTP/2")
+    inner._pool._connections = [_FakePooled(_FakeDrainingHTTP2Connection(8))]
+    assert negotiated_bound(inner, POOL_CAPACITY) == 1
+    inner._pool._connections.append(_FakePooled(_FakeHTTP2Connection(4)))
+    assert negotiated_bound(inner, POOL_CAPACITY) == 4
+
+
+class _FailingTransport(_FakeTransport):
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+
+@pytest.mark.parametrize("overflow", ["WAIT", "FAIL_FAST"])
+def test_failed_first_request_does_not_leave_a_bound(overflow: str) -> None:
+    """A first request that fails (or is rejected) before any connection exists
+    must not leave its serialising bound constraining other mounts."""
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AdmittedTransport,
+        AsyncPoolAdmission,
+        PoolOverflowError,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        admission.overflow = "FAIL_FAST" if overflow == "FAIL_FAST" else "WAIT"
+        good, good_inner = _wrapped(b"HTTP/2", admission)
+        good_inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(8))]
+        await good.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        assert admission.limit == 8
+        failing_inner = _FailingTransport(b"HTTP/2")
+        failing = AdmittedTransport(failing_inner, admission, stream_aware=True)
+        if overflow == "FAIL_FAST":
+            await admission.acquire()  # saturate the serialised bound
+            with pytest.raises(PoolOverflowError):
+                await failing.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+            admission.release()
+        else:
+            with pytest.raises(httpx.ConnectError):
+                await failing.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert admission.limit == 8, "a connectionless bound outlived its request"
+
+    asyncio.run(run())
+
+
+def test_pruning_stale_bounds_does_not_wake_past_the_current_origin() -> None:
+    """With stale A=1 and B=8, re-reading B (whose connection is gone) must
+    shrink B before A is pruned, so queued B callers are not granted at 8."""
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        request_origin,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        transport, _inner = _wrapped(b"HTTP/2", admission)
+        a = request_origin(httpx.Request("GET", "http://a.example.com/"))
+        b = request_origin(httpx.Request("GET", "http://b.example.com/"))
+        admission.set_bound(transport, 8, b)
+        admission.set_bound(transport, 1, a)
+        await admission.acquire()
+        waiters = [asyncio.ensure_future(admission.acquire()) for _ in range(7)]
+        await asyncio.sleep(0.01)
+        assert admission.waiting == 7
+        transport._enter(b)
+        transport._register_bound(b)
+        await asyncio.sleep(0.01)
+        assert sum(w.done() for w in waiters) == 0, "pruning woke queued callers"
+        for w in waiters:
+            w.cancel()
+        await asyncio.gather(*waiters, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+def test_queued_request_revalidates_bound_after_reconnect() -> None:
+    """A caller queued under an 8-stream connection must not dispatch onto an
+    unnegotiated replacement alongside the others once that connection is gone."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True, wait_timeout_s=10.0)
+        transport, inner = _wrapped(b"HTTP/2", admission)
+        inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(8))]
+        await transport.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        assert admission.limit == 8
+        for _ in range(8):
+            await admission.acquire()
+        queued = asyncio.ensure_future(
+            transport.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        )
+        await asyncio.sleep(0.01)
+        dispatched = len(inner.limits_at_dispatch)
+        inner._pool._connections = [_FakePooled(None)]  # replacement, not negotiated
+        inner.version = b"unknown"
+        admission.release()  # grants the queued caller a permit under the old bound
+        await asyncio.sleep(0.01)
+        assert len(inner.limits_at_dispatch) == dispatched, "dispatched past the new bound"
+        for _ in range(7):
+            admission.release()
+        await asyncio.wait_for(queued, 5)
+        assert inner.limits_at_dispatch[-1] == 1
+        assert admission.in_flight == 0
+
+    asyncio.run(run())
