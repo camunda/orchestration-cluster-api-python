@@ -187,11 +187,11 @@ def _past_deadline(clock: Clock, delay: float, deadline: float | None) -> bool:
 def _raise_preserving_unknown(
     unknown: BaseException | None, final: BaseException
 ) -> None:
-    """Re-raise an earlier unknown outcome instead of a later not-applied failure.
+    """Re-raise an earlier unknown outcome instead of any later terminal failure.
 
-    With ``retry_unknown_outcome`` on, a 504 followed by 429 / 503 must not surface as
-    "not applied, safe to resend": the first attempt may already have been applied. The
-    later failure is chained as ``__cause__``.
+    With ``retry_unknown_outcome`` on, a 504 followed by 429 / 503, a client error
+    (409, 400, ...) or a local admission rejection must not hide that the first attempt
+    may already have been applied. The later failure is chained as ``__cause__``.
     """
     if unknown is not None:
         raise unknown from final
@@ -224,8 +224,8 @@ def call_with_retry_sync(
     ``retry_unknown_outcome`` (the opt-in) also retries failures whose outcome is
     unknown (see :func:`is_unknown_outcome`); ``on_retry`` is called only for
     not-applied failures. Once an attempt had an unknown outcome, a later terminal
-    not-applied failure (fail-fast backpressure or a spent budget) raises that unknown
-    outcome instead, so the caller never sees a "safe to resend" error for a call that
+    failure (fail-fast backpressure, a spent budget, a client error or a local
+    admission rejection) raises that unknown outcome instead, so the caller never sees a "safe to resend" error for a call that
     may already have been applied.
     """
     attempt = 0
@@ -243,6 +243,7 @@ def call_with_retry_sync(
             if not not_applied and not (
                 retry_unknown_outcome and is_unknown_outcome(exc)
             ):
+                _raise_preserving_unknown(unknown, exc)
                 raise
             if not not_applied:
                 unknown = exc
@@ -284,6 +285,7 @@ async def call_with_retry_async(
             if not not_applied and not (
                 retry_unknown_outcome and is_unknown_outcome(exc)
             ):
+                _raise_preserving_unknown(unknown, exc)
                 raise
             if not not_applied:
                 unknown = exc
