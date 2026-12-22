@@ -11,6 +11,8 @@ PIN="${1:-371e430410ed001c61f857a2ef39a5f9f2651c61}"
 TRACES=(
   auth.json
   backpressure.json
+  defaults.json
+  falcon_link.json
   handler.json
   http_gate.json
   initiation.json
