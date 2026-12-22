@@ -8,6 +8,11 @@ __all__ = [
     "DEFAULT_FLOOR_BACKOFF_BASE_MS",
     "DEFAULT_FLOOR_BACKOFF_CAP_MS",
     "DEFAULT_INITIATION_CAP",
+    "DEFAULT_LINK_BASE_MS",
+    "DEFAULT_LINK_CAP_MS",
+    "DEFAULT_LINK_MAX_FAILURES",
+    "DEFAULT_LINK_MIN_UP_MS",
+    "DEFAULT_LINK_REPROBE_MS",
     "ERROR_STREAK_LAST",
     "GATE_GENERATION_LAST",
     "GATE_MS_LAST",
@@ -25,7 +30,10 @@ __all__ = [
     "CallClass",
     "CallTiming",
     "CommandSettle",
+    "FalconFrame",
+    "FalconLinkState",
     "FloorBackoff",
+    "FrameRoute",
     "GateSeverity",
     "GateSnapshot",
     "GiveUpReason",
@@ -38,6 +46,10 @@ __all__ = [
     "InitiationLimiterState",
     "InitiationOverflow",
     "LeaseStatus",
+    "LinkAction",
+    "LinkEvent",
+    "LinkOutput",
+    "LinkPhase",
     "PermitToken",
     "PollEvent",
     "PollOutput",
@@ -88,21 +100,25 @@ __all__ = [
     "is_outcome_unknown_status",
     "is_retryable_status",
     "jitter_min",
+    "link_step",
     "live_in_flight",
     "make_auth_backoff",
     "make_backpressure",
     "make_bounded_transport_pool",
     "make_command_settle",
+    "make_falcon_link",
     "make_http_gate",
     "make_initiation_limiter",
     "make_poll",
     "make_slot_state",
     "make_transport_pool",
+    "map_frame",
     "mark_stopped",
     "may_release_slot",
     "may_retry",
     "may_send",
     "may_settle",
+    "next_link_backoff",
     "on_backpressure",
     "on_healthy",
     "on_http_backpressure",
@@ -117,15 +133,18 @@ __all__ = [
     "release_slots",
     "requested_batch_size",
     "reserve_slots",
+    "rest_resend_safe",
     "retry_delay_ms",
     "retry_step",
     "route_of",
     "route_outcome",
     "settle_lease",
+    "settle_on_link_loss",
     "settle_step",
     "should_repoll",
     "split_timing",
     "uses_backpressure_gate",
+    "uses_falcon",
     "wire_capacity",
 ]
 SLOT_COUNT_LAST = 10_000
@@ -489,6 +508,80 @@ def initiation_step(
     retry_unknown_outcome: bool = False,
     retry_backpressure: bool = False,
 ) -> RetryDecision: ...
+
+DEFAULT_LINK_BASE_MS = 250
+DEFAULT_LINK_CAP_MS = 30_000
+DEFAULT_LINK_MAX_FAILURES = 6
+DEFAULT_LINK_REPROBE_MS = 30_000
+DEFAULT_LINK_MIN_UP_MS = 5_000
+FalconFrame = Literal[
+    "commandResult",
+    "createResult",
+    "activationResponse",
+    "activationError",
+    "protocolError",
+]
+LinkPhase = Literal["probing", "up", "lost", "reconnecting", "restOnly"]
+LinkEvent = Literal[
+    "probeOk",
+    "probeRejected",
+    "probeUnsupported",
+    "linkLost",
+    "reconnectOk",
+    "reconnectFailed",
+    "tick",
+]
+LinkAction = Literal["none", "dial", "useFalcon", "useRest"]
+
+@dataclass(frozen=True)
+class FrameRoute:
+    signal_class: SignalClass = "exempt"
+    has_settle: bool = False
+    settle: SettleEvent = "tick"
+    fallback: bool = False
+    status: int = 0
+    lose_link: bool = False
+
+def map_frame(frame: FalconFrame, status: int) -> FrameRoute: ...
+def settle_on_link_loss(c: CommandSettle) -> tuple[SettleOutput, CommandSettle]: ...
+def rest_resend_safe(kind: SettleKind, has_job_key: bool) -> bool: ...
+@dataclass(frozen=True)
+class FalconLinkState:
+    phase: LinkPhase = "probing"
+    base_ms: int = DEFAULT_LINK_BASE_MS
+    cap_ms: int = DEFAULT_LINK_CAP_MS
+    max_failures: int = DEFAULT_LINK_MAX_FAILURES
+    reprobe_ms: int = DEFAULT_LINK_REPROBE_MS
+    min_up_ms: int = DEFAULT_LINK_MIN_UP_MS
+    supported: bool = True
+    failures: int = 0
+    backoff_ms: int = 0
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+    since_ms: int = 0
+
+@dataclass(frozen=True)
+class LinkOutput:
+    action: LinkAction = "none"
+    fail_in_flight: bool = False
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+    log_give_up: bool = False
+    ignored: bool = False
+
+def make_falcon_link(
+    base_ms: int = DEFAULT_LINK_BASE_MS,
+    cap_ms: int = DEFAULT_LINK_CAP_MS,
+    max_failures: int = DEFAULT_LINK_MAX_FAILURES,
+    reprobe_ms: int = DEFAULT_LINK_REPROBE_MS,
+    min_up_ms: int = DEFAULT_LINK_MIN_UP_MS,
+    now_ms: int = 0,
+) -> FalconLinkState: ...
+def next_link_backoff(link: FalconLinkState) -> int: ...
+def uses_falcon(link: FalconLinkState) -> bool: ...
+def link_step(
+    link: FalconLinkState, event: LinkEvent, now_ms: int
+) -> tuple[LinkOutput, FalconLinkState]: ...
 
 RECONNECT_COUNT_LAST = 1_000_000_000
 PoolCallKind = Literal["ordinary", "jobCommand"]

@@ -30,6 +30,11 @@ __all__ = [
     "DEFAULT_FLOOR_BACKOFF_BASE_MS",
     "DEFAULT_FLOOR_BACKOFF_CAP_MS",
     "DEFAULT_INITIATION_CAP",
+    "DEFAULT_LINK_BASE_MS",
+    "DEFAULT_LINK_CAP_MS",
+    "DEFAULT_LINK_MAX_FAILURES",
+    "DEFAULT_LINK_MIN_UP_MS",
+    "DEFAULT_LINK_REPROBE_MS",
     "ERROR_STREAK_LAST",
     "GATE_GENERATION_LAST",
     "GATE_MS_LAST",
@@ -47,7 +52,10 @@ __all__ = [
     "CallClass",
     "CallTiming",
     "CommandSettle",
+    "FalconFrame",
+    "FalconLinkState",
     "FloorBackoff",
+    "FrameRoute",
     "GateSeverity",
     "GateSnapshot",
     "GiveUpReason",
@@ -60,6 +68,10 @@ __all__ = [
     "InitiationLimiterState",
     "InitiationOverflow",
     "LeaseStatus",
+    "LinkAction",
+    "LinkEvent",
+    "LinkOutput",
+    "LinkPhase",
     "PermitToken",
     "PollEvent",
     "PollOutput",
@@ -110,21 +122,25 @@ __all__ = [
     "is_outcome_unknown_status",
     "is_retryable_status",
     "jitter_min",
+    "link_step",
     "live_in_flight",
     "make_auth_backoff",
     "make_backpressure",
     "make_bounded_transport_pool",
     "make_command_settle",
+    "make_falcon_link",
     "make_http_gate",
     "make_initiation_limiter",
     "make_poll",
     "make_slot_state",
     "make_transport_pool",
+    "map_frame",
     "mark_stopped",
     "may_release_slot",
     "may_retry",
     "may_send",
     "may_settle",
+    "next_link_backoff",
     "on_backpressure",
     "on_healthy",
     "on_http_backpressure",
@@ -139,15 +155,18 @@ __all__ = [
     "release_slots",
     "requested_batch_size",
     "reserve_slots",
+    "rest_resend_safe",
     "retry_delay_ms",
     "retry_step",
     "route_of",
     "route_outcome",
     "settle_lease",
+    "settle_on_link_loss",
     "settle_step",
     "should_repoll",
     "split_timing",
     "uses_backpressure_gate",
+    "uses_falcon",
     "wire_capacity",
 ]
 
@@ -1361,6 +1380,258 @@ def initiation_step(
         saw_unknown=saw_unknown,
         idempotent=idempotent,
         retry_unknown_outcome=retry_unknown_outcome,
+    )
+
+
+# --------------------------------------------------------------------------------------
+# Falcon adapter kernel (traces/falcon_link.json; Ada section 15)
+# --------------------------------------------------------------------------------------
+#
+# How Falcon's own events become kernel events. Sockets, frames, clocks and random draws
+# stay in an adapter; the kernel decides. This SDK has no Falcon transport yet: the kernel
+# is ported so a future adapter calls it instead of a second copy of this arithmetic.
+
+DEFAULT_LINK_BASE_MS = 250
+DEFAULT_LINK_CAP_MS = 30_000
+DEFAULT_LINK_MAX_FAILURES = 6
+DEFAULT_LINK_REPROBE_MS = 30_000
+DEFAULT_LINK_MIN_UP_MS = 5_000
+
+FalconFrame = Literal[
+    "commandResult",
+    "createResult",
+    "activationResponse",
+    "activationError",
+    "protocolError",
+]
+LinkPhase = Literal["probing", "up", "lost", "reconnecting", "restOnly"]
+LinkEvent = Literal[
+    "probeOk",
+    "probeRejected",
+    "probeUnsupported",
+    "linkLost",
+    "reconnectOk",
+    "reconnectFailed",
+    "tick",
+]
+LinkAction = Literal["none", "dial", "useFalcon", "useRest"]
+
+
+@dataclass(frozen=True)
+class FrameRoute:
+    """Where one Falcon frame goes. ``settle`` is meaningful only when ``has_settle``."""
+
+    signal_class: SignalClass = "exempt"
+    has_settle: bool = False
+    settle: SettleEvent = "tick"
+    # After ``settle``, also fall back to REST (the Falcon answer counts as attempt 1).
+    fallback: bool = False
+    # The status to report on ``signal_class`` (route_outcome / initiation_step).
+    status: int = 0
+    # The frame ends the link (link_step "linkLost").
+    lose_link: bool = False
+
+
+def map_frame(frame: FalconFrame, status: int) -> FrameRoute:
+    """Map a Falcon frame onto the existing kernels (stateless)."""
+    if frame == "commandResult":
+        if 200 <= status <= 299:
+            return FrameRoute("exempt", True, "ackOk", False, status, False)
+        if is_backpressure_status(status):
+            return FrameRoute("exempt", True, "ackNotApplied", True, status, False)
+        if 400 <= status <= 499:
+            return FrameRoute("exempt", True, "ackRejected", False, status, False)
+        return FrameRoute("exempt", True, "errorAfterSend", False, status, False)
+    if frame == "createResult":
+        return FrameRoute("initiation", False, "tick", False, status, False)
+    if frame == "activationResponse":
+        return FrameRoute("activation", False, "tick", False, 200, False)
+    if frame == "activationError":
+        return FrameRoute("activation", False, "tick", False, status, False)
+    return FrameRoute("exempt", False, "tick", False, status, True)
+
+
+def settle_on_link_loss(c: CommandSettle) -> tuple[SettleOutput, CommandSettle]:
+    """A command in flight when the link drops: sent -> unknown (slot released once, never
+    completed, never resent); pending -> pending on REST; final -> unchanged."""
+    return settle_step(c, "fallbackToRest")
+
+
+def rest_resend_safe(kind: SettleKind, has_job_key: bool) -> bool:
+    """May a port send a fresh REST command for one a lost link left unknown? Only
+    complete / fail with a job key (a 404 then means it was already settled)."""
+    return has_job_key and kind in ("complete", "fail")
+
+
+@dataclass(frozen=True)
+class FalconLinkState:
+    phase: LinkPhase = "probing"
+    base_ms: int = DEFAULT_LINK_BASE_MS
+    cap_ms: int = DEFAULT_LINK_CAP_MS
+    max_failures: int = DEFAULT_LINK_MAX_FAILURES
+    # 0: never probe again after giving up.
+    reprobe_ms: int = DEFAULT_LINK_REPROBE_MS
+    min_up_ms: int = DEFAULT_LINK_MIN_UP_MS
+    # False after "probeUnsupported" (stock gateway): never re-probed.
+    supported: bool = True
+    # Consecutive failed dials since the last stable link.
+    failures: int = 0
+    # The un-jittered reconnect backoff (0 after a stable link).
+    backoff_ms: int = 0
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+    # When the current phase was entered (GATE_MS clock).
+    since_ms: int = 0
+
+
+@dataclass(frozen=True)
+class LinkOutput:
+    action: LinkAction = "none"
+    # Up -> lost: every command sent on the link and not yet acknowledged goes through
+    # settle_on_link_loss.
+    fail_in_flight: bool = False
+    # The next dial: a uniform draw in [wait_min_ms, wait_max_ms] after entering the phase.
+    wait_min_ms: int = 0
+    wait_max_ms: int = 0
+    log_give_up: bool = False
+    ignored: bool = False
+
+
+def make_falcon_link(
+    base_ms: int = DEFAULT_LINK_BASE_MS,
+    cap_ms: int = DEFAULT_LINK_CAP_MS,
+    max_failures: int = DEFAULT_LINK_MAX_FAILURES,
+    reprobe_ms: int = DEFAULT_LINK_REPROBE_MS,
+    min_up_ms: int = DEFAULT_LINK_MIN_UP_MS,
+    now_ms: int = 0,
+) -> FalconLinkState:
+    return FalconLinkState(
+        base_ms=base_ms,
+        cap_ms=cap_ms,
+        max_failures=max_failures,
+        reprobe_ms=reprobe_ms,
+        min_up_ms=min_up_ms,
+        since_ms=now_ms,
+    )
+
+
+def next_link_backoff(link: FalconLinkState) -> int:
+    """The reconnect backoff after one more failure: ``base_ms``, then x2 up to ``cap_ms``."""
+    if link.backoff_ms == 0:
+        return link.base_ms
+    if link.backoff_ms > link.cap_ms // 2:
+        return link.cap_ms
+    return 2 * link.backoff_ms
+
+
+def uses_falcon(link: FalconLinkState) -> bool:
+    return link.phase == "up"
+
+
+def link_step(
+    link: FalconLinkState, event: LinkEvent, now_ms: int
+) -> tuple[LinkOutput, FalconLinkState]:
+    """Advance the Falcon link lifecycle; returns ``(output, next_state)``."""
+    elapsed = elapsed_ms(now_ms, link.since_ms)
+    action: LinkAction = "none"
+    lose = False
+    give_up = False
+    new = link
+    phase = link.phase
+    if phase == "probing":
+        if event == "probeOk":
+            new = replace(
+                link, phase="up", wait_min_ms=0, wait_max_ms=0, since_ms=now_ms
+            )
+            action = "useFalcon"
+        elif event in ("probeRejected", "probeUnsupported"):
+            again = event == "probeRejected"
+            w = link.reprobe_ms if again else 0
+            new = replace(
+                link,
+                phase="restOnly",
+                supported=again,
+                failures=0,
+                backoff_ms=0,
+                wait_min_ms=w,
+                wait_max_ms=w,
+                since_ms=now_ms,
+            )
+            action = "useRest"
+    elif phase == "up":
+        if event == "linkLost":
+            nxt = next_link_backoff(link)
+            new = replace(
+                link,
+                phase="lost",
+                backoff_ms=nxt,
+                wait_min_ms=jitter_min(nxt),
+                wait_max_ms=nxt,
+                since_ms=now_ms,
+            )
+            lose = True
+        elif event == "tick" and elapsed >= link.min_up_ms:
+            new = replace(link, failures=0, backoff_ms=0)
+    elif phase == "lost":
+        if event == "tick" and elapsed >= link.wait_min_ms:
+            new = replace(
+                link,
+                phase="reconnecting",
+                wait_min_ms=0,
+                wait_max_ms=0,
+                since_ms=now_ms,
+            )
+            action = "dial"
+    elif phase == "reconnecting":
+        if event == "reconnectOk":
+            new = replace(link, phase="up", since_ms=now_ms)
+            action = "useFalcon"
+        elif event == "reconnectFailed":
+            if link.failures + 1 >= link.max_failures:
+                w = link.reprobe_ms if link.supported else 0
+                new = replace(
+                    link,
+                    phase="restOnly",
+                    failures=0,
+                    backoff_ms=0,
+                    wait_min_ms=w,
+                    wait_max_ms=w,
+                    since_ms=now_ms,
+                )
+                action = "useRest"
+                give_up = True
+            else:
+                nxt = next_link_backoff(link)
+                new = replace(
+                    link,
+                    phase="lost",
+                    failures=link.failures + 1,
+                    backoff_ms=nxt,
+                    wait_min_ms=jitter_min(nxt),
+                    wait_max_ms=nxt,
+                    since_ms=now_ms,
+                )
+    elif (
+        event == "tick"
+        and link.supported
+        and link.reprobe_ms > 0
+        and elapsed >= link.reprobe_ms
+    ):  # restOnly
+        new = replace(
+            link, phase="probing", wait_min_ms=0, wait_max_ms=0, since_ms=now_ms
+        )
+        action = "dial"
+    changed = new is not link
+    return (
+        LinkOutput(
+            action=action,
+            fail_in_flight=lose,
+            wait_min_ms=new.wait_min_ms,
+            wait_max_ms=new.wait_max_ms,
+            log_give_up=give_up,
+            ignored=not changed,
+        ),
+        new,
     )
 
 
