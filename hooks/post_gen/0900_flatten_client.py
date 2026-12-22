@@ -45,7 +45,8 @@ def _initiating_kwargs(method_name: str) -> str:
         return unknown
     return (
         unknown + f', initiating="{method_name}", '
-        "retry_backpressure=bool(self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE)"
+        "retry_backpressure=bool(self.configuration.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE), "
+        "initiation_limiter=self._initiation_limiter"
     )
 
 
@@ -1343,6 +1344,7 @@ def generate_flat_client(package_path: Path, metadata_path: Path | None = None) 
     imports_content += "\nfrom .runtime.eventual import ConsistencyOptions, EventualConsistencyTimeoutError, eventual_poll, eventual_poll_async"
     imports_content += "\nfrom .runtime.typed_variables import VariableMap"
     imports_content += "\nfrom .runtime.clock import Clock, live_clock"
+    imports_content += "\nfrom .runtime.initiation_limiter import AsyncInitiationLimiter, SyncInitiationLimiter"
     imports_content += "\nfrom .runtime.random_source import RandomSource, live_random"
     imports_content += "\nfrom typing import TypeVar"
     imports_content += "\nfrom pydantic import BaseModel as _PydanticBaseModel"
@@ -1442,6 +1444,12 @@ class CamundaClient:
         self._clock: Clock = clock if clock is not None else live_clock
         # Jitter -- startup staggering -- draws from this; seed it to make a run reproducible.
         self._random: RandomSource = random if random is not None else live_random
+        # Cap on concurrent initiating calls (off unless CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT > 0).
+        self._initiation_limiter = SyncInitiationLimiter(
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT,
+            self.configuration.CAMUNDA_SDK_INITIATION_OVERFLOW,
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_WAIT_MS,
+        )
 
         if "base_url" in kwargs:
             raise TypeError(
@@ -1689,6 +1697,12 @@ class CamundaAsyncClient:
         self._clock: Clock = clock if clock is not None else live_clock
         # Jitter -- startup staggering -- draws from this; seed it to make a run reproducible.
         self._random: RandomSource = random if random is not None else live_random
+        # Cap on concurrent initiating calls (off unless CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT > 0).
+        self._initiation_limiter = AsyncInitiationLimiter(
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT,
+            self.configuration.CAMUNDA_SDK_INITIATION_OVERFLOW,
+            self.configuration.CAMUNDA_SDK_INITIATION_MAX_WAIT_MS,
+        )
 
         if "base_url" in kwargs:
             raise TypeError(
@@ -2104,12 +2118,16 @@ class CamundaAsyncClient:
         if "from .runtime.http_retry import BackpressureError" not in init_content:
             init_content += "\nfrom .runtime.http_retry import BackpressureError"
 
+        if "from .runtime.initiation_limiter import InitiationLimitError" not in init_content:
+            init_content += "\nfrom .runtime.initiation_limiter import InitiationLimitError"
+
         init_content = _ensure_all_tuple_exports(
             init_content,
             [
                 "BackpressureError",
                 "ConsistencyOptions",
                 "EventualConsistencyTimeoutError",
+                "InitiationLimitError",
             ],
         )
 

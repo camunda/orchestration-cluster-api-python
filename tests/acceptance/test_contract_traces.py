@@ -568,10 +568,6 @@ DEFAULTS_KEY_EXCEPTIONS: dict[str, str] = {
     "auth.backoffCapMs": "worker does not use the kernel auth backoff yet (#706)",
     # Not applicable. Recorded in Ada: https://github.com/camunda/orchestration-cluster-api-ada/issues/126
     "worker.commandAckTimeoutMs": "not applicable: REST-only worker has no command ack",
-    # Tracked: https://github.com/camunda/orchestration-cluster-api-python/issues/707
-    "initiation.maxInFlight": "no initiation limiter yet (#707)",
-    "initiation.overflow": "no initiation limiter yet (#707)",
-    "initiation.maxWaitMs": "no initiation limiter yet (#707)",
 }
 # Single cases of an otherwise mapped key that this SDK resolves differently.
 # Accepted divergence: a silent fallback would hide a configuration mistake.
@@ -588,6 +584,7 @@ DEFAULTS_CASE_EXCEPTIONS: dict[str, str] = {
 }
 
 _UNFENCED_NAMES: dict[str, str] = {"off": "Off", "within-lease": "Within_Lease"}
+_OVERFLOW_NAMES: dict[str, str] = {"FAIL_FAST": "Fail_Fast", "BLOCK": "Block"}
 
 
 def _resolve_default(key: str, env: dict[str, str]) -> Any:
@@ -627,6 +624,9 @@ def _resolve_default(key: str, env: dict[str, str]) -> Any:
         "gate.floorBackoffBaseMs": lambda: round(backpressure._BACKOFF_INITIAL_S * 1000),
         "gate.floorBackoffCapMs": lambda: round(backpressure._BACKOFF_MAX_S * 1000),
         "initiation.retryBackpressure": lambda: effective.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE,
+        "initiation.maxInFlight": lambda: effective.CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT,
+        "initiation.overflow": lambda: _OVERFLOW_NAMES[effective.CAMUNDA_SDK_INITIATION_OVERFLOW],
+        "initiation.maxWaitMs": lambda: effective.CAMUNDA_SDK_INITIATION_MAX_WAIT_MS,
         "call.retryUnknownOutcome": lambda: effective.CAMUNDA_SDK_RETRY_UNKNOWN_OUTCOME,
         "falcon.reconnectBaseMs": lambda: link.base_ms,
         "falcon.reconnectCapMs": lambda: link.cap_ms,

@@ -1,0 +1,169 @@
+"""Client-side cap on concurrent initiating calls (issue #707, Ada ``initiation.*``).
+
+Initiating calls (``create_process_instance``, ``create_deployment``, ``publish_message``,
+``broadcast_signal``) can be capped per client with ``CAMUNDA_SDK_INITIATION_MAX_IN_FLIGHT``.
+The cap is off by default (``0``), so existing users see no change. When the cap is
+reached, ``CAMUNDA_SDK_INITIATION_OVERFLOW`` decides what happens to the next call:
+
+* ``FAIL_FAST`` (default): raise :class:`InitiationLimitError` at once.
+* ``BLOCK``: wait up to ``CAMUNDA_SDK_INITIATION_MAX_WAIT_MS`` for a slot, then raise
+  :class:`InitiationLimitError`. A call is never admitted after its deadline. With
+  ``CAMUNDA_SDK_INITIATION_MAX_WAIT_MS=0`` a full limiter rejects at once.
+
+A slot is held for the whole call, retries included, and is released when the call
+returns or raises. The decisions come from the contract kernel
+(``initiation_acquire`` / ``initiation_release``).
+
+The wait is a liveness bound, so it is measured on the live clock, never the injected
+one: pinning the client's clock must not be able to hang a blocked caller.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from .clock import live_clock
+
+from . import contract_kernel as kernel
+
+__all__ = [
+    "AsyncInitiationLimiter",
+    "InitiationLimitError",
+    "SyncInitiationLimiter",
+    "make_limiter_state",
+]
+
+
+class InitiationLimitError(Exception):
+    """An initiating call was rejected locally: the initiation limiter was full.
+
+    The request was never sent, so it is safe to send again later.
+
+    Attributes:
+        operation_id: The SDK operation (e.g. ``create_process_instance``).
+        max_in_flight: The configured cap.
+        waited_ms: How long the call waited for a slot (``0`` with ``FAIL_FAST``).
+    """
+
+    def __init__(
+        self, *, operation_id: str | None, max_in_flight: int, waited_ms: int
+    ) -> None:
+        self.operation_id = operation_id
+        self.max_in_flight = max_in_flight
+        self.waited_ms = waited_ms
+        super().__init__(
+            f"{operation_id or 'call'} rejected: {max_in_flight} initiating call(s) "
+            f"already in flight (waited {waited_ms} ms)"
+        )
+
+
+def make_limiter_state(
+    max_in_flight: int, overflow: str, max_wait_ms: int
+) -> kernel.InitiationLimiterState:
+    """Kernel state from resolved settings; ``max_in_flight <= 0`` disables the limiter."""
+    mode: kernel.InitiationOverflow = (
+        "block" if overflow.upper() == "BLOCK" else "failFast"
+    )
+    return kernel.make_initiation_limiter(
+        enabled=max_in_flight > 0,
+        cap=max(max_in_flight, 1),
+        overflow=mode,
+        max_wait_ms=max(max_wait_ms, 0),
+    )
+
+
+class SyncInitiationLimiter:
+    """Thread-safe limiter for the sync client."""
+
+    def __init__(self, max_in_flight: int, overflow: str, max_wait_ms: int) -> None:
+        self._state = make_limiter_state(max_in_flight, overflow, max_wait_ms)
+        self._cond = threading.Condition()
+
+    @property
+    def enabled(self) -> bool:
+        return self._state.enabled
+
+    @property
+    def in_flight(self) -> int:
+        return self._state.in_flight
+
+    def acquire(self, operation_id: str | None = None) -> bool:
+        """Take a slot or raise :class:`InitiationLimitError`. Returns whether a slot is held."""
+        if not self._state.enabled:
+            return False
+        start = live_clock.now()
+        with self._cond:
+            while True:
+                waited_ms = int((live_clock.now() - start) * 1000)
+                admission, self._state = kernel.initiation_acquire(
+                    self._state, waited_ms
+                )
+                if admission == "admitted":
+                    return True
+                if admission == "rejected":
+                    raise InitiationLimitError(
+                        operation_id=operation_id,
+                        max_in_flight=self._state.cap,
+                        waited_ms=waited_ms,
+                    )
+                remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
+                # Wake at the deadline at the latest, so it is never overrun unseen.
+                self._cond.wait(timeout=max(remaining, 0.001))
+
+    def release(self) -> None:
+        with self._cond:
+            self._state = kernel.initiation_release(self._state)
+            self._cond.notify()
+
+
+class AsyncInitiationLimiter:
+    """Limiter for the async client (one event loop)."""
+
+    def __init__(self, max_in_flight: int, overflow: str, max_wait_ms: int) -> None:
+        self._state = make_limiter_state(max_in_flight, overflow, max_wait_ms)
+        self._cond: asyncio.Condition | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return self._state.enabled
+
+    @property
+    def in_flight(self) -> int:
+        return self._state.in_flight
+
+    def _condition(self) -> asyncio.Condition:
+        if self._cond is None:
+            self._cond = asyncio.Condition()
+        return self._cond
+
+    async def acquire(self, operation_id: str | None = None) -> bool:
+        """Take a slot or raise :class:`InitiationLimitError`. Returns whether a slot is held."""
+        if not self._state.enabled:
+            return False
+        cond = self._condition()
+        start = live_clock.now()
+        async with cond:
+            while True:
+                waited_ms = int((live_clock.now() - start) * 1000)
+                admission, self._state = kernel.initiation_acquire(
+                    self._state, waited_ms
+                )
+                if admission == "admitted":
+                    return True
+                if admission == "rejected":
+                    raise InitiationLimitError(
+                        operation_id=operation_id,
+                        max_in_flight=self._state.cap,
+                        waited_ms=waited_ms,
+                    )
+                remaining = (self._state.max_wait_ms - waited_ms) / 1000.0
+                try:
+                    await asyncio.wait_for(cond.wait(), timeout=max(remaining, 0.001))
+                except asyncio.TimeoutError:
+                    pass
+
+    async def release(self) -> None:
+        cond = self._condition()
+        async with cond:
+            self._state = kernel.initiation_release(self._state)
+            cond.notify()
