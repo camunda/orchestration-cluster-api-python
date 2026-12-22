@@ -262,6 +262,9 @@ def http2_stream_limit(
     for inner in _live_connections(transport, origin):
         if getattr(inner, "_max_streams_semaphore", None) is None:
             continue  # not an HTTP/2 connection, or not yet initialised
+        is_available = getattr(inner, "is_available", None)
+        if callable(is_available) and not is_available():
+            continue  # draining (e.g. after GOAWAY): takes no new streams
         value = getattr(inner, "_max_streams", None)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
             limits.append(value)
@@ -283,7 +286,11 @@ def negotiated_bound(
     if streams is not None:
         return min(streams, capacity)
     live = _live_connections(transport, origin)
-    if live and all(type(c).__name__.endswith("HTTP11Connection") for c in live):
+    if live and all(
+        type(c).__name__.endswith("HTTP11Connection")
+        and getattr(c, "_max_streams_semaphore", None) is None
+        for c in live
+    ):
         return capacity
     return 1
 
@@ -428,8 +435,21 @@ class AsyncPoolAdmission:
         """Requests currently waiting for admission."""
         return self._waiting
 
-    async def acquire(self, request: httpx.Request | None = None) -> None:
-        """Take one permit, applying the overflow policy when none is free."""
+    def over_limit(self) -> bool:
+        """Whether more permits are held than the current limit allows."""
+        return self._semaphore._held > self._limit
+
+    def withdraw(self) -> None:
+        """Return a permit granted to a request that has not been sent."""
+        self.release()
+
+    async def acquire(
+        self, request: httpx.Request | None = None, *, policy_at: float | None = None
+    ) -> float | None:
+        """Take one permit, applying the overflow policy when none is free.
+
+        Returns the WAIT deadline (wall time) used, so a caller re-queueing the
+        same request can pass it back as ``policy_at`` without resetting it."""
 
         deadlines = _admission_deadline.get()
         if any(d.remaining() <= 0 for d in deadlines):
@@ -440,7 +460,7 @@ class AsyncPoolAdmission:
         if not self._semaphore.locked():
             await self._semaphore.acquire()
             self._in_flight += 1
-            return
+            return policy_at
         if self.overflow == "FAIL_FAST":
             raise PoolOverflowError(
                 f"HTTP pool is at capacity ({self._limit} in flight); "
@@ -448,7 +468,8 @@ class AsyncPoolAdmission:
                 request=request,
             )
         policy_s = self._effective_wait_timeout(request)
-        policy_at = None if policy_s is None else live_clock.now() + policy_s
+        if policy_at is None and policy_s is not None:
+            policy_at = live_clock.now() + policy_s
         self._waiting += 1
         try:
             outcome = await self._wait_for_permit(deadlines, policy_at)
@@ -484,6 +505,7 @@ class AsyncPoolAdmission:
                 request=request,
             )
         self._in_flight += 1
+        return policy_at
 
     def _effective_wait_timeout(self, request: httpx.Request | None) -> float | None:
         """The admission deadline for ``request``: the smaller of the deadline set at
@@ -629,8 +651,13 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         remaining = self._active.get(origin, 0) - 1
         if remaining > 0:
             self._active[origin] = remaining
-        else:
-            self._active.pop(origin, None)
+            return
+        self._active.pop(origin, None)
+        # An origin that never got (or no longer has) a connection constrains
+        # nothing once its last request is gone, e.g. a first request that
+        # failed or was rejected before connecting.
+        if self.stream_aware and not _pooled_connections(self.inner, origin):
+            self.admission.forget_bound(self, origin)
 
     def _register_bound(self, origin: tuple[str, str, int]) -> None:
         if not self.admission.stream_aware:
@@ -638,6 +665,13 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         if not self.stream_aware:
             self.admission.set_bound(self, self.admission.capacity, origin)
             return
+        # Re-read this origin's live connections before admission: a new origin,
+        # or a replacement for a closed or expired connection, has not negotiated
+        # yet, so it must not inherit another connection's stream limit. Done
+        # before pruning, so pruning never wakes waiters past a stale bound.
+        self.admission.set_bound(
+            self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
+        )
         # Origins with no pooled connection and no queued or in-flight request no
         # longer constrain anything. An origin still awaiting its first connection
         # keeps its bound, or its queued requests would be admitted past it.
@@ -647,12 +681,6 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
                     self.inner, cast("tuple[str, str, int]", key)
                 ):
                     self.admission.forget_bound(self, key)
-        # Re-read this origin's live connections before admission: a new origin,
-        # or a replacement for a closed or expired connection, has not negotiated
-        # yet, so it must not inherit another connection's stream limit.
-        self.admission.set_bound(
-            self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
-        )
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         start = time.perf_counter()
@@ -660,7 +688,16 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self._enter(origin)
         try:
             self._register_bound(origin)
-            await self.admission.acquire(request)
+            policy_at = await self.admission.acquire(request)
+            # A queued caller resumes on the bound read when it queued; the
+            # connection may have changed meanwhile. Re-read it and, if the
+            # admitted set now exceeds it, re-queue under the same deadline.
+            while True:
+                self._register_bound(origin)
+                if not self.admission.over_limit():
+                    break
+                self.admission.withdraw()
+                policy_at = await self.admission.acquire(request, policy_at=policy_at)
         except BaseException:
             self._leave(origin)
             raise
