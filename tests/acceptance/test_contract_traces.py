@@ -587,6 +587,7 @@ def _resolve_default(key: str, env: dict[str, str]) -> Any:
         ConfigurationResolver,
         read_environment,
     )
+    from camunda_orchestration_sdk.runtime import backpressure
     from camunda_orchestration_sdk.runtime.job_worker import (
         JobWorker,
         WorkerConfig,
@@ -611,8 +612,10 @@ def _resolve_default(key: str, env: dict[str, str]) -> Any:
         ),
         "call.retryBaseMs": lambda: http_retry.HTTP_RETRY_BASE_MS,
         "call.retryMaxMs": lambda: http_retry.HTTP_RETRY_MAX_DELAY_MS,
-        "gate.floorBackoffBaseMs": lambda: k.DEFAULT_FLOOR_BACKOFF_BASE_MS,
-        "gate.floorBackoffCapMs": lambda: k.DEFAULT_FLOOR_BACKOFF_CAP_MS,
+        # Read the live HTTP gate's adapter values, not kernel constants, so a
+        # change to the backoff the SDK actually applies breaks this replay.
+        "gate.floorBackoffBaseMs": lambda: round(backpressure._BACKOFF_INITIAL_S * 1000),
+        "gate.floorBackoffCapMs": lambda: round(backpressure._BACKOFF_MAX_S * 1000),
         "initiation.retryBackpressure": lambda: effective.CAMUNDA_SDK_INITIATION_RETRY_BACKPRESSURE,
         "falcon.reconnectBaseMs": lambda: link.base_ms,
         "falcon.reconnectCapMs": lambda: link.cap_ms,
