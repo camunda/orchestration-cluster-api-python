@@ -458,3 +458,68 @@ def test_replacement_connection_starts_serialised(negotiated: str) -> None:
         assert inner.limits_at_dispatch[-1] == 1
 
     asyncio.run(run())
+
+
+class _FakeOriginPooled(_FakePooled):
+    """A pooled connection bound to one origin, like httpcore's."""
+
+    def __init__(self, inner: object, host: str) -> None:
+        super().__init__(inner)
+        self.host = host
+
+    def can_handle_request(self, origin: Any) -> bool:
+        return origin.host == self.host.encode("ascii")
+
+
+@pytest.mark.parametrize("negotiated", ["http2", "http1"])
+def test_new_origin_does_not_inherit_another_origins_bound(negotiated: str) -> None:
+    """Origin A's negotiated capacity must not admit B's requests: B starts
+    serialised until it negotiates, and B's lower limit then bounds everyone."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        version = b"HTTP/2" if negotiated == "http2" else b"HTTP/1.1"
+        transport, inner = _wrapped(version, admission)
+        inner._pool._connections = [
+            _FakeOriginPooled(
+                _FakeHTTP2Connection(8) if negotiated == "http2" else _FakeHTTP11Connection(),
+                "a.example.com",
+            )
+        ]
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit > 1
+        inner.version = b"unknown"
+        await transport.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        assert inner.limits_at_dispatch[-1] == 1, "origin B inherited origin A's bound"
+        inner._pool._connections.append(
+            _FakeOriginPooled(_FakeHTTP2Connection(2), "b.example.com")
+        )
+        inner.version = b"HTTP/2"
+        await transport.handle_async_request(httpx.Request("GET", "http://b.example.com/"))
+        inner.version = version
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit == 2
+        # Once B's connections are gone, B no longer constrains A.
+        inner._pool._connections = inner._pool._connections[:1]
+        await transport.handle_async_request(httpx.Request("GET", "http://a.example.com/"))
+        assert admission.limit == (8 if negotiated == "http2" else POOL_CAPACITY)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("unused_aware", [True, False])
+def test_unused_transport_does_not_pin_limit(unused_aware: bool) -> None:
+    """A mount or default transport that never dispatches must not hold the
+    shared limit at its initial bound of 1."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(POOL_CAPACITY, stream_aware=True)
+        active, inner = _wrapped(b"HTTP/2", admission)
+        unused = _wrapped(b"HTTP/2", admission, stream_aware=unused_aware)
+        inner._pool._connections = [_FakePooled(_FakeHTTP2Connection(6))]
+        await active.handle_async_request(httpx.Request("GET", "http://example.com/"))
+        assert unused is not None and admission.limit == 6
+
+    asyncio.run(run())

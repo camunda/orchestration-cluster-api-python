@@ -62,7 +62,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal
+from typing import Literal, cast
 
 import httpx
 
@@ -186,12 +186,55 @@ def http2_enabled(transport: httpx.AsyncBaseTransport) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
-def _live_connections(transport: httpx.AsyncBaseTransport) -> list[object]:
-    """The transport's pooled connections that are open, unexpired and negotiated."""
+def request_origin(request: httpx.Request) -> tuple[str, str, int]:
+    """``(scheme, host, port)`` a request is dispatched to, as httpcore keys pools."""
 
+    url = request.url
+    port = url.port
+    if port is None:
+        port = 443 if url.scheme == "https" else 80
+    return (url.scheme, url.raw_host.decode("ascii"), port)
+
+
+def _serves_origin(connection: object, origin: tuple[str, str, int] | None) -> bool:
+    """Whether a pooled connection carries ``origin``'s requests. Connections that
+    cannot tell (no ``can_handle_request``) are assumed to serve every origin."""
+
+    if origin is None:
+        return True
+    can_handle = getattr(connection, "can_handle_request", None)
+    if not callable(can_handle):
+        return True
+    import httpcore
+
+    scheme, host, port = origin
+    try:
+        return bool(
+            can_handle(httpcore.Origin(scheme.encode("ascii"), host.encode("ascii"), port))
+        )
+    except Exception:  # an unexpected connection shape: stay conservative
+        return True
+
+
+def _pooled_connections(
+    transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
+) -> list[object]:
     pool = getattr(transport, "_pool", None)
+    return [
+        c
+        for c in list(getattr(pool, "_connections", None) or ())
+        if _serves_origin(c, origin)
+    ]
+
+
+def _live_connections(
+    transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
+) -> list[object]:
+    """The transport's pooled connections to ``origin`` (all when ``None``) that
+    are open, unexpired and negotiated."""
+
     live: list[object] = []
-    for connection in list(getattr(pool, "_connections", None) or ()):
+    for connection in _pooled_connections(transport, origin):
         is_closed = getattr(connection, "is_closed", None)
         has_expired = getattr(connection, "has_expired", None)
         if (callable(is_closed) and is_closed()) or (
@@ -204,13 +247,15 @@ def _live_connections(transport: httpx.AsyncBaseTransport) -> list[object]:
     return live
 
 
-def http2_stream_limit(transport: httpx.AsyncBaseTransport) -> int | None:
+def http2_stream_limit(
+    transport: httpx.AsyncBaseTransport, origin: tuple[str, str, int] | None = None
+) -> int | None:
     """Smallest concurrent-stream limit negotiated by the transport's live HTTP/2
     connections, or ``None`` when none can be read. Closed or expired connections
     are ignored: their replacement negotiates its own limit."""
 
     limits: list[int] = []
-    for inner in _live_connections(transport):
+    for inner in _live_connections(transport, origin):
         if getattr(inner, "_max_streams_semaphore", None) is None:
             continue  # not an HTTP/2 connection, or not yet initialised
         value = getattr(inner, "_max_streams", None)
@@ -219,16 +264,21 @@ def http2_stream_limit(transport: httpx.AsyncBaseTransport) -> int | None:
     return min(limits) if limits else None
 
 
-def negotiated_bound(transport: httpx.AsyncBaseTransport, capacity: int) -> int:
+def negotiated_bound(
+    transport: httpx.AsyncBaseTransport,
+    capacity: int,
+    origin: tuple[str, str, int] | None = None,
+) -> int:
     """Requests a stream-aware transport can carry right now without httpcore
     queueing them: the smallest live HTTP/2 stream limit, ``capacity`` when only
     live HTTP/1.1 connections are open, and 1 when nothing live has been
-    negotiated yet (a new or replacement connection)."""
+    negotiated yet (a new or replacement connection). With ``origin``, only that
+    origin's connections count: another origin's capacity says nothing about it."""
 
-    streams = http2_stream_limit(transport)
+    streams = http2_stream_limit(transport, origin)
     if streams is not None:
         return min(streams, capacity)
-    live = _live_connections(transport)
+    live = _live_connections(transport, origin)
     if live and all(type(c).__name__.endswith("HTTP11Connection") for c in live):
         return capacity
     return 1
@@ -313,8 +363,10 @@ class AsyncPoolAdmission:
         # Until a response shows what was negotiated, HTTP/2 is serialised.
         self._limit = 1 if stream_aware else capacity
         self._semaphore = _AdmissionGate(self._limit)
-        # Per-transport negotiated bounds; the limit is their minimum.
-        self._bounds: weakref.WeakKeyDictionary[object, int] = (
+        self._initial_limit = self._limit
+        # Negotiated bounds per transport and origin, registered on dispatch;
+        # the limit is their minimum.
+        self._bounds: weakref.WeakKeyDictionary[object, dict[object, int]] = (
             weakref.WeakKeyDictionary()
         )
         self._in_flight = 0
@@ -335,12 +387,29 @@ class AsyncPoolAdmission:
         self._limit = limit
         self._semaphore.set_limit(limit)
 
-    def set_bound(self, owner: object, bound: int) -> None:
-        """Record the bound one transport can carry; the limit is the smallest
-        bound across transports, so one mount can never widen another's."""
+    def set_bound(self, owner: object, bound: int, key: object = None) -> None:
+        """Record the bound one transport can carry to one origin (``key``); the
+        limit is the smallest bound across transports and origins, so neither a
+        mount nor an origin can ever widen another's."""
 
-        self._bounds[owner] = max(1, min(bound, self.capacity))
-        self.set_limit(min(self._bounds.values()))
+        self._bounds.setdefault(owner, {})[key] = max(1, min(bound, self.capacity))
+        self._refresh_limit()
+
+    def forget_bound(self, owner: object, key: object = None) -> None:
+        """Drop a bound that no longer constrains anything (no connection left)."""
+
+        bounds = self._bounds.get(owner)
+        if bounds is not None and bounds.pop(key, None) is not None:
+            if not bounds:
+                del self._bounds[owner]
+            self._refresh_limit()
+
+    def bound_keys(self, owner: object) -> list[object]:
+        return list(self._bounds.get(owner, {}))
+
+    def _refresh_limit(self) -> None:
+        values = [b for bounds in self._bounds.values() for b in bounds.values()]
+        self.set_limit(min(values) if values else self._initial_limit)
 
     def _return_permit(self) -> None:
         self._semaphore.release()
@@ -534,18 +603,31 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self.admission = admission
         #: Whether this transport's bound follows negotiated HTTP/2 streams.
         self.stream_aware = admission.stream_aware if stream_aware is None else stream_aware
-        if admission.stream_aware:
-            admission.set_bound(self, 1 if self.stream_aware else admission.capacity)
+        # Bounds are registered on first dispatch, not here: a transport that never
+        # carries a request must not pin the shared limit.
+
+    def _register_bound(self, origin: tuple[str, str, int]) -> None:
+        if not self.admission.stream_aware:
+            return
+        if not self.stream_aware:
+            self.admission.set_bound(self, self.admission.capacity, origin)
+            return
+        # Origins with no pooled connection left no longer constrain anything.
+        for key in self.admission.bound_keys(self):
+            if key != origin and isinstance(key, tuple):
+                if not _pooled_connections(self.inner, cast("tuple[str, str, int]", key)):
+                    self.admission.forget_bound(self, key)
+        # Re-read this origin's live connections before admission: a new origin,
+        # or a replacement for a closed or expired connection, has not negotiated
+        # yet, so it must not inherit another connection's stream limit.
+        self.admission.set_bound(
+            self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
+        )
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         start = time.perf_counter()
-        if self.stream_aware:
-            # Re-read the live connections before admission: a replacement for a
-            # closed or expired connection has not negotiated yet, so it must not
-            # inherit the old connection's stream limit.
-            self.admission.set_bound(
-                self, negotiated_bound(self.inner, self.admission.capacity)
-            )
+        origin = request_origin(request)
+        self._register_bound(origin)
         await self.admission.acquire(request)
         sent = time.perf_counter()
         try:
@@ -555,7 +637,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
             raise
         done = time.perf_counter()
         if self.stream_aware:
-            self._follow_negotiated_capacity(response)
+            self._follow_negotiated_capacity(response, origin)
         response.extensions = {
             **response.extensions,
             TIMING_EXTENSION: CallTiming(
@@ -574,13 +656,15 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         response.stream = _ReleasingStream(stream, self.admission)
         return response
 
-    def _follow_negotiated_capacity(self, response: httpx.Response) -> None:
+    def _follow_negotiated_capacity(
+        self, response: httpx.Response, origin: tuple[str, str, int]
+    ) -> None:
         version = response.extensions.get("http_version")
         if version == b"HTTP/2":
-            streams = http2_stream_limit(self.inner)
-            self.admission.set_bound(self, streams if streams is not None else 1)
+            streams = http2_stream_limit(self.inner, origin)
+            self.admission.set_bound(self, streams if streams is not None else 1, origin)
         elif isinstance(version, bytes) and version.startswith(b"HTTP/1"):
-            self.admission.set_bound(self, self.admission.capacity)
+            self.admission.set_bound(self, self.admission.capacity, origin)
 
     async def __aenter__(self) -> "AdmittedTransport":
         await self.inner.__aenter__()
