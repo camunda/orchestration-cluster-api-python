@@ -31,10 +31,17 @@ uses (its default transport and every mount, including a caller-supplied
 never multiplied by the stream count: a server that answers with HTTP/1.1 still
 gets one request per connection.
 
-Admission bounds HTTP/1.1 connection capacity only. Over HTTP/2, an admitted
-request can still wait inside httpcore for a free stream when the server allows
-fewer concurrent streams than the capacity. That wait is outside ``FAIL_FAST``
-and the ``WAIT`` deadline, and it is counted in ``server_ms``.
+HTTP/2 stream limits: httpcore multiplexes every request to an origin over one
+HTTP/2 connection and makes requests beyond the server's
+``SETTINGS_MAX_CONCURRENT_STREAMS`` wait on a per-connection semaphore, outside
+this admission. So when HTTP/2 is enabled, admission starts serialised (limit 1)
+until a response shows what was negotiated. An HTTP/1.1 response restores the
+full capacity; an HTTP/2 response sets the limit to the smaller of the capacity
+and the stream limit the connection negotiated, re-read after every HTTP/2
+response so a later SETTINGS change is followed. If the stream limit cannot be
+read, admission stays serialised. Overflow beyond the stream limit therefore
+waits in the SDK's queue, honouring ``FAIL_FAST`` and the ``WAIT`` deadline, and
+counts in ``queued_ms``.
 
 Each admitted response carries a :class:`CallTiming` in
 ``response.extensions["camunda_timing"]``: ``queued_ms`` (waiting for admission)
@@ -167,6 +174,31 @@ def transport_capacity(transport: httpx.AsyncBaseTransport) -> int | None | obje
     return _UNKNOWN
 
 
+def http2_enabled(transport: httpx.AsyncBaseTransport) -> bool | None:
+    """Whether a transport's httpcore pool may negotiate HTTP/2, or ``None`` when
+    the transport does not expose one."""
+
+    pool = getattr(transport, "_pool", None)
+    value = getattr(pool, "_http2", None)
+    return value if isinstance(value, bool) else None
+
+
+def http2_stream_limit(transport: httpx.AsyncBaseTransport) -> int | None:
+    """Smallest concurrent-stream limit negotiated by the transport's open HTTP/2
+    connections, or ``None`` when none can be read."""
+
+    pool = getattr(transport, "_pool", None)
+    limits: list[int] = []
+    for connection in list(getattr(pool, "_connections", None) or ()):
+        inner = getattr(connection, "_connection", None)
+        if getattr(inner, "_max_streams_semaphore", None) is None:
+            continue  # not an HTTP/2 connection, or not yet initialised
+        value = getattr(inner, "_max_streams", None)
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+            limits.append(value)
+    return min(limits) if limits else None
+
+
 class AsyncPoolAdmission:
     """Client-wide admission permits sized to the pool's wire capacity."""
 
@@ -176,15 +208,54 @@ class AsyncPoolAdmission:
         *,
         overflow: PoolOverflowPolicy = "WAIT",
         wait_timeout_s: float | None = None,
+        stream_aware: bool = False,
     ) -> None:
         if capacity < 1:
             raise ValueError("capacity must be positive")
         self.capacity = capacity
         self.overflow: PoolOverflowPolicy = overflow
         self.wait_timeout_s = wait_timeout_s
-        self._semaphore = asyncio.Semaphore(capacity)
+        #: Whether the limit follows negotiated HTTP/2 stream capacity.
+        self.stream_aware = stream_aware
+        # Until a response shows what was negotiated, HTTP/2 is serialised.
+        self._limit = 1 if stream_aware else capacity
+        self._semaphore = asyncio.Semaphore(self._limit)
+        # Permits to withhold on release after the limit shrank below in-flight.
+        self._debt = 0
         self._in_flight = 0
         self._waiting = 0
+
+    @property
+    def limit(self) -> int:
+        """Requests admitted at once right now (``capacity``, or fewer over HTTP/2)."""
+        return self._limit
+
+    def set_limit(self, limit: int) -> None:
+        """Change how many requests may be in flight, between 1 and ``capacity``.
+
+        Growing hands out permits at once; shrinking takes free permits now and
+        withholds the rest as in-flight requests complete."""
+
+        limit = max(1, min(limit, self.capacity))
+        delta = limit - self._limit
+        self._limit = limit
+        if delta > 0:
+            repaid = min(self._debt, delta)
+            self._debt -= repaid
+            for _ in range(delta - repaid):
+                self._semaphore.release()
+        elif delta < 0:
+            self._debt -= delta
+            # Not locked means free permits and no waiters: take them back now.
+            while self._debt and not self._semaphore.locked():
+                self._semaphore._value -= 1
+                self._debt -= 1
+
+    def _return_permit(self) -> None:
+        if self._debt:
+            self._debt -= 1
+        else:
+            self._semaphore.release()
 
     @property
     def in_flight(self) -> int:
@@ -211,7 +282,7 @@ class AsyncPoolAdmission:
             return
         if self.overflow == "FAIL_FAST":
             raise PoolOverflowError(
-                f"HTTP pool is at capacity ({self.capacity} in flight); "
+                f"HTTP pool is at capacity ({self._limit} in flight); "
                 "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
                 request=request,
             )
@@ -225,19 +296,19 @@ class AsyncPoolAdmission:
         if outcome == "caller":
             raise AdmissionDeadlineExceeded(
                 f"Caller deadline expired waiting for HTTP pool capacity "
-                f"({self.capacity} in flight)",
+                f"({self._limit} in flight)",
                 request=request,
             )
         if outcome == "policy":
             raise PoolOverflowError(
                 f"Timed out after {policy_s}s waiting for HTTP pool capacity "
-                f"({self.capacity} in flight)",
+                f"({self._limit} in flight)",
                 request=request,
             )
         if any(d.remaining() <= 0 for d in deadlines):
             # A permit released before expiry can still resume us after it: the
             # caller's budget is spent, so hand the permit back instead of sending.
-            self._semaphore.release()
+            self._return_permit()
             raise AdmissionDeadlineExceeded(
                 "Caller deadline expired before the queued request was resumed",
                 request=request,
@@ -245,10 +316,10 @@ class AsyncPoolAdmission:
         if policy_at is not None and live_clock.now() >= policy_at:
             # Same race for the WAIT deadline: the loop resumed us only after it
             # passed, so hand the permit back and time out instead of sending.
-            self._semaphore.release()
+            self._return_permit()
             raise PoolOverflowError(
                 f"Timed out after {policy_s}s waiting for HTTP pool capacity "
-                f"({self.capacity} in flight)",
+                f"({self._limit} in flight)",
                 request=request,
             )
         self._in_flight += 1
@@ -306,7 +377,7 @@ class AsyncPoolAdmission:
                 await asyncio.wait({acquire}, timeout=min(bounds) if bounds else None)
         except BaseException:
             if await self._abandon(acquire):
-                self._semaphore.release()  # acquired while we were cancelled
+                self._return_permit()  # acquired while we were cancelled
             raise
         if await self._abandon(acquire):
             return "acquired"  # won the race while timing out: keep the permit
@@ -333,13 +404,13 @@ class AsyncPoolAdmission:
 
     def _release_if_acquired(self, acquire: "asyncio.Future[Literal[True]]") -> None:
         if not acquire.cancelled() and acquire.exception() is None:
-            self._semaphore.release()
+            self._return_permit()
 
     def release(self) -> None:
         """Return one permit."""
 
         self._in_flight -= 1
-        self._semaphore.release()
+        self._return_permit()
 
 
 class _ReleasingStream(httpx.AsyncByteStream):
@@ -382,6 +453,8 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
             self.admission.release()
             raise
         done = time.perf_counter()
+        if self.admission.stream_aware:
+            self._follow_negotiated_capacity(response)
         response.extensions = {
             **response.extensions,
             TIMING_EXTENSION: CallTiming(
@@ -399,6 +472,14 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         # Hold the permit until the body is consumed and the response closed.
         response.stream = _ReleasingStream(stream, self.admission)
         return response
+
+    def _follow_negotiated_capacity(self, response: httpx.Response) -> None:
+        version = response.extensions.get("http_version")
+        if version == b"HTTP/2":
+            streams = http2_stream_limit(self.inner)
+            self.admission.set_limit(streams if streams is not None else 1)
+        elif isinstance(version, bytes) and version.startswith(b"HTTP/1"):
+            self.admission.set_limit(self.admission.capacity)
 
     async def __aenter__(self) -> "AdmittedTransport":
         await self.inner.__aenter__()
@@ -452,6 +533,12 @@ def install_pool_admission(
     if not capacities:
         return None
     capacity = min(capacities)
+    stream_aware = False
+    for transport in transports:
+        enabled = http2_enabled(transport)
+        if enabled is None:
+            enabled = bool((httpx_args or {}).get("http2"))
+        stream_aware = stream_aware or enabled
     wait_timeout_s: float | None
     if wait_timeout_ms is not None:
         wait_timeout_s = wait_timeout_ms / 1000.0
@@ -463,7 +550,10 @@ def install_pool_admission(
             float(pool_timeout) if isinstance(pool_timeout, (int, float)) else None
         )
     admission = AsyncPoolAdmission(
-        capacity, overflow=overflow or "WAIT", wait_timeout_s=wait_timeout_s
+        capacity,
+        overflow=overflow or "WAIT",
+        wait_timeout_s=wait_timeout_s,
+        stream_aware=stream_aware,
     )
     # httpx keeps the default transport and per-proxy mounts on private attributes;
     # wrapping them in place keeps every other client setting (TLS, proxies, limits).
