@@ -62,7 +62,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal, cast
+from typing import Literal
 
 import httpx
 
@@ -280,7 +280,14 @@ def negotiated_bound(
     queueing them: the smallest live HTTP/2 stream limit, ``capacity`` when only
     live HTTP/1.1 connections are open, and 1 when nothing live has been
     negotiated yet (a new or replacement connection). With ``origin``, only that
-    origin's connections count: another origin's capacity says nothing about it."""
+    origin's connections count: another origin's capacity says nothing about it.
+
+    This is deliberately conservative: when the limit cannot be read (e.g. behind
+    an HTTP/2 forward proxy whose tunnelled connections httpcore does not expose
+    the same way, or while a mount's connections expire and are replaced) the
+    bound falls back to 1. Admission may then under-use the pool, but it never
+    admits requests past a stream limit that would make them queue inside
+    httpcore, outside the overflow policy and deadline."""
 
     streams = http2_stream_limit(transport, origin)
     if streams is not None:
@@ -332,6 +339,12 @@ class _AdmissionGate:
                 self.release()  # granted, then cancelled before resuming
             else:
                 fut.cancel()
+                # Prune eagerly, so cancelled waiters never accumulate behind a
+                # long-held head of the queue.
+                try:
+                    self._waiters.remove(fut)
+                except ValueError:
+                    pass
                 self._wake()
             raise
         return True
@@ -414,9 +427,6 @@ class AsyncPoolAdmission:
             if not bounds:
                 del self._bounds[owner]
             self._refresh_limit()
-
-    def bound_keys(self, owner: object) -> list[object]:
-        return list(self._bounds.get(owner, {}))
 
     def _refresh_limit(self) -> None:
         values = [b for bounds in self._bounds.values() for b in bounds.values()]
@@ -643,6 +653,8 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         # carries a request must not pin the shared limit.
         #: Queued or in-flight requests per origin; their bounds must be kept.
         self._active: dict[tuple[str, str, int], int] = {}
+        #: Origins this transport has registered a bound for.
+        self._bound_origins: set[tuple[str, str, int]] = set()
 
     def _enter(self, origin: tuple[str, str, int]) -> None:
         self._active[origin] = self._active.get(origin, 0) + 1
@@ -658,6 +670,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         # failed or was rejected before connecting.
         if self.stream_aware and not _pooled_connections(self.inner, origin):
             self.admission.forget_bound(self, origin)
+            self._bound_origins.discard(origin)
 
     def _register_bound(self, origin: tuple[str, str, int]) -> None:
         if not self.admission.stream_aware:
@@ -672,15 +685,15 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self.admission.set_bound(
             self, negotiated_bound(self.inner, self.admission.capacity, origin), origin
         )
+        self._bound_origins.add(origin)
         # Origins with no pooled connection and no queued or in-flight request no
         # longer constrain anything. An origin still awaiting its first connection
         # keeps its bound, or its queued requests would be admitted past it.
-        for key in self.admission.bound_keys(self):
-            if key != origin and isinstance(key, tuple) and key not in self._active:
-                if not _pooled_connections(
-                    self.inner, cast("tuple[str, str, int]", key)
-                ):
+        for key in list(self._bound_origins):
+            if key != origin and key not in self._active:
+                if not _pooled_connections(self.inner, key):
                     self.admission.forget_bound(self, key)
+                    self._bound_origins.discard(key)
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         start = time.perf_counter()
