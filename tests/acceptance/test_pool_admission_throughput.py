@@ -959,3 +959,29 @@ class _Py310Semaphore:
             if not fut.done():
                 fut.set_result(None)
                 return
+
+
+def test_fifo_permit_handoff_does_not_rescan_the_queue() -> None:
+    """A handed-off waiter must not scan the queue again (O(N^2) drain)."""
+    from camunda_orchestration_sdk.runtime.pool_admission import _FifoPermits
+
+    removals = 0
+
+    class _CountingDeque(collections.deque):  # type: ignore[type-arg]
+        def remove(self, value: Any) -> None:
+            nonlocal removals
+            removals += 1
+            super().remove(value)
+
+    async def main() -> None:
+        permits = _FifoPermits(1)
+        permits._waiters = _CountingDeque()
+        await permits.acquire()
+        tasks = [asyncio.create_task(permits.acquire()) for _ in range(20)]
+        await asyncio.sleep(0)
+        for task in tasks:
+            permits.release()
+            await task
+
+    asyncio.run(main())
+    assert removals == 0
