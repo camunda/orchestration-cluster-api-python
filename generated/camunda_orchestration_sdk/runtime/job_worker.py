@@ -1958,6 +1958,7 @@ class _JobCommandRetryRun:
         # other retry keeps the normal attempt budget: a fenced retry cannot act on a later
         # activation (stale token -> 409), and a complete only reports finished work.
         self.cutoff_s: float | None = None
+        self.deadline_ms = deadline_ms if isinstance(deadline_ms, int) else None
         if isinstance(deadline_ms, int):
             margin = worker.config.job_command_retry_lease_margin_ms
             self.cutoff_s = (deadline_ms - margin) / 1000.0
@@ -1967,6 +1968,10 @@ class _JobCommandRetryRun:
         # then only allowed while no other worker can hold the job.
         self.uncertain: BaseException | None = None
         self.last_error: BaseException | None = None
+        # Issue #701: a retry after a local pool rejection must be sent before the job's
+        # deadline (seconds). Set once such a retry is scheduled; enforced before sending
+        # and while the retry waits for pool admission.
+        self.pool_retry_deadline_s: float | None = None
 
     def _retry_blocked(self, at_s: float) -> bool:
         """Whether a retry sent at ``at_s`` would fall outside the job's lease. An unfenced
@@ -1991,11 +1996,13 @@ class _JobCommandRetryRun:
         ``None`` when the attempt is not bound to the job's lease. An unfenced fail /
         throw-error retried after an unknown outcome must not wait for pool capacity
         past the cutoff, or it could land on a later activation of the job."""
-        if not (self.unfenced_fail_or_error and self.uncertain is not None):
-            return None
-        if self.cutoff_s is None:
-            return 0.0
-        return self.cutoff_s - self._worker._clock.now()
+        now = self._worker._clock.now()
+        budgets: list[float] = []
+        if self.pool_retry_deadline_s is not None:
+            budgets.append(self.pool_retry_deadline_s - now)
+        if self.unfenced_fail_or_error and self.uncertain is not None:
+            budgets.append(0.0 if self.cutoff_s is None else self.cutoff_s - now)
+        return min(budgets) if budgets else None
 
     def before_send(self) -> None:
         """Count the attempt; refuse a retry that would leave the within-lease window
@@ -2006,6 +2013,67 @@ class _JobCommandRetryRun:
             last = self.last_error or self.uncertain or RuntimeError("no prior attempt")
             self.attempt -= 1  # this attempt is not sent
             raise self._stop_at_lease(last) from last
+        if (
+            self.attempt > 1
+            and self.pool_retry_deadline_s is not None
+            and self._worker._clock.now() >= self.pool_retry_deadline_s
+        ):
+            # The backoff sleep overran the job deadline after a pool rejection (#701).
+            last = self.last_error or RuntimeError("no prior attempt")
+            self.attempt -= 1  # this attempt is not sent
+            self._worker.logger.warning(
+                f"job {self.job_key}: {self.command} not retried past the job deadline "
+                f"after {self.attempt} attempts; the job will time out and be re-activated"
+            )
+            raise JobCommandRetriesExhausted(
+                self.command, self.job_key, last, self.attempt
+            ) from last
+
+    def _backoff_ms(self) -> tuple[int, int]:
+        w = self._worker
+        base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
+        return base_ms, max(base_ms, round(w._job_command_backoff_max_s * 1000))
+
+    def _after_pool_rejection(self, exc: Exception) -> float:
+        """The HTTP pool rejected this attempt locally, so it was never sent (issue #701).
+
+        The handler's work is done, so dropping the command would let the lease expire and
+        the job run again. The kernel's ``pool_rejection_step`` retries it with the contract
+        backoff while the retry would be sent before the job's deadline (an unknown deadline
+        never retries); otherwise this raises :class:`JobCommandRetriesExhausted`. A pending
+        activation long poll holding a connection therefore cannot make a finished handler's
+        command fail without being sent."""
+        w = self._worker
+        command, job_key, attempt = self.command, self.job_key, self.attempt
+        base_ms, max_delay_ms = self._backoff_ms()
+        now_ms = int(w._clock.now() * 1000)
+        decision = kernel.pool_rejection_step(
+            "jobCommand",
+            min(max(attempt, 1), kernel.ATTEMPT_COUNT_LAST),
+            now_ms,
+            self.deadline_ms or 0,
+            base_ms,
+            max_delay_ms,
+        )
+        if decision.action != "retry":
+            w.logger.warning(
+                f"job {job_key}: {command} rejected by the full HTTP pool and not sent; no "
+                f"retry fits before the job deadline after {attempt} attempts, the job will "
+                "time out and be re-activated"
+            )
+            raise JobCommandRetriesExhausted(command, job_key, exc, attempt) from exc
+        # Jitter stays in the adapter and only shortens the kernel's delay, so the retry
+        # is still sent before the deadline.
+        delay = decision.delay_ms / 1000.0 * (0.5 + 0.5 * w._random.next())
+        if self._retry_blocked(w._clock.now() + delay):
+            raise self._stop_at_lease(exc) from exc
+        if self.deadline_ms is not None:
+            self.pool_retry_deadline_s = self.deadline_ms / 1000.0
+        w.logger.debug(
+            f"{command} for job {job_key} rejected by the full HTTP pool (not sent); "
+            f"retry in {delay:.2f}s"
+        )
+        return delay
 
     def after_error(self, exc: Exception) -> float | None:
         """Decide what follows a failed attempt: ``None`` = treat as settled, a float =
@@ -2017,6 +2085,8 @@ class _JobCommandRetryRun:
         w = self._worker
         command, job_key, attempt = self.command, self.job_key, self.attempt
         self.last_error = exc
+        if is_pool_overflow(exc):
+            return self._after_pool_rejection(exc)
         status, request_sent = _kernel_status(exc)
         saw_unknown = self.uncertain is not None
         if kernel.is_job_command_outcome_unknown(status, request_sent):
@@ -2029,8 +2099,7 @@ class _JobCommandRetryRun:
             and w._clock.now() < self.cutoff_s
         )
         max_attempts = min(w._job_command_max_attempts, kernel.ATTEMPT_COUNT_LAST)
-        base_ms = max(1, round(w._job_command_backoff_base_s * 1000))
-        max_delay_ms = max(base_ms, round(w._job_command_backoff_max_s * 1000))
+        base_ms, max_delay_ms = self._backoff_ms()
 
         def decide(budget: int, at: int = attempt) -> kernel.RetryDecision:
             return kernel.retry_step(

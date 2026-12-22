@@ -13,6 +13,7 @@ __all__ = [
     "GATE_MS_LAST",
     "LOW_RATIO_PERCENT",
     "MIN_RATIO_SAMPLES",
+    "RECONNECT_COUNT_LAST",
     "SLOT_COUNT_LAST",
     "WINDOW_COUNT_LAST",
     "WINDOW_IDLE_RESET_MS",
@@ -22,6 +23,7 @@ __all__ = [
     "AuthOutput",
     "BackpressureState",
     "CallClass",
+    "CallTiming",
     "CommandSettle",
     "FloorBackoff",
     "GateSeverity",
@@ -41,6 +43,7 @@ __all__ = [
     "PollOutput",
     "PollPacing",
     "PollState",
+    "PoolCallKind",
     "RetryAction",
     "RetryCommand",
     "RetryDecision",
@@ -54,6 +57,7 @@ __all__ = [
     "SignalClass",
     "SignalRoute",
     "SlotState",
+    "TransportPoolState",
     "acquire_permit",
     "activation_floor",
     "admits_rpc",
@@ -61,6 +65,7 @@ __all__ = [
     "auth_window_open",
     "can_acquire",
     "classify_activate_error",
+    "closed_orphans",
     "counts_as_completed",
     "decide_handler",
     "elapsed_ms",
@@ -71,6 +76,7 @@ __all__ = [
     "gate_is_unlimited",
     "gate_permits_max",
     "gate_snapshot",
+    "idle_streams",
     "initiation_acquire",
     "initiation_release",
     "initiation_step",
@@ -82,13 +88,16 @@ __all__ = [
     "is_outcome_unknown_status",
     "is_retryable_status",
     "jitter_min",
+    "live_in_flight",
     "make_auth_backoff",
     "make_backpressure",
+    "make_bounded_transport_pool",
     "make_command_settle",
     "make_http_gate",
     "make_initiation_limiter",
     "make_poll",
     "make_slot_state",
+    "make_transport_pool",
     "mark_stopped",
     "may_release_slot",
     "may_retry",
@@ -99,6 +108,11 @@ __all__ = [
     "on_http_backpressure",
     "on_http_healthy",
     "poll_step",
+    "pool_acquire",
+    "pool_connection_closed",
+    "pool_rejection_step",
+    "pool_release",
+    "pool_size_for",
     "release_permit",
     "release_slots",
     "requested_batch_size",
@@ -110,7 +124,9 @@ __all__ = [
     "settle_lease",
     "settle_step",
     "should_repoll",
+    "split_timing",
     "uses_backpressure_gate",
+    "wire_capacity",
 ]
 SLOT_COUNT_LAST = 10_000
 GATE_MS_LAST = 1_000_000_000
@@ -472,4 +488,61 @@ def initiation_step(
     idempotent: bool = False,
     retry_unknown_outcome: bool = False,
     retry_backpressure: bool = False,
+) -> RetryDecision: ...
+
+RECONNECT_COUNT_LAST = 1_000_000_000
+PoolCallKind = Literal["ordinary", "jobCommand"]
+
+@dataclass(frozen=True)
+class TransportPoolState:
+    connections: int = 1
+    streams: int = 1
+    cap: int = 1
+    overflow: InitiationOverflow = "failFast"
+    max_wait_ms: int = 0
+    in_flight: int = 0
+    open: int = 0
+    lost: int = 0
+    orphaned: int = 0
+    reconnects: int = 0
+
+@dataclass(frozen=True)
+class CallTiming:
+    queued_ms: int = 0
+    server_ms: int = 0
+
+def wire_capacity(connections: int, streams: int) -> int: ...
+def pool_size_for(cap: int, streams: int) -> int: ...
+def make_transport_pool(
+    cap: int, streams: int, overflow: InitiationOverflow, max_wait_ms: int
+) -> TransportPoolState: ...
+def make_bounded_transport_pool(
+    connections: int,
+    streams: int,
+    cap: int,
+    overflow: InitiationOverflow,
+    max_wait_ms: int,
+) -> TransportPoolState: ...
+def live_in_flight(p: TransportPoolState) -> int: ...
+def idle_streams(p: TransportPoolState) -> int: ...
+def closed_orphans(p: TransportPoolState, calls: int) -> int: ...
+def pool_acquire(
+    p: TransportPoolState, waited_ms: int
+) -> tuple[InitiationAdmission, bool, TransportPoolState]: ...
+def pool_release(
+    p: TransportPoolState, on_closed_connection: bool = False
+) -> TransportPoolState: ...
+def pool_connection_closed(
+    p: TransportPoolState, calls: int = 0
+) -> TransportPoolState: ...
+def split_timing(
+    admitted_at_ms: int, sent_at_ms: int, responded_at_ms: int
+) -> CallTiming: ...
+def pool_rejection_step(
+    kind: PoolCallKind,
+    attempt: int,
+    now_ms: int,
+    deadline_ms: int,
+    base_ms: int,
+    max_delay_ms: int,
 ) -> RetryDecision: ...
