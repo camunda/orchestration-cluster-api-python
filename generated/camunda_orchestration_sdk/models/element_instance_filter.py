@@ -42,7 +42,9 @@ class ElementInstanceFilter:
             new-account-onboarding-workflow.
         state (AdvancedElementInstanceStateFilter | ElementInstanceStateExactMatch | Unset): State of element instance
             as defined set of values.
-        type_ (ElementInstanceFilterType | Unset): Type of element as defined set of values.
+        type_ (ElementInstanceFilterType | Unset): Type of element as defined set of values. `SEQUENCE_FLOW` is
+            deprecated and is never returned, because sequence flows are not element instances. Use `GET /v2/process-
+            instances/{processInstanceKey}/sequence-flows` to get sequence flows.
         element_id (AdvancedElementIdFilter | str | Unset): The element ID for this element instance.
         element_name (AdvancedStringFilter | str | Unset): The element name. This only works for data created with 8.8
             and onwards. Instances from prior versions don't contain this data and cannot be found.
