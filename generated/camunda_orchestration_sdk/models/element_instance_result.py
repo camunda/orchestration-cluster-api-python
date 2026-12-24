@@ -38,7 +38,9 @@ class ElementInstanceResult:
         end_date (datetime.datetime | None): Date when element instance finished.
         element_id (str): The element ID for this element instance. Example: Activity_106kosb.
         element_name (str): The element name for this element instance.
-        type_ (ElementInstanceResultType): Type of element as defined set of values.
+        type_ (ElementInstanceResultType): Type of element as defined set of values. `SEQUENCE_FLOW` is deprecated and
+            is never returned, because sequence flows are not element instances. Use `GET /v2/process-
+            instances/{processInstanceKey}/sequence-flows` to get sequence flows.
         state (ElementInstanceResultState): State of element instance as defined set of values.
         has_incident (bool): Shows whether this element instance has an incident. If true also an incidentKey is
             provided.
