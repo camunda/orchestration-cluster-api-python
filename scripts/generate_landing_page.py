@@ -169,6 +169,44 @@ def split_by_h2(content: str) -> tuple[str, list[tuple[str, str]]]:
     return preamble, sections
 
 
+def heading_anchor(title: str) -> str:
+    """Return the anchor GitHub and Docusaurus give a heading."""
+    return re.sub(r"[^\w\- ]", "", title.strip().lower()).replace(" ", "-")
+
+
+def build_anchor_targets(sections: list[tuple[str, str]]) -> dict[str, str]:
+    """Map each README heading anchor to the generated page that holds it.
+
+    An H2 becomes its page's title, so it maps to the page itself; deeper
+    headings map to ``page.md#anchor``.
+    """
+    targets: dict[str, str] = {}
+    for title, body in sections:
+        page = f"{slugify(title)}.md"
+        targets.setdefault(heading_anchor(title), page)
+        for heading in re.findall(r"^#{3,6} (.+)$", body, flags=re.MULTILINE):
+            anchor = heading_anchor(heading)
+            targets.setdefault(anchor, f"{page}#{anchor}")
+    return targets
+
+
+def rewrite_cross_section_anchors(
+    body: str, page: str, targets: dict[str, str]
+) -> str:
+    """Point in-README anchors at the page their section was split into.
+
+    Links to a heading on the same *page* and unknown anchors are unchanged.
+    """
+
+    def _replace(match: re.Match[str]) -> str:
+        target = targets.get(match.group(1))
+        if target is None or target.split("#")[0] == page:
+            return match.group(0)
+        return f"]({target})"
+
+    return re.sub(r"\]\(#([^)\s]+)\)", _replace, body)
+
+
 def generate_pages(readme_path: Path, output_dir: Path) -> None:
     """Generate landing page + per-section pages from the README."""
     content = readme_path.read_text()
@@ -178,6 +216,7 @@ def generate_pages(readme_path: Path, output_dir: Path) -> None:
     content = content.strip() + "\n"
 
     preamble, sections = split_by_h2(content)
+    anchor_targets = build_anchor_targets(sections)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Section pages and api-reference live inside a python-sdk/ subdirectory.
@@ -197,6 +236,7 @@ def generate_pages(readme_path: Path, output_dir: Path) -> None:
     for i, (title, body) in enumerate(sections):
         slug = slugify(title)
         position = i + 2  # landing page is 1, sections start at 2
+        body = rewrite_cross_section_anchors(body, f"{slug}.md", anchor_targets)
         section_content = rewrite_camunda_docs_links(body, depth=_SECTION_PAGE_DEPTH)
         page_content = promote_headings(section_content).strip() + "\n"
         fm = make_frontmatter(slug, title, title, position)
