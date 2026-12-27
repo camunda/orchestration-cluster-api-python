@@ -39,12 +39,18 @@ until a response shows what was negotiated. An HTTP/1.1 response restores the
 full capacity; an HTTP/2 response sets the limit to the smaller of the capacity
 and the stream limit the connection negotiated, re-read after every HTTP/2
 response so a later SETTINGS change is followed. If the stream limit cannot be
-read, admission stays serialised. Bounds are tracked per transport and the
-limit is their minimum, so one mount can never widen another's; before each
-request the bound is re-read from the live connections, so a replacement for a
-closed or expired connection starts serialised again. Overflow beyond the stream limit therefore
-waits in the SDK's queue, honouring ``FAIL_FAST`` and the ``WAIT`` deadline, and
-counts in ``queued_ms``.
+read, admission stays serialised. Before each request the bound is re-read from
+the live connections, so a replacement for a closed or expired connection starts
+serialised again. Overflow beyond the stream limit therefore waits in the SDK's
+queue, honouring ``FAIL_FAST`` and the ``WAIT`` deadline, and counts in
+``queued_ms``.
+
+Mounts: each transport owns its own httpcore pool, so a stream limit applies only
+to requests on the transport that negotiated it. Such a request needs room under
+its transport's bound (the smallest across the origins it serves) and under the
+client-wide capacity. One mount can therefore neither widen nor narrow another's
+limit: an HTTP/2 mount limited to two streams does not queue or reject requests
+on an HTTP/1.1 mount. Permits go to the oldest caller whose transport has room.
 
 Each admitted response carries a :class:`CallTiming` in
 ``response.extensions["camunda_timing"]``: ``queued_ms`` (waiting for admission)
@@ -62,7 +68,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import httpx
 
@@ -329,6 +335,21 @@ def negotiated_bound(
     return 1
 
 
+class _Ticket(NamedTuple):
+    """Arrival order of an acquisition, and the lane it draws its permit from."""
+
+    seq: int
+    lane: object = None
+
+
+class _Lane:
+    """Permits held by, and callers queued for, one transport."""
+
+    def __init__(self) -> None:
+        self.held = 0
+        self.waiters: deque[tuple[_Ticket, asyncio.Future[bool]]] = deque()
+
+
 class _AdmissionGate:
     """FIFO permit gate with an adjustable limit.
 
@@ -342,55 +363,132 @@ class _AdmissionGate:
     ticket order, so a caller that re-queues with its original ticket keeps its
     place; and when a shrink leaves more grants than the limit allows,
     :meth:`confirm` revokes the newest unconfirmed grants first, so older callers
-    are never overtaken by newer ones."""
+    are never overtaken by newer ones.
 
-    def __init__(self, limit: int) -> None:
+    A ticket may name a *lane* (a transport) with its own limit, read through
+    ``lane_limit``. Its permit needs room in the lane and under ``capacity``, the
+    cap on permits held across all lanes. Lanes queue separately, so a full lane
+    never blocks another; a permit goes to the oldest ticket among the lanes with
+    room. A permit without a lane may be used on any transport, so it is held to
+    ``limit`` and counts against every lane."""
+
+    def __init__(
+        self,
+        limit: int,
+        *,
+        capacity: int | None = None,
+        lane_limit: Callable[[object], int] | None = None,
+    ) -> None:
         self._limit = limit
+        self._capacity = capacity
+        self._lane_limit = lane_limit
+        #: Permits held in total, with or without a lane.
         self._held = 0
-        self._next_ticket = 0
-        self._waiters: deque[tuple[int, asyncio.Future[bool]]] = deque()
+        self._next_seq = 0
+        #: Callers queued without a lane.
+        self._waiters: deque[tuple[_Ticket, asyncio.Future[bool]]] = deque()
+        #: Lanes that hold permits or have queued callers.
+        self._lanes: dict[object, _Lane] = {}
         #: Granted, not yet confirmed tickets -> whether the grant was revoked.
-        self._granted: dict[int, bool] = {}
+        self._granted: dict[_Ticket, bool] = {}
         #: Revoked tickets whose owners have not resumed yet -> their queue
         #: entry. A revoked grant re-enters the queue at once, in ticket order,
         #: so it keeps its place against later waiters and fresh arrivals.
-        self._parked: dict[int, asyncio.Future[bool]] = {}
+        self._parked: dict[_Ticket, asyncio.Future[bool]] = {}
 
     @property
     def _value(self) -> int:
         """Free permits (``asyncio.Semaphore``-compatible view)."""
         return max(0, self._limit - self._held)
 
-    def new_ticket(self) -> int:
-        ticket = self._next_ticket
-        self._next_ticket += 1
+    def new_ticket(self, lane: object = None) -> _Ticket:
+        ticket = _Ticket(self._next_seq, lane)
+        self._next_seq += 1
         return ticket
 
-    def locked(self) -> bool:
-        while self._waiters and self._waiters[0][1].done():
-            self._waiters.popleft()
-        return self._held >= self._limit or bool(self._waiters)
+    def _lane_headroom(self, lane: object) -> int:
+        """Permits ``lane``'s own limit still allows; negative when it is exceeded."""
 
-    def _enqueue(self, ticket: int, fut: "asyncio.Future[bool]") -> None:
-        index = len(self._waiters)
-        while index > 0 and self._waiters[index - 1][0] > ticket:
+        if lane is None or self._lane_limit is None:
+            return self._limit - self._held
+        unassigned = self._held - sum(entry.held for entry in self._lanes.values())
+        entry = self._lanes.get(lane)
+        held = unassigned + (entry.held if entry is not None else 0)
+        return self._lane_limit(lane) - held
+
+    def at_capacity(self) -> bool:
+        """Whether every permit across all lanes is held."""
+        return self._capacity is not None and self._held >= self._capacity
+
+    def _has_room(self, lane: object) -> bool:
+        return not self.at_capacity() and self._lane_headroom(lane) > 0
+
+    def _queue(self, lane: object) -> deque[tuple[_Ticket, asyncio.Future[bool]]]:
+        """``lane``'s queue, without the settled callers at its head."""
+
+        if lane is None:
+            waiters = self._waiters
+        else:
+            entry = self._lanes.get(lane)
+            if entry is None:
+                return deque()
+            waiters = entry.waiters
+        while waiters and waiters[0][1].done():
+            waiters.popleft()
+        return waiters
+
+    def _discard_idle_lane(self, lane: object) -> None:
+        entry = self._lanes.get(lane)
+        if entry is not None and entry.held == 0 and not entry.waiters:
+            del self._lanes[lane]
+
+    def _take(self, ticket: _Ticket) -> None:
+        self._held += 1
+        if ticket.lane is not None:
+            self._lanes.setdefault(ticket.lane, _Lane()).held += 1
+        self._granted[ticket] = False
+
+    def _give_back(self, lane: object) -> None:
+        self._held -= 1
+        if lane is not None:
+            self._lanes[lane].held -= 1
+            self._discard_idle_lane(lane)
+
+    def locked(self, lane: object = None) -> bool:
+        return bool(self._queue(lane)) or not self._has_room(lane)
+
+    def _enqueue(self, ticket: _Ticket, fut: "asyncio.Future[bool]") -> None:
+        if ticket.lane is None:
+            waiters = self._waiters
+        else:
+            waiters = self._lanes.setdefault(ticket.lane, _Lane()).waiters
+        index = len(waiters)
+        while index > 0 and waiters[index - 1][0].seq > ticket.seq:
             index -= 1
-        self._waiters.insert(index, (ticket, fut))
+        waiters.insert(index, (ticket, fut))
 
-    async def acquire(self, ticket: int | None = None) -> Literal[True]:
+    def _dequeue(self, ticket: _Ticket, fut: "asyncio.Future[bool]") -> None:
+        """Remove a caller that gave up. Done eagerly, so cancelled waiters never
+        accumulate behind a long-held head of the queue."""
+
+        try:
+            self._queue(ticket.lane).remove((ticket, fut))
+        except ValueError:
+            pass
+        self._discard_idle_lane(ticket.lane)
+
+    async def acquire(self, ticket: _Ticket | None = None) -> Literal[True]:
         if ticket is None:
             ticket = self.new_ticket()
         parked = self._parked.pop(ticket, None)
         if parked is not None:
             fut = parked  # already queued in its original position
-        elif not self.locked():
-            self._held += 1
-            self._granted[ticket] = False
+        elif not self.locked(ticket.lane):
+            self._take(ticket)
             return True
         else:
             fut = asyncio.get_running_loop().create_future()
             self._enqueue(ticket, fut)
-        entry = (ticket, fut)
         try:
             await fut
         except BaseException:
@@ -398,45 +496,48 @@ class _AdmissionGate:
                 self.cancel_grant(ticket)  # granted, then cancelled before resuming
             else:
                 fut.cancel()
-                # Prune eagerly, so cancelled waiters never accumulate behind a
-                # long-held head of the queue.
-                try:
-                    self._waiters.remove(entry)
-                except ValueError:
-                    pass
+                self._dequeue(ticket, fut)
                 self._wake()
             raise
         return True
 
-    def confirm(self, ticket: int) -> bool:
+    def confirm(self, ticket: _Ticket) -> bool:
         """Turn ``ticket``'s grant into a dispatch, if the limit still allows it.
 
         While more permits are held than the limit allows, the newest unconfirmed
         grant is revoked (its owner re-queues with its ticket when it resumes).
+        Only grants that count against ``ticket``'s lane are considered.
         Returns ``False``, with the permit already returned, when ``ticket``'s own
         grant is revoked; the caller then re-queues with the same ticket."""
 
-        while self._held > self._limit:
-            pending = [t for t, revoked in self._granted.items() if not revoked]
+        lane = ticket.lane
+        while self._lane_headroom(lane) < 0:
+            pending = [
+                t
+                for t, revoked in self._granted.items()
+                if not revoked and (lane is None or t.lane is None or t.lane is lane)
+            ]
             if not pending:
                 break
-            newest = max(pending)
+            newest = max(pending, key=lambda t: t.seq)
             self._granted[newest] = True
-            self._held -= 1
             # Re-queue the revoked grant now, so nothing queued or arriving
             # after it can take the permits it gave back.
             fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
             self._enqueue(newest, fut)
             self._parked[newest] = fut
+            self._give_back(newest.lane)
             if newest == ticket:
                 break
+        # A permit given back by a full lane may be what another lane waits for.
+        self._wake()
         revoked = self._granted.pop(ticket, False)
         if not revoked:
             # Re-granted from its parked place before its owner resumed.
             self._parked.pop(ticket, None)
         return not revoked
 
-    def drop_parked(self, ticket: int) -> None:
+    def drop_parked(self, ticket: _Ticket) -> None:
         """Give up a revoked ticket's queue place (its owner will not re-queue)."""
 
         fut = self._parked.pop(ticket, None)
@@ -446,13 +547,10 @@ class _AdmissionGate:
             self.cancel_grant(ticket)  # re-granted before the owner gave up
             return
         fut.cancel()
-        try:
-            self._waiters.remove((ticket, fut))
-        except ValueError:
-            pass
+        self._dequeue(ticket, fut)
         self._wake()
 
-    def cancel_grant(self, ticket: int | None = None) -> None:
+    def cancel_grant(self, ticket: _Ticket | None = None) -> None:
         """Return an unconfirmed grant (a no-op for one already revoked)."""
 
         if ticket is not None and self._granted.pop(ticket, False):
@@ -460,10 +558,10 @@ class _AdmissionGate:
             return
         if ticket is not None:
             self._parked.pop(ticket, None)  # re-granted: its queue entry is spent
-        self.release()
+        self.release(None if ticket is None else ticket.lane)
 
-    def release(self) -> None:
-        self._held -= 1
+    def release(self, lane: object = None) -> None:
+        self._give_back(lane)
         self._wake()
 
     def set_limit(self, limit: int) -> None:
@@ -471,12 +569,16 @@ class _AdmissionGate:
         self._wake()
 
     def _wake(self) -> None:
-        while self._waiters and self._held < self._limit:
-            ticket, fut = self._waiters.popleft()
-            if fut.done():
-                continue
-            self._held += 1
-            self._granted[ticket] = False
+        while not self.at_capacity():
+            ready = [
+                queue
+                for lane in (None, *self._lanes)
+                if (queue := self._queue(lane)) and self._has_room(lane)
+            ]
+            if not ready:
+                return
+            ticket, fut = min(ready, key=lambda queue: queue[0][0].seq).popleft()
+            self._take(ticket)
             fut.set_result(True)
 
 
@@ -500,10 +602,12 @@ class AsyncPoolAdmission:
         self.stream_aware = stream_aware
         # Until a response shows what was negotiated, HTTP/2 is serialised.
         self._limit = 1 if stream_aware else capacity
-        self._semaphore = _AdmissionGate(self._limit)
+        self._semaphore = _AdmissionGate(
+            self._limit, capacity=capacity, lane_limit=self.limit_for
+        )
         self._initial_limit = self._limit
-        # Negotiated bounds per transport and origin, registered on dispatch;
-        # the limit is their minimum.
+        # Negotiated bounds per transport and origin, registered on dispatch; a
+        # transport's limit is the minimum of its own.
         self._bounds: weakref.WeakKeyDictionary[object, dict[object, int]] = (
             weakref.WeakKeyDictionary()
         )
@@ -512,11 +616,20 @@ class AsyncPoolAdmission:
 
     @property
     def limit(self) -> int:
-        """Requests admitted at once right now (``capacity``, or fewer over HTTP/2)."""
+        """Requests every transport can carry right now (``capacity``, or fewer over
+        HTTP/2): the smallest limit of any transport. A transport's own requests
+        are held to :meth:`limit_for` instead."""
         return self._limit
 
+    def limit_for(self, owner: object) -> int:
+        """Requests ``owner`` (one transport) may have in flight right now."""
+
+        bounds = self._bounds.get(owner)
+        return min(bounds.values()) if bounds else self._initial_limit
+
     def set_limit(self, limit: int) -> None:
-        """Change how many requests may be in flight, between 1 and ``capacity``.
+        """Change how many permits taken without an ``owner`` may be in flight,
+        between 1 and ``capacity``.
 
         Growing admits queued callers at once; shrinking admits nobody new until
         the requests already in flight drop below the new limit."""
@@ -526,9 +639,9 @@ class AsyncPoolAdmission:
         self._semaphore.set_limit(limit)
 
     def set_bound(self, owner: object, bound: int, key: object = None) -> None:
-        """Record the bound one transport can carry to one origin (``key``); the
-        limit is the smallest bound across transports and origins, so neither a
-        mount nor an origin can ever widen another's."""
+        """Record the bound one transport can carry to one origin (``key``). The
+        transport is held to the smallest bound across its origins; other
+        transports are unaffected."""
 
         self._bounds.setdefault(owner, {})[key] = max(1, min(bound, self.capacity))
         self._refresh_limit()
@@ -551,7 +664,14 @@ class AsyncPoolAdmission:
         values = [b for bounds in self._bounds.values() for b in bounds.values()]
         self.set_limit(min(values) if values else self._initial_limit)
 
-    def _return_permit(self, ticket: int | None = None) -> None:
+    def _overflow_limit(self, owner: object) -> int:
+        """The limit that keeps ``owner``'s next request out, for error messages."""
+
+        if owner is None:
+            return self._limit
+        return self.capacity if self._semaphore.at_capacity() else self.limit_for(owner)
+
+    def _return_permit(self, ticket: _Ticket | None = None) -> None:
         self._semaphore.cancel_grant(ticket)
 
     @property
@@ -588,8 +708,13 @@ class AsyncPoolAdmission:
         revalidate: Callable[[], None] | None = None,
         *,
         policy_at: float | None = None,
+        owner: object = None,
     ) -> float | None:
         """Take one permit and confirm it against the limit at dispatch time.
+
+        ``owner`` is the transport that will send the request: the permit is held
+        to that transport's limit and must be released with the same ``owner``.
+        Without one, the permit counts against every transport.
 
         ``revalidate`` runs once the permit is granted (e.g. to re-read the
         negotiated bound, which may have shrunk while the caller queued). If the
@@ -597,7 +722,7 @@ class AsyncPoolAdmission:
         revoked first; a revoked caller re-queues in its original position under
         the same deadline, so FIFO order survives a shrink."""
 
-        ticket = self._semaphore.new_ticket()
+        ticket = self._semaphore.new_ticket(owner)
         while True:
             try:
                 policy_at = await self._acquire(request, policy_at, ticket)
@@ -616,7 +741,7 @@ class AsyncPoolAdmission:
             self._in_flight -= 1  # revoked: its permit is already back
 
     async def _acquire(
-        self, request: httpx.Request | None, policy_at: float | None, ticket: int
+        self, request: httpx.Request | None, policy_at: float | None, ticket: _Ticket
     ) -> float | None:
         deadlines = _admission_deadline.get()
         if any(d.remaining() <= 0 for d in deadlines):
@@ -624,13 +749,13 @@ class AsyncPoolAdmission:
                 "Caller deadline expired before the request was admitted",
                 request=request,
             )
-        if not self._semaphore.locked():
+        if not self._semaphore.locked(ticket.lane):
             await self._semaphore.acquire(ticket)
             self._in_flight += 1
             return policy_at
         if self.overflow == "FAIL_FAST":
             raise PoolOverflowError(
-                f"HTTP pool is at capacity ({self._limit} in flight); "
+                f"HTTP pool is at capacity ({self._overflow_limit(ticket.lane)} in flight); "
                 "CAMUNDA_HTTP_POOL_OVERFLOW=FAIL_FAST",
                 request=request,
             )
@@ -645,13 +770,13 @@ class AsyncPoolAdmission:
         if outcome == "caller":
             raise AdmissionDeadlineExceeded(
                 f"Caller deadline expired waiting for HTTP pool capacity "
-                f"({self._limit} in flight)",
+                f"({self._overflow_limit(ticket.lane)} in flight)",
                 request=request,
             )
         if outcome == "policy":
             raise PoolOverflowError(
                 f"Timed out after {policy_s}s waiting for HTTP pool capacity "
-                f"({self._limit} in flight)",
+                f"({self._overflow_limit(ticket.lane)} in flight)",
                 request=request,
             )
         if any(d.remaining() <= 0 for d in deadlines):
@@ -668,7 +793,7 @@ class AsyncPoolAdmission:
             self._return_permit(ticket)
             raise PoolOverflowError(
                 f"Timed out after {policy_s}s waiting for HTTP pool capacity "
-                f"({self._limit} in flight)",
+                f"({self._overflow_limit(ticket.lane)} in flight)",
                 request=request,
             )
         self._in_flight += 1
@@ -694,7 +819,7 @@ class AsyncPoolAdmission:
         self,
         deadlines: tuple[_CallerDeadline, ...],
         policy_at: float | None = None,
-        ticket: int | None = None,
+        ticket: _Ticket | None = None,
     ) -> Literal["acquired", "caller", "policy"]:
         """Wait for a permit, racing the policy deadline ``policy_at`` (wall time) and every caller
         deadline (each on its own clock). Returns which finished first; on a timeout
@@ -742,7 +867,7 @@ class AsyncPoolAdmission:
         return outcome
 
     async def _abandon(
-        self, acquire: "asyncio.Future[Literal[True]]", ticket: int | None = None
+        self, acquire: "asyncio.Future[Literal[True]]", ticket: _Ticket | None = None
     ) -> bool:
         """Cancel a pending acquisition; return whether it holds a permit anyway."""
         if not acquire.done():
@@ -762,16 +887,16 @@ class AsyncPoolAdmission:
         )
 
     def _release_if_acquired(
-        self, acquire: "asyncio.Future[Literal[True]]", ticket: int | None = None
+        self, acquire: "asyncio.Future[Literal[True]]", ticket: _Ticket | None = None
     ) -> None:
         if not acquire.cancelled() and acquire.exception() is None:
             self._return_permit(ticket)
 
-    def release(self) -> None:
-        """Return one permit."""
+    def release(self, owner: object = None) -> None:
+        """Return one permit, taken for ``owner``."""
 
         self._in_flight -= 1
-        self._semaphore.release()
+        self._semaphore.release(owner)
 
 
 class _ReleasingStream(httpx.AsyncByteStream):
@@ -782,8 +907,10 @@ class _ReleasingStream(httpx.AsyncByteStream):
         inner: httpx.AsyncByteStream,
         admission: AsyncPoolAdmission,
         on_done: Callable[[], None] | None = None,
+        owner: object = None,
     ) -> None:
         self._inner = inner
+        self._owner = owner
         self._admission: AsyncPoolAdmission | None = admission
         self._on_done = on_done
 
@@ -796,7 +923,7 @@ class _ReleasingStream(httpx.AsyncByteStream):
         finally:
             admission, self._admission = self._admission, None
             if admission is not None:
-                admission.release()
+                admission.release(self._owner)
                 if self._on_done is not None:
                     self._on_done()
 
@@ -817,8 +944,11 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         self.stream_aware = (
             admission.stream_aware if stream_aware is None else stream_aware
         )
+        #: What this transport's permits are held to: its own bound when HTTP/2 is
+        #: possible on some mount, else only the shared capacity.
+        self._owner = self if admission.stream_aware else None
         # Bounds are registered on first dispatch, not here: a transport that never
-        # carries a request must not pin the shared limit.
+        # carries a request must not pin the client-wide minimum.
         #: Queued or in-flight requests per origin; their bounds must be kept.
         self._active: dict[tuple[str, str, int], int] = {}
         #: Origins this transport has registered a bound for.
@@ -862,8 +992,8 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         # Origins with no pooled connection and no queued or in-flight request no
         # longer constrain anything, on this transport or any other mount sharing
         # the admission. An origin still awaiting its first connection keeps its
-        # bound, or its queued requests would be admitted past it. HTTP/1-only
-        # transports prune too, so a stale HTTP/2 bound cannot cap them.
+        # bound, or its queued requests would be admitted past it. Other mounts'
+        # stale bounds cannot cap this one; pruning them keeps ``limit`` current.
         for owner in self.admission.bound_owners():
             if isinstance(owner, AdmittedTransport):
                 owner._prune_idle_bounds(origin if owner is self else None)
@@ -888,7 +1018,9 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
             # A queued caller resumes on the bound read when it queued; the
             # connection may have changed meanwhile. Re-read it on admission; if
             # the admitted set then exceeds it, the newest grants re-queue.
-            await self.admission.admit(request, lambda: self._register_bound(origin))
+            await self.admission.admit(
+                request, lambda: self._register_bound(origin), owner=self._owner
+            )
         except BaseException:
             self._leave(origin)
             raise
@@ -896,7 +1028,7 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
         try:
             response = await self.inner.handle_async_request(request)
         except BaseException:
-            self.admission.release()
+            self.admission.release(self._owner)
             self._leave(origin)
             raise
         done = time.perf_counter()
@@ -914,12 +1046,12 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
             stream, httpx.AsyncByteStream
         ):
             # Body already in memory: the connection is free again.
-            self.admission.release()
+            self.admission.release(self._owner)
             self._leave(origin)
             return response
         # Hold the permit until the body is consumed and the response closed.
         response.stream = _ReleasingStream(
-            stream, self.admission, lambda: self._leave(origin)
+            stream, self.admission, lambda: self._leave(origin), self._owner
         )
         return response
 
@@ -1011,15 +1143,14 @@ def install_pool_admission(
     )
     # httpx keeps the default transport and per-proxy mounts on private attributes;
     # wrapping them in place keeps every other client setting (TLS, proxies, limits).
-    client._transport = AdmittedTransport(
-        client._transport, admission, stream_aware=_h2(client._transport)
-    )
+    # A transport mounted under several patterns is wrapped once: its pool, and so
+    # its stream limit, is shared by all of them.
+    wrapped = {
+        id(t): AdmittedTransport(t, admission, stream_aware=_h2(t)) for t in transports
+    }
+    client._transport = wrapped[id(client._transport)]
     client._mounts = {
-        pattern: (
-            AdmittedTransport(t, admission, stream_aware=_h2(t))
-            if t is not None
-            else None
-        )
+        pattern: wrapped[id(t)] if t is not None else None
         for pattern, t in mounts.items()
     }
     return admission
