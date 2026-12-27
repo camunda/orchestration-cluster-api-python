@@ -160,7 +160,11 @@ class ClusterRestorePlannedChange:
                         return ClusterRestoreModeChangeOperation.from_dict(payload)
                     if discriminator == "AwaitModeChangeOperation":
                         return ClusterRestoreAwaitModeChangeOperation.from_dict(payload)
-                    if discriminator == "UpdateIncarnationNumberOperation":
+                    if discriminator in (
+                        "UpdateIncarnationNumberOperation",
+                        "SchemaInitializationOperation",
+                        "UpdateRoutingState",
+                    ):
                         return ClusterRestoreBrokerOperation.from_dict(payload)
 
                 try:
