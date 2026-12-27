@@ -32,8 +32,11 @@ async def run_workers(stop: Event) -> None:
             callback=handle_job,
         )
         workers = asyncio.create_task(client.run_workers())
-        while not workers.done() and not stop.is_set():
+        while True:
+            # Wait before checking stop: a task cancelled before it starts skips its cleanup.
             await asyncio.wait({workers}, timeout=0.5)
+            if workers.done() or stop.is_set():
+                break
         polling = worker.polling_task
         # If polling already ended, run_workers() is closing the workers on its own:
         # cancelling it now would interrupt that cleanup and hide the original error.
@@ -56,10 +59,17 @@ def main() -> int:
     stop = context.Event()
     processes = [context.Process(target=worker_process, args=(stop,)) for _ in range(PROCESSES)]
     started = []
+    # Hold back stop signals while starting. The children inherit this, so a signal sent to
+    # the whole group cannot kill a child before worker_process() ignores it.
+    stop_signals = {signal.SIGINT, signal.SIGTERM}
+    if sys.platform != "win32":
+        signal.pthread_sigmask(signal.SIG_BLOCK, stop_signals)
     try:
         for process in processes:
             process.start()
             started.append(process)
+        if sys.platform != "win32":
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, stop_signals)
         # Returns when any process exits. Stop the rest and let the supervisor restart us.
         wait([process.sentinel for process in started])
     except KeyboardInterrupt:
