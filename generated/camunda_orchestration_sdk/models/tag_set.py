@@ -40,4 +40,3 @@ class TagSet(
             if len(str(_x)) > 100:
                 raise ValueError(f"item {_i} maxLength 100")
         return v
-from typing import Self  # noqa: E402, F401  # ty: ignore[unresolved-import]
