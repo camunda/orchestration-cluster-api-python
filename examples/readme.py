@@ -9,6 +9,11 @@ Edit these examples to update the corresponding README code blocks.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from camunda_orchestration_sdk import ProcessInstanceKey
+
 
 # ---------- Using the SDK ----------
 
@@ -205,6 +210,35 @@ def readme_create_from_storage() -> None:
         )
         print(f"Process instance key: {result.process_instance_key}")
     # endregion ReadmeCreateFromStorage
+
+
+# ---------- Searching Variables ----------
+
+
+def readme_variable_dict(process_instance_key: ProcessInstanceKey) -> None:
+    # region ReadmeVariableDict
+    from camunda_orchestration_sdk import (
+        CamundaClient,
+        VariableSearchQuery,
+        VariableSearchQueryFilter,
+    )
+
+    with CamundaClient() as client:
+        result = client.search_variables(
+            data=VariableSearchQuery(
+                filter_=VariableSearchQueryFilter(
+                    process_instance_key=process_instance_key,
+                    # Process-level variables only: their scope is the process instance.
+                    scope_key=process_instance_key,
+                )
+            ),
+            # Long values are truncated by default; request them in full.
+            truncate_values=False,
+        )
+
+        variables = result.to_variable_dict()
+        print(variables.get("orderId"))
+    # endregion ReadmeVariableDict
 
 
 # ---------- Job Workers ----------

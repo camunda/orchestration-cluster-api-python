@@ -14,17 +14,27 @@ __all__ = [
     "VariableDeserializationError",
     "VariableMap",
     "VariableScopeCollisionError",
+    "VariableTruncatedError",
     "search_variables_as_dto_async",
     "search_variables_as_dto_sync",
+    "variables_to_dict",
 ]
 
 class TypedVariablesError(Exception): ...
 
 class VariableScopeCollisionError(TypedVariablesError):
+    name: str
+    scope_keys: list[str]
     def __init__(self, name: str, scope_keys: list[str]) -> None: ...
 
 class VariableDeserializationError(TypedVariablesError):
+    name: str
+    value: str
     def __init__(self, name: str, value: str) -> None: ...
+
+class VariableTruncatedError(TypedVariablesError):
+    name: str
+    def __init__(self, name: str) -> None: ...
 
 class VariableMap(Generic[T]):
     def __init__(self, model: type[T], raw: dict[str, Any]) -> None: ...
@@ -54,11 +64,13 @@ def _build_query(
 def _parse_value(name: str, value: str) -> Any: ...
 
 class _VariableCollector:
-    def __init__(self, query_names: set[str]) -> None: ...
+    def __init__(self, query_names: set[str] | None) -> None: ...
     def ingest(self, items: Iterable[VariableSearchResult]) -> None: ...
     def finalize(self) -> dict[str, Any]: ...
     @property
     def found_names(self) -> set[str]: ...
+
+def variables_to_dict(items: Iterable[VariableSearchResult]) -> dict[str, object]: ...
 
 _MIN_POLL_INTERVAL_MS: int = 10
 

@@ -51,6 +51,33 @@ class VariableSearchQueryResult:
 
         return field_dict
 
+    def to_variable_dict(self) -> dict[str, Any]:
+        """Return the variables on this page as a dictionary of name to decoded value.
+
+        The dictionary covers only the page of results in ``items``. Variables on
+        other pages are not included, and a name that also exists in another scope is
+        not detected if that scope is on another page.
+
+        For typed access, or to read all pages, use
+        :meth:`CamundaClient.search_variables_as_dto` with a Pydantic model.
+
+        Returns:
+            dict[str, Any]: Each variable name mapped to its JSON-decoded value.
+
+        Raises:
+            camunda_orchestration_sdk.runtime.typed_variables.VariableScopeCollisionError:
+                If a variable name appears in more than one scope. Set ``scope_key`` in
+                the search filter to select one.
+            camunda_orchestration_sdk.runtime.typed_variables.VariableTruncatedError:
+                If a value was truncated by the server. Pass ``truncate_values=False``
+                to the search to request full values.
+            camunda_orchestration_sdk.runtime.typed_variables.VariableDeserializationError:
+                If a value is not valid JSON.
+        """
+        from ..runtime.typed_variables import variables_to_dict  # noqa: PLC0415
+
+        return variables_to_dict(self.items)
+
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.search_query_page_response import (

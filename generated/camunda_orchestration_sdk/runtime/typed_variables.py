@@ -35,6 +35,12 @@ Design notes (see issue #144):
   :class:`VariableDeserializationError` rather than silently becoming ``None``.
   Full (untruncated) values are always requested so values are never truncated
   mid-parse.
+
+:func:`variables_to_dict` applies the same scope and decoding rules to one page of a
+plain ``search_variables`` result, without a model. It backs
+``VariableSearchQueryResult.to_variable_dict()`` (added by hook 1360). A plain search
+truncates long values by default, so a truncated value raises
+:class:`VariableTruncatedError`.
 """
 
 from __future__ import annotations
@@ -70,8 +76,10 @@ __all__ = [
     "VariableDeserializationError",
     "VariableMap",
     "VariableScopeCollisionError",
+    "VariableTruncatedError",
     "search_variables_as_dto_async",
     "search_variables_as_dto_sync",
+    "variables_to_dict",
 ]
 
 
@@ -82,18 +90,23 @@ class TypedVariablesError(Exception):
 class VariableScopeCollisionError(TypedVariablesError):
     """Raised when a variable name is returned at more than one scope.
 
-    The DTO is a flat name->value map, but BPMN variables are scoped. When a
-    declared variable resolves to multiple scopes, the SDK cannot deterministically
-    choose one, so it raises rather than guessing. Pass ``scope_key`` to the
-    search call to disambiguate.
+    A DTO or dictionary is a flat name->value map, but BPMN variables are scoped.
+    When a variable resolves to multiple scopes, the SDK cannot deterministically
+    choose one, so it raises rather than guessing. Restrict the search to one scope
+    to disambiguate: pass ``scope_key`` to ``search_variables_as_dto``, or set
+    ``scope_key`` in the filter of ``search_variables``.
     """
+
+    name: str
+    scope_keys: list[str]
 
     def __init__(self, name: str, scope_keys: list[str]) -> None:
         self.name = name
         self.scope_keys = scope_keys
         super().__init__(
             f"Variable {name!r} was found at multiple scopes ({', '.join(scope_keys)}). "
-            "Pass scope_key=... to the search to select a single scope."
+            "Restrict the search to a single scope: pass scope_key=... to "
+            "search_variables_as_dto, or set scope_key in the search filter."
         )
 
 
@@ -105,11 +118,31 @@ class VariableDeserializationError(TypedVariablesError):
     here rather than silently dropped.
     """
 
+    name: str
+    value: str
+
     def __init__(self, name: str, value: str) -> None:
         self.name = name
         self.value = value
         super().__init__(
             f"Variable {name!r} has a value that is not valid JSON and cannot be deserialized."
+        )
+
+
+class VariableTruncatedError(TypedVariablesError):
+    """Raised when a variable value was truncated by the server.
+
+    A truncated value is incomplete, and can still be valid JSON (a cut-off number,
+    for example), so it is never decoded.
+    """
+
+    name: str
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        super().__init__(
+            f"Variable {name!r} has a truncated value and cannot be deserialized. "
+            "Pass truncate_values=False to the search to request full values."
         )
 
 
@@ -229,9 +262,11 @@ class _VariableCollector:
     set of scope keys observed for that name (used for collision detection). Pages
     are ingested as they arrive and discarded, so large ``value`` strings for
     undeclared variables are never accumulated.
+
+    ``query_names=None`` collects every variable.
     """
 
-    def __init__(self, query_names: set[str]) -> None:
+    def __init__(self, query_names: set[str] | None) -> None:
         self._query_names = query_names
         self._chosen: dict[str, VariableSearchResult] = {}
         self._scopes_seen: dict[str, set[str]] = {}
@@ -240,23 +275,25 @@ class _VariableCollector:
         """Fold one page of results into the retained per-name state."""
         for item in items:
             name = item.name
-            if name not in self._query_names:
+            if self._query_names is not None and name not in self._query_names:
                 continue
             self._scopes_seen.setdefault(name, set()).add(str(item.scope_key))
             self._chosen.setdefault(name, item)
 
     def finalize(self) -> dict[str, Any]:
-        """Parse retained values, raising on scope collisions or malformed JSON.
+        """Parse retained values, raising on collisions, truncation or malformed JSON.
 
         Detects scope collisions (same name at multiple scope keys) and raises
         rather than choosing arbitrarily. Parses each value as JSON, raising on
-        malformed present values.
+        truncated or malformed present values.
         """
         raw: dict[str, Any] = {}
         for name, item in self._chosen.items():
             scopes = self._scopes_seen[name]
             if len(scopes) > 1:
                 raise VariableScopeCollisionError(name=name, scope_keys=sorted(scopes))
+            if item.is_truncated:
+                raise VariableTruncatedError(name=name)
             raw[name] = _parse_value(name, item.value)
         return raw
 
@@ -264,6 +301,19 @@ class _VariableCollector:
     def found_names(self) -> set[str]:
         """The declared names for which a value has been collected so far."""
         return set(self._chosen.keys())
+
+
+def variables_to_dict(items: Iterable[VariableSearchResult]) -> dict[str, object]:
+    """Map each variable name in ``items`` to its JSON-decoded value.
+
+    Raises:
+        VariableScopeCollisionError: If a name appears at more than one scope.
+        VariableTruncatedError: If a value was truncated by the server.
+        VariableDeserializationError: If a value is not valid JSON.
+    """
+    collector = _VariableCollector(None)
+    collector.ingest(items)
+    return collector.finalize()
 
 
 # Minimum delay between consistency re-reads, to prevent busy-looping.
