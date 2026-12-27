@@ -548,6 +548,11 @@ class WorkerConfig:
     job_command_retry_lease_margin_ms: int | None = None
     """With ``"within-lease"``, retries stop at the job deadline minus this margin. Falls back
     to ``CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS``, then ``2000``."""
+    tenant_ids: list[str] | None = None
+    """Tenants to activate jobs for. When set, replaces the client default for this worker
+    only. ``None`` or an empty list uses the client default, as for a direct
+    ``activate_jobs`` call: ``CAMUNDA_TENANT_IDS``, then ``[CAMUNDA_TENANT_ID]``, then
+    ``["<default>"]``."""
 
 
 def resolve_worker_config(
@@ -607,6 +612,7 @@ def resolve_worker_config(
             "CAMUNDA_JOB_COMMAND_RETRY_LEASE_MARGIN_MS",
             DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS,
         ),
+        tenant_ids=config.tenant_ids,
     )
 
 
@@ -623,6 +629,7 @@ class _ResolvedWorkerConfig:
     with_lease: bool
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
     job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
+    tenant_ids: list[str] | None = None
 
 
 class JobError(Exception):
@@ -1015,6 +1022,7 @@ class JobWorker:
                 if config.job_command_retry_lease_margin_ms is not None
                 else DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
             ),
+            tenant_ids=config.tenant_ids,
         )
         if resolved.job_command_retry_unfenced_fail_and_error not in (
             "off",
@@ -1628,6 +1636,8 @@ class JobWorker:
                 else UNSET,
                 worker=self.config.worker_name,
                 with_lease=True if self.config.with_lease else UNSET,
+                # Unset or empty: activate_jobs injects the client's default tenants.
+                tenant_ids=self.config.tenant_ids if self.config.tenant_ids else UNSET,
             )
         )
         # A lease requested but not returned means the server does not support leases, so
