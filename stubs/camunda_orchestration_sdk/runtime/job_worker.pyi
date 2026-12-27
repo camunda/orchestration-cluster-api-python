@@ -148,6 +148,7 @@ class WorkerConfig:
     with_lease: bool = False
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
     job_command_retry_lease_margin_ms: int | None = None
+    tenant_ids: list[str] | None = None
 
 def resolve_worker_config(config: WorkerConfig, configuration: Any) -> WorkerConfig: ...
 @dataclass
@@ -161,6 +162,7 @@ class _ResolvedWorkerConfig:
     with_lease: bool
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
     job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
+    tenant_ids: list[str] | None = None
 
 class JobError(Exception):
     def __init__(
