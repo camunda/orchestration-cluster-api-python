@@ -31,6 +31,9 @@
 #  - on `stable/<major>`, after a reset the public API is re-checked with
 #    scripts/api-compat-gate.sh (the workflow's gate step covered the first attempt's
 #    HEAD), so code that landed in the concurrent push cannot be released unchecked.
+#  - likewise, after a reset a wheel built from the new HEAD is smoke-tested again
+#    (`make smoke-wheel`, the workflow's gate step for the first attempt) before anything is
+#    committed or tagged.
 #
 # Never force-pushes. Any other failure, or a race lost after the release commit was
 # already pushed, fails immediately and loudly.
@@ -72,6 +75,10 @@ for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
     if [ "$attempt" -gt 1 ]; then
       bash "$API_COMPAT_GATE" "$BRANCH" || exit $?
     fi
+  fi
+
+  if [ "$attempt" -gt 1 ]; then
+    make -C "$REPO_ROOT" smoke-wheel || exit $?
   fi
 
   set +e

@@ -504,6 +504,19 @@ jobs:
           DISPATCH_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.api_break_approved }}
         run: bash scripts/api-compat-gate.sh "$GITHUB_REF_NAME"
 
+      # Release gate (#389): install the wheel exactly as a user would (clean venv, runtime
+      # dependencies only, on the package's own Requires-Python floor and the newest Python in
+      # the test matrix), import every module, construct the clients and decode a gateway
+      # timestamp. Runs before semantic-release commits or tags anything, so a failure leaves
+      # no tag, no GitHub release and nothing on PyPI. Built outside dist/, so it is never
+      # uploaded. scripts/semantic-release-with-retry.sh repeats it if a retry moves to a
+      # newer branch tip.
+      - name: Smoke test release candidate
+        if: steps.check_release.outputs.release_needed == 'true'
+        run: make smoke-wheel
+
+      # Creates the release commit, the tag and a GitHub release without assets. Assets are
+      # uploaded below, only after the exact wheel passes the smoke test.
       - name: Create release
         if: steps.check_release.outputs.release_needed == 'true'
         env:
@@ -514,11 +527,23 @@ jobs:
           # merge to the branch (see the script for why this is safe).
           # From the gated commit, like the checker it calls after each retry's reset.
           bash "${GATED_SCRIPTS}/semantic-release-with-retry.sh"
-          uv run semantic-release publish
 
       - name: Build package
         if: steps.check_release.outputs.release_needed == 'true'
         run: uv build
+
+      # Re-check the exact file being uploaded: the version bump changed it after the
+      # candidate check. A failure here leaves a tag without any upload, which is
+      # recoverable; a broken upload is not (PyPI never accepts the same version twice).
+      - name: Smoke test built package
+        if: steps.check_release.outputs.release_needed == 'true'
+        run: bash scripts/smoke-test-wheel.sh dist/*.whl
+
+      - name: Upload release assets to GitHub
+        if: steps.check_release.outputs.release_needed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: uv run semantic-release publish
 
       - name: Publish to PyPI
         if: steps.check_release.outputs.release_needed == 'true'

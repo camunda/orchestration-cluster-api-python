@@ -1030,6 +1030,11 @@ _STUBS = {
     """,
     "gh": 'printf "%s\\n" "${FAKE_APPROVED_PRS:-}"',
     "sleep": "exit 0",
+    # The wheel smoke test (`make -C <root> smoke-wheel`).
+    "make": """
+        echo "$*" >> "$FAKE_STATE/make-calls"
+        exit "${FAKE_SMOKE_RC:-0}"
+    """,
 }
 
 
@@ -1073,6 +1078,20 @@ def test_release_retry_regates_the_new_branch_tip(
         tmp_path, "semantic-release-with-retry.sh", FAKE_COMPAT_RC=str(compat_rc)
     )
     assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
+
+
+@pytest.mark.parametrize(("smoke_rc", "expected_rc", "releases"), [(2, 2, 1), (0, 0, 2)])
+def test_release_retry_smoke_tests_the_new_branch_tip(
+    tmp_path: Path, smoke_rc: int, expected_rc: int, releases: int
+) -> None:
+    # A wheel built from the new tip must pass before the retry commits or tags anything.
+    script = "semantic-release-with-retry.sh"
+    rc, out = _run_script(
+        tmp_path, script, FAKE_COMPAT_RC="0", FAKE_SMOKE_RC=str(smoke_rc)
+    )
+    assert (rc, _releases(tmp_path)) == (expected_rc, releases), out
+    calls = (tmp_path / "make-calls").read_text().splitlines()
+    assert calls == [f"-C {tmp_path} smoke-wheel"]
 
 
 @pytest.mark.parametrize(
