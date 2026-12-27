@@ -51,6 +51,7 @@ from .typed_variables import (
     VariableDeserializationError,
     VariableMap,
     VariableScopeCollisionError,
+    VariableTruncatedError,
     search_variables_as_dto_async,
     search_variables_as_dto_sync,
 )
@@ -82,6 +83,7 @@ __all__ = [
     "VariableDeserializationError",
     "VariableMap",
     "VariableScopeCollisionError",
+    "VariableTruncatedError",
     "create_logger",
     "eventual_poll",
     "eventual_poll_async",
