@@ -120,6 +120,22 @@ def readme_basic_auth() -> None:
     # endregion ReadmeBasicAuth
 
 
+def readme_bearer_auth() -> None:
+    # region ReadmeBearerAuth
+    import os
+
+    from camunda_orchestration_sdk import CamundaClient
+
+    client = CamundaClient(
+        configuration={
+            "CAMUNDA_REST_ADDRESS": "https://nano.example:8080/v2",
+            "CAMUNDA_AUTH_STRATEGY": "BEARER",
+            "CAMUNDA_BEARER_TOKEN": os.environ["NANOBPM_API_TOKEN"],
+        }
+    )
+    # endregion ReadmeBearerAuth
+
+
 # ---------- Deploying Resources ----------
 
 

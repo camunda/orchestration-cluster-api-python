@@ -220,6 +220,25 @@ class BasicAuthProvider:
         return {"Authorization": self._header_value}
 
 
+class BearerTokenAuthProvider:
+    """Static bearer token auth provider (``Authorization: Bearer <token>``).
+
+    The token is sent unchanged on every request; there is no refresh.
+    """
+
+    def __init__(self, *, token: str):
+        token = token.strip()
+        if not token:
+            raise ValueError("Bearer token must be non-empty")
+        self._header_value = f"Bearer {token}"
+
+    def __repr__(self) -> str:
+        return "BearerTokenAuthProvider(token=***redacted***)"
+
+    def get_headers(self) -> Mapping[str, str]:
+        return {"Authorization": self._header_value}
+
+
 @dataclass
 class _OAuthToken:
     # repr=False: the bearer token is a credential, and this object reaches tracebacks

@@ -21,6 +21,7 @@ def _clear_sdk_env(monkeypatch: pytest.MonkeyPatch) -> None:  # pyright: ignore[
         "CAMUNDA_CLIENT_AUTH_CLIENTSECRET",
         "CAMUNDA_BASIC_AUTH_USERNAME",
         "CAMUNDA_BASIC_AUTH_PASSWORD",
+        "CAMUNDA_BEARER_TOKEN",
         "CAMUNDA_SDK_LOG_LEVEL",
         "CAMUNDA_TOKEN_CACHE_DIR",
         "CAMUNDA_TOKEN_DISK_CACHE_DISABLE",
