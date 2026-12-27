@@ -145,6 +145,14 @@ class JobCompletionRequest:
         def _parse_result(
             data: object,
         ) -> JobResultAdHocSubProcess | JobResultUserTask | None | Unset:
+            if isinstance(data, dict):
+                payload = cast(dict[str, Any], data)
+                discriminator = payload.get("type")
+                if discriminator == "userTask":
+                    return JobResultUserTask.from_dict(payload)
+                if discriminator == "adHocSubProcess":
+                    return JobResultAdHocSubProcess.from_dict(payload)
+
             if data is None:
                 return data
             if isinstance(data, Unset):
