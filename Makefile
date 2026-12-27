@@ -1,4 +1,4 @@
-.PHONY: install generate clean test itest itest-only docs-api docs-md docs-link-check bundle-spec typecheck-examples clean-docs preview-docs sync-readme sync-readme-check check api-compat
+.PHONY: install generate clean test itest itest-only docs-api docs-md docs-link-check bundle-spec typecheck-examples clean-docs preview-docs sync-readme sync-readme-check check api-compat smoke-wheel
 
 # Git ref/branch/tag/SHA in https://github.com/camunda/camunda.git to fetch the OpenAPI spec from.
 # Override like: `make generate SPEC_REF=45369-fix-spec`
@@ -56,6 +56,17 @@ itest-only:
 
 test:
 	uv run pytest -q tests/acceptance
+
+# Build the wheel and smoke-test it as a user installs it: clean venv on the wheel's
+# Requires-Python floor and the newest Python in the CI matrix (#389). CI and the release
+# gate run the same.
+smoke-wheel:
+	# setuptools never prunes build/: a stale module there would be packaged into the wheel.
+	rm -rf build dist-smoke
+	uv build --quiet --wheel --out-dir dist-smoke
+	# Nor may this build's staging leak into the wheel a release builds next, or into pyright.
+	rm -rf build
+	bash scripts/smoke-test-wheel.sh dist-smoke/*.whl
 
 lint:
 	uv run ruff check .

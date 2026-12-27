@@ -90,9 +90,11 @@ Triggered on push to `stable/**`:
 2. Generate SDK from OpenAPI spec
 3. Commit any generated changes
 4. Determine next version via semantic-release
-5. Create version bump commit and git tag
-6. Publish to PyPI
-7. Create GitHub release
+5. Smoke-test a candidate wheel (`make smoke-wheel`): installed in a clean venv on the oldest
+   and newest supported Python. A failure here leaves no tag and no release
+6. Create version bump commit, git tag and GitHub release (without assets)
+7. Build the package and smoke-test the exact wheel to be uploaded
+8. Upload the assets to the GitHub release and publish to PyPI
 
 ## Creating a New Stable Branch (Releasing a New Major Version)
 

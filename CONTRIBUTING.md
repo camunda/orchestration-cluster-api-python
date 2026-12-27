@@ -117,6 +117,7 @@ make itest
 - `make generate` – run the generator (uses Python script)
 - `make test` – run acceptance tests
 - `make itest` – generate SDK and run integration tests (requires running server)
+- `make smoke-wheel` – build the wheel and smoke-test it in a clean venv on the oldest and newest supported Python (also runs in CI and before publishing)
 - `make lint` – run ruff linter
 - `make typecheck` – run pyright type checker
 - `make api-compat MAJOR=<N>` – compare the public API of `generated/` with the newest published `N.x.y` release

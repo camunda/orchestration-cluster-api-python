@@ -122,6 +122,46 @@ jobs:
         if: matrix.python-version == '3.12'
         run: python scripts/check_method_example_completeness.py
 
+  # Build the wheel from the generated output the test legs run on and install it as a user
+  # would: clean venv, runtime dependencies only, on the wheel's own Requires-Python floor and
+  # the newest Python in the test matrix. The same gate runs before publishing; running it here
+  # catches a broken package before merge rather than at release time (#389).
+  smoke-wheel:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Download generation output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: generation-output
+          path: ${{ runner.temp }}/generation-output
+
+      - name: Restore generation output
+        run: bash scripts/generation-artifact.sh restore "${{ runner.temp }}/generation-output/generation-output.tgz"
+
+      - name: Build and smoke test wheel
+        run: make smoke-wheel
+
+      # The gate must fail on the defect that shipped in 9.0.2: 3.11-only code in a package
+      # that declares 3.10. Last step: it breaks this job's copy of the SDK.
+      - name: Check that the gate rejects a wheel that cannot be imported on 3.10
+        run: |
+          printf '\nfrom typing import Self\n' >> generated/camunda_orchestration_sdk/types.py
+          if output=$(make smoke-wheel 2>&1); then
+            echo "$output"
+            echo "::error::the smoke test passed a wheel that cannot be imported on Python 3.10"
+            exit 1
+          fi
+          echo "$output"
+          # Failing for another reason (network, build) proves nothing.
+          grep -q "SMOKE FAIL: .*cannot import name 'Self' from 'typing'" <<<"$output"
+
   lint:
     runs-on: ubuntu-latest
     steps:
