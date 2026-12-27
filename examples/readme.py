@@ -469,6 +469,33 @@ async def readme_worker_defaults_client() -> None:
     # endregion ReadmeWorkerDefaultsClient
 
 
+async def readme_worker_tenants() -> None:
+    from camunda_orchestration_sdk import CamundaAsyncClient, ConnectedJobContext, WorkerConfig
+
+    async def handle_payment(job: ConnectedJobContext) -> dict[str, object]:
+        return {"status": "paid"}
+
+    async with CamundaAsyncClient() as client:
+        # region ReadmeWorkerTenants
+        client.create_job_worker(
+            config=WorkerConfig(
+                job_type="payment-service",
+                job_timeout_milliseconds=30_000,
+                tenant_ids=["tenant-a"],
+            ),
+            callback=handle_payment,
+        )
+        client.create_job_worker(
+            config=WorkerConfig(
+                job_type="payment-service",
+                job_timeout_milliseconds=30_000,
+                tenant_ids=["tenant-b", "tenant-c"],
+            ),
+            callback=handle_payment,
+        )
+        # endregion ReadmeWorkerTenants
+
+
 # ---------- Job Corrections ----------
 
 

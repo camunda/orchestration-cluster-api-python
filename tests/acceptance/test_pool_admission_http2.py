@@ -899,3 +899,215 @@ def test_http1_only_mount_prunes_stale_bounds_and_keeps_one_key() -> None:
         assert admission.limit == POOL_CAPACITY, "a stale HTTP/2 bound capped HTTP/1"
 
     asyncio.run(run())
+
+
+# Limits are per mount: a stream limit negotiated on one mount's pool says nothing
+# about another mount's pool
+# (https://github.com/camunda/orchestration-cluster-api-python/issues/698).
+
+
+class _HeldHTTP11Server:
+    """HTTP/1.1 server on the test's own loop that answers once ``released`` is set."""
+
+    def __init__(self) -> None:
+        self.released = asyncio.Event()
+        self.in_flight = 0
+        self.port = 0
+        self._server: asyncio.base_events.Server | None = None
+
+    async def __aenter__(self) -> _HeldHTTP11Server:
+        self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
+        self.port = self._server.sockets[0].getsockname()[1]
+        return self
+
+    async def __aexit__(self, *_: Any) -> None:
+        self.released.set()
+        assert self._server is not None
+        self._server.close()
+
+    async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            await reader.readuntil(b"\r\n\r\n")
+            self.in_flight += 1
+            await self.released.wait()
+            self.in_flight -= 1
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
+            )
+            await writer.drain()
+        except (ConnectionError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            writer.close()
+
+
+async def _until(condition: Any) -> None:
+    """Wait for ``condition``; the bound is a safety net, not a timing assertion."""
+    for _ in range(1000):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("condition not reached")
+
+
+@pytest.mark.parametrize("overflow", ["WAIT", "FAIL_FAST"])
+@pytest.mark.parametrize("h2_active", [False, True], ids=["h2-idle", "h2-active"])
+def test_http2_mount_does_not_limit_http1_mount(overflow: str, h2_active: bool) -> None:
+    """With one h2c mount and one HTTP/1.1 mount, HTTP/1.1 requests use the free
+    pool capacity whether the HTTP/2 connection is idle or saturated, while the
+    HTTP/2 mount stays held to its own stream limit."""
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        PoolOverflowError,
+        install_pool_admission,
+    )
+
+    async def run(h2_server: _H2Server) -> None:
+        limits = httpx.Limits(max_connections=POOL_CAPACITY)
+        async with _HeldHTTP11Server() as h1_server:
+            h1_url = f"http://127.0.0.1:{h1_server.port}/"
+            h2_url = f"http://127.0.0.1:{h2_server.port}/"
+            httpx_args: dict[str, Any] = {
+                "timeout": 60.0,
+                "mounts": {
+                    f"http://127.0.0.1:{h2_server.port}": httpx.AsyncHTTPTransport(
+                        http1=False, http2=True, limits=limits
+                    ),
+                    f"http://127.0.0.1:{h1_server.port}": httpx.AsyncHTTPTransport(
+                        limits=limits
+                    ),
+                },
+            }
+            client = httpx.AsyncClient(**httpx_args)
+            admission = install_pool_admission(
+                client, httpx_args, overflow="FAIL_FAST" if overflow == "FAIL_FAST" else "WAIT"
+            )
+            assert admission is not None
+            async with client:
+                h2_server.release()
+                (await client.get(h2_url)).raise_for_status()
+                h2_server.hold_next()
+
+                tasks: list[asyncio.Future[httpx.Response]] = []
+                if h2_active:
+                    tasks += [asyncio.ensure_future(client.get(h2_url)) for _ in range(MAX_STREAMS)]
+                    await _until(lambda: h2_server.in_flight == MAX_STREAMS)
+                h1_calls = POOL_CAPACITY - len(tasks)
+                tasks += [asyncio.ensure_future(client.get(h1_url)) for _ in range(h1_calls)]
+                await _until(
+                    lambda: h1_server.in_flight == h1_calls or any(t.done() for t in tasks)
+                )
+                assert h1_server.in_flight == h1_calls
+                assert admission.in_flight == POOL_CAPACITY and admission.waiting == 0
+
+                # The mounts still share the client-wide capacity.
+                if overflow == "FAIL_FAST":
+                    with pytest.raises(PoolOverflowError, match=f"{POOL_CAPACITY} in flight"):
+                        await client.get(h1_url)
+                else:
+                    tasks.append(asyncio.ensure_future(client.get(h1_url)))
+                    await _until(lambda: admission.waiting == 1)
+
+                h1_server.released.set()
+                h2_server.release()
+                for response in await asyncio.gather(*tasks):
+                    response.raise_for_status()
+                assert admission.in_flight == 0 and admission.waiting == 0
+                assert not admission._semaphore._lanes
+
+    with _H2Server(hold=True) as h2_server:
+        asyncio.run(run(h2_server))
+        assert h2_server.max_in_flight <= MAX_STREAMS
+
+
+@pytest.mark.parametrize("overflow", ["WAIT", "FAIL_FAST"])
+def test_http1_load_does_not_use_up_http2_streams(overflow: str) -> None:
+    """HTTP/1.1 requests in flight take no HTTP/2 stream, so they must not push an
+    HTTP/2 mount past its limit; the mount's own requests still do."""
+    from camunda_orchestration_sdk.runtime.pool_admission import (
+        AsyncPoolAdmission,
+        PoolOverflowError,
+    )
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(
+            POOL_CAPACITY,
+            stream_aware=True,
+            overflow="FAIL_FAST" if overflow == "FAIL_FAST" else "WAIT",
+        )
+        h2, h1 = _FakeTransport(b"HTTP/2"), _FakeTransport(b"HTTP/1.1")
+        admission.set_bound(h2, 2)
+        admission.set_bound(h1, POOL_CAPACITY)
+        for _ in range(5):
+            await admission.admit(owner=h1)
+        for _ in range(2):
+            await asyncio.wait_for(admission.admit(owner=h2), 5)
+        if overflow == "FAIL_FAST":
+            with pytest.raises(PoolOverflowError, match="2 in flight"):
+                await admission.admit(owner=h2)
+            return
+        queued_h2 = asyncio.ensure_future(admission.admit(owner=h2))
+        await _until(lambda: admission.waiting == 1)
+        # A queued HTTP/2 caller does not block a newer HTTP/1.1 one.
+        await asyncio.wait_for(admission.admit(owner=h1), 5)
+        assert admission.in_flight == POOL_CAPACITY and not queued_h2.done()
+        # At capacity, a freed permit goes to the oldest caller whose mount has room.
+        queued_h1 = asyncio.ensure_future(admission.admit(owner=h1))
+        await _until(lambda: admission.waiting == 2)
+        admission.release(h1)
+        await asyncio.wait_for(queued_h1, 5)
+        assert not queued_h2.done(), "admitted past the HTTP/2 stream limit"
+        queued_h1 = asyncio.ensure_future(admission.admit(owner=h1))
+        await _until(lambda: admission.waiting == 2)
+        admission.release(h2)
+        await asyncio.wait_for(queued_h2, 5)
+        assert not queued_h1.done(), "a newer caller overtook an older one"
+        admission.release(h2)
+        await asyncio.wait_for(queued_h1, 5)
+
+    asyncio.run(run())
+
+
+def test_permit_revoked_on_one_mount_wakes_another() -> None:
+    """When a shrink revokes a grant on one mount, the freed capacity goes to a
+    caller queued on another mount instead of being lost."""
+    from camunda_orchestration_sdk.runtime.pool_admission import AsyncPoolAdmission
+
+    async def run() -> None:
+        admission = AsyncPoolAdmission(2, stream_aware=True)
+        h2, h1 = _FakeTransport(b"HTTP/2"), _FakeTransport(b"HTTP/1.1")
+        admission.set_bound(h2, 2)
+        admission.set_bound(h1, 2)
+        await admission.admit(owner=h2)
+        await admission.admit(owner=h1)
+        shrunk = asyncio.ensure_future(
+            admission.admit(revalidate=lambda: admission.set_bound(h2, 1), owner=h2)
+        )
+        await _until(lambda: admission.waiting == 1)
+        waiting = asyncio.ensure_future(admission.admit(owner=h1))
+        await _until(lambda: admission.waiting == 2)
+        admission.release(h1)  # granted to h2's caller, which then finds h2 full
+        await asyncio.wait_for(waiting, 5)
+        assert not shrunk.done()
+        admission.release(h2)
+        await asyncio.wait_for(shrunk, 5)
+        admission.release(h2)
+        admission.release(h1)
+        assert admission.in_flight == 0
+        assert not admission._semaphore._lanes
+
+    asyncio.run(run())
+
+
+def test_transport_mounted_twice_shares_one_limit() -> None:
+    """Patterns that map to one transport share its pool, so they must share its
+    stream limit too, not get one each."""
+    from camunda_orchestration_sdk.runtime.pool_admission import install_pool_admission
+
+    transport = httpx.AsyncHTTPTransport(http2=True)
+    httpx_args: dict[str, Any] = {
+        "transport": transport,
+        "mounts": {"http://a.example.com": transport, "http://b.example.com": transport},
+    }
+    client = httpx.AsyncClient(**httpx_args)
+    install_pool_admission(client, httpx_args)
+    assert {id(t) for t in client._mounts.values()} == {id(client._transport)}

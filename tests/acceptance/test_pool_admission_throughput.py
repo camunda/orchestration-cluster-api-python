@@ -828,13 +828,13 @@ def test_failed_queued_acquisition_raises_instead_of_admitting(
     """A queued acquisition that fails (e.g. a semaphore bound to another event
     loop raises ``RuntimeError``) must propagate, not count as an admission."""
 
-    from camunda_orchestration_sdk.runtime.pool_admission import _AdmissionGate
+    from camunda_orchestration_sdk.runtime.pool_admission import _AdmissionGate, _Ticket
 
     class _BrokenSemaphore(_AdmissionGate):
-        def locked(self) -> bool:
+        def locked(self, lane: object = None) -> bool:
             return True
 
-        async def acquire(self, ticket: int | None = None) -> Literal[True]:
+        async def acquire(self, ticket: _Ticket | None = None) -> Literal[True]:
             await asyncio.sleep(0)
             raise RuntimeError("bound to a different event loop")
 
