@@ -23,12 +23,17 @@ __all__ = [
 class TypedVariablesError(Exception): ...
 
 class VariableScopeCollisionError(TypedVariablesError):
+    name: str
+    scope_keys: list[str]
     def __init__(self, name: str, scope_keys: list[str]) -> None: ...
 
 class VariableDeserializationError(TypedVariablesError):
+    name: str
+    value: str
     def __init__(self, name: str, value: str) -> None: ...
 
 class VariableTruncatedError(TypedVariablesError):
+    name: str
     def __init__(self, name: str) -> None: ...
 
 class VariableMap(Generic[T]):

@@ -97,6 +97,9 @@ class VariableScopeCollisionError(TypedVariablesError):
     ``scope_key`` in the filter of ``search_variables``.
     """
 
+    name: str
+    scope_keys: list[str]
+
     def __init__(self, name: str, scope_keys: list[str]) -> None:
         self.name = name
         self.scope_keys = scope_keys
@@ -115,6 +118,9 @@ class VariableDeserializationError(TypedVariablesError):
     here rather than silently dropped.
     """
 
+    name: str
+    value: str
+
     def __init__(self, name: str, value: str) -> None:
         self.name = name
         self.value = value
@@ -129,6 +135,8 @@ class VariableTruncatedError(TypedVariablesError):
     A truncated value is incomplete, and can still be valid JSON (a cut-off number,
     for example), so it is never decoded.
     """
+
+    name: str
 
     def __init__(self, name: str) -> None:
         self.name = name
