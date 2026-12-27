@@ -1128,7 +1128,7 @@ One `CamundaAsyncClient` runs on one `asyncio` event loop, and one event loop us
 - **Keep requests in flight per client in the tens, not the hundreds**, and within the connection pool size. See [Bound bulk operations](#bound-bulk-operations).
 - **Keep slow handler code off the event loop.** See [Blocking and CPU-heavy handlers](#blocking-and-cpu-heavy-handlers).
 
-How far this goes depends on your payloads, handlers, hardware and cluster, so measure with your own workload. If the worker processes are not close to a full core each, the client is not the bottleneck and more processes will not help.
+How far this goes depends on your payloads, handlers, hardware and cluster, so measure with your own workload. If the worker processes are not close to a full core each, the client is not the CPU bottleneck. Check the other limits before you rule out more processes: I/O-bound handlers can fill `max_concurrent_jobs` while using little CPU, and another process adds execution slots, as long as the cluster and your downstream services have capacity.
 
 ### Run workers in several processes
 
@@ -1155,16 +1155,18 @@ async def handle_job(job: ConnectedJobContext) -> dict[str, object]:
 async def run_workers(stop: Event) -> None:
     # Create the client here, inside the child process. Never share one between processes.
     async with CamundaAsyncClient() as client:
-        client.create_job_worker(
+        worker = client.create_job_worker(
             config=WorkerConfig(job_type="my-service-task", job_timeout_milliseconds=30_000),
             callback=handle_job,
         )
         workers = asyncio.create_task(client.run_workers())
-        while True:
+        while not workers.done() and not stop.is_set():
             await asyncio.wait({workers}, timeout=0.5)
-            if workers.done() or stop.is_set():
-                break
-        workers.cancel()  # run_workers() closes the workers, then returns
+        polling = worker.polling_task
+        # If polling already ended, run_workers() is closing the workers on its own:
+        # cancelling it now would interrupt that cleanup and hide the original error.
+        if not workers.done() and not (polling is not None and polling.done()):
+            workers.cancel()  # run_workers() closes the workers, then returns
         await workers  # raises if a worker failed
 
 def worker_process(stop: Event) -> None:

@@ -67,19 +67,44 @@ def test_anchors_to_other_sections_point_at_their_page(tmp_path: Path) -> None:
     assert validate_generated_links(out) == []
 
 
+def _page_anchors(page: Path) -> set[str]:
+    text = page.read_text(encoding="utf-8")
+    return {
+        generate_landing_page.heading_anchor(heading)
+        for heading in re.findall(r"^#{1,6} (.+)$", text, flags=re.MULTILINE)
+    }
+
+
+def _broken_anchors(root: Path) -> tuple[int, list[str]]:
+    """Check local (``#x``) and cross-page (``page.md#x``) fragments against headings."""
+    broken: list[str] = []
+    checked = 0
+    for page in sorted(root.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        for target, anchor in re.findall(r"\]\(([^)\s#:]*)#([^)\s]+)\)", text):
+            dest = (page.parent / target) if target else page
+            if not dest.is_file():
+                continue  # missing pages are reported by validate_generated_links
+            checked += 1
+            if anchor not in _page_anchors(dest):
+                broken.append(f"{page.name}: {target}#{anchor}")
+    return checked, broken
+
+
 def test_every_readme_anchor_resolves_on_its_generated_page(tmp_path: Path) -> None:
     readme = _SCRIPT.parents[1] / "README.md"
     generate_landing_page.generate_pages(readme, tmp_path)
-    broken: list[str] = []
-    for page in sorted(tmp_path.rglob("*.md")):
-        text = page.read_text(encoding="utf-8")
-        anchors = {
-            generate_landing_page.heading_anchor(heading)
-            for heading in re.findall(r"^#{2,6} (.+)$", text, flags=re.MULTILINE)
-        }
-        broken += [
-            f"{page.name}: #{anchor}"
-            for anchor in re.findall(r"\]\(#([^)\s]+)\)", text)
-            if anchor not in anchors
-        ]
+    checked, broken = _broken_anchors(tmp_path)
+    assert checked, "no anchor links found"
     assert not broken, broken
+
+
+def test_anchor_check_catches_missing_cross_page_heading(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        {
+            "sdk/a.md": "# A\n\n[ok](b.md#real) [bad](b.md#missing) [self](#a)\n",
+            "sdk/b.md": "# B\n\n## Real\n",
+        },
+    )
+    assert _broken_anchors(tmp_path) == (3, ["a.md: b.md#missing"])
