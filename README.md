@@ -703,6 +703,7 @@ The SDK's acceptance tests guard these properties (`tests/acceptance/test_proces
 | `with_lease` | `False` | Activate jobs with a lease; the worker then sends each job's lease token on complete, fail and throw-error |
 | `job_command_retry_unfenced_fail_and_error` | env / `"off"` | `"off"` or `"within-lease"`. See [Job Command Retries](#job-command-retries) |
 | `job_command_retry_lease_margin_ms` | env / `2000` | With `within-lease`, unfenced fail / throw-error retries after an unknown outcome stop at the job deadline minus this margin |
+| `tenant_ids` | `None` | Tenants to activate jobs for. See [Worker Tenants](#worker-tenants) |
 
 The following are keyword-only arguments on `create_job_worker`, not part of `WorkerConfig`:
 
@@ -767,6 +768,32 @@ client.create_job_worker(
     callback=handle_shipping,
 )
 ```
+
+#### Worker Tenants
+
+By default, every worker activates jobs for the client's tenants: `CAMUNDA_TENANT_IDS`, else `CAMUNDA_TENANT_ID`, else `<default>`. Set `tenant_ids` to replace that default for one worker, so that workers on the same client can serve different tenants:
+
+<!-- snippet-source: examples/readme.py | regions: ReadmeWorkerTenants -->
+```python
+client.create_job_worker(
+    config=WorkerConfig(
+        job_type="payment-service",
+        job_timeout_milliseconds=30_000,
+        tenant_ids=["tenant-a"],
+    ),
+    callback=handle_payment,
+)
+client.create_job_worker(
+    config=WorkerConfig(
+        job_type="payment-service",
+        job_timeout_milliseconds=30_000,
+        tenant_ids=["tenant-b", "tenant-c"],
+    ),
+    callback=handle_payment,
+)
+```
+
+An empty list means the same as `None`: the worker uses the client's tenants. It does not mean "no tenants" or "all tenants".
 
 ### Job Command Retries
 
