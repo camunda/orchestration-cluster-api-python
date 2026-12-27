@@ -737,3 +737,39 @@ async def readme_handler_wait() -> None:
         return {"result": "processed"}
 
     # endregion ReadmeHandlerWait
+
+
+# ---------- Scaling Throughput ----------
+
+
+def readme_bounded_concurrency() -> None:
+    # region ReadmeBoundedConcurrency
+    import asyncio
+
+    from camunda_orchestration_sdk import CamundaAsyncClient, ProcessCreationById
+    from camunda_orchestration_sdk.semantic_types import ProcessDefinitionId
+
+    MAX_IN_FLIGHT = 25
+
+    async def create_instances(count: int) -> None:
+        in_flight = asyncio.Semaphore(MAX_IN_FLIGHT)
+
+        async with CamundaAsyncClient() as client:
+
+            async def create_one() -> None:
+                async with in_flight:
+                    await client.create_process_instance(
+                        data=ProcessCreationById(
+                            process_definition_id=ProcessDefinitionId("order-process")
+                        )
+                    )
+
+            results = await asyncio.gather(
+                *(create_one() for _ in range(count)), return_exceptions=True
+            )
+
+        failed = [result for result in results if isinstance(result, BaseException)]
+        print(f"{count - len(failed)} created, {len(failed)} failed")
+
+    asyncio.run(create_instances(1_000))
+    # endregion ReadmeBoundedConcurrency
