@@ -333,20 +333,28 @@ client = CamundaClient(
 
 With `BEARER`, every request carries `Authorization: Bearer <token>`. The token is sent as-is and never refreshed. `CAMUNDA_BEARER_TOKEN` is a secret: it is hidden from the configuration's `repr`/`str` and from resolver validation errors, but `model_dump()` / `model_dump_json()` still return it in plaintext, so never log serialized configuration. Choosing `BEARER` without a token fails at client construction.
 
-Nano 0.16.0 and later listen on loopback only. To accept remote clients, the server needs both an explicit non-loopback bind (`NANOBPM_LISTEN` or `--listen-all`) and an API token of at least 32 characters in `NANOBPM_API_TOKEN`, which it then requires from every non-loopback client. On the Nano server host:
+The token is reusable, so anyone who can read the traffic can take it. Always use an `https://` address for a remote server; plain `http://` is only suitable for loopback.
+
+Nano 0.16.0 and later listen on loopback only. To accept remote clients, the server needs both an explicit non-loopback bind (`NANOBPM_LISTEN` or `--listen-all`) and an API token of at least 32 characters in `NANOBPM_API_TOKEN`, which it then requires from every non-loopback client. TLS is off by default; Nano 0.19.0 and later serve it natively when given a certificate and key. On the Nano server host:
 
 ```bash
 export NANOBPM_API_TOKEN=$(openssl rand -hex 32)   # keep this value; the SDK needs it
 export NANOBPM_LISTEN=0.0.0.0                      # IP only, no port; or start Nano with --listen-all
+export NANOBPMN_TLS_CERT=/path/to/server.crt       # PEM certificate chain (Nano >= 0.19.0)
+export NANOBPMN_TLS_KEY=/path/to/server.key        # its PEM private key
 ```
 
-and give the same token to the SDK:
+For Nano 0.16 to 0.18, which have no native TLS, keep Nano on loopback (leave `NANOBPM_LISTEN` unset) and terminate TLS in a reverse proxy on the same host. The proxy must pass the client's `Authorization` header through and set `X-Forwarded-For`, so that Nano treats the request as remote and requires the token.
+
+Then give the same token to the SDK:
 
 ```bash
-CAMUNDA_REST_ADDRESS=http://nano.example:8080/v2
+CAMUNDA_REST_ADDRESS=https://nano.example:8080/v2
 CAMUNDA_AUTH_STRATEGY=BEARER
 CAMUNDA_BEARER_TOKEN=<the same 64-character token>
 ```
+
+If the server certificate is self-signed or issued by a private CA, see [Self-signed TLS / mTLS](#self-signed-tls--mtls).
 
 Or programmatically:
 
@@ -358,7 +366,7 @@ from camunda_orchestration_sdk import CamundaClient
 
 client = CamundaClient(
     configuration={
-        "CAMUNDA_REST_ADDRESS": "http://nano.example:8080/v2",
+        "CAMUNDA_REST_ADDRESS": "https://nano.example:8080/v2",
         "CAMUNDA_AUTH_STRATEGY": "BEARER",
         "CAMUNDA_BEARER_TOKEN": os.environ["NANOBPM_API_TOKEN"],
     }

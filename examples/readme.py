@@ -128,7 +128,7 @@ def readme_bearer_auth() -> None:
 
     client = CamundaClient(
         configuration={
-            "CAMUNDA_REST_ADDRESS": "http://nano.example:8080/v2",
+            "CAMUNDA_REST_ADDRESS": "https://nano.example:8080/v2",
             "CAMUNDA_AUTH_STRATEGY": "BEARER",
             "CAMUNDA_BEARER_TOKEN": os.environ["NANOBPM_API_TOKEN"],
         }
