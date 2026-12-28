@@ -35,6 +35,11 @@ class EventualConsistencyTimeoutError(Exception):
         operation_id: The SDK operation that timed out.
     """
 
+    attempts: int
+    elapsed_ms: int
+    last_status: int | None
+    operation_id: str | None
+
     def __init__(
         self,
         *,

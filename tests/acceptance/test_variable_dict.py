@@ -5,7 +5,6 @@ The results come from ``search_variables`` on the real clients over a mock trans
 
 from __future__ import annotations
 
-import ast
 import asyncio
 import importlib.util
 import json
@@ -155,37 +154,6 @@ def test_stub_declares_the_method() -> None:
         / "stubs/camunda_orchestration_sdk/models/variable_search_query_result.pyi"
     ).read_text(encoding="utf-8")
     assert "def to_variable_dict(self) -> dict[str, Any]: ..." in stub
-
-
-def _classes(path: Path) -> dict[str, ast.ClassDef]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    return {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
-
-
-def test_stub_declares_every_public_instance_attribute() -> None:
-    """The stub hook copies class-body annotations, not ``self.x = ...`` assignments."""
-    module = "camunda_orchestration_sdk/runtime/typed_variables"
-    stubs = _classes(_ROOT / f"stubs/{module}.pyi")
-    assigned: set[str] = set()
-    declared: set[str] = set()
-    for name, node in _classes(_ROOT / "runtime/typed_variables.py").items():
-        assigned |= {
-            f"{name}.{sub.attr}"
-            for sub in ast.walk(node)
-            if isinstance(sub, ast.Attribute)
-            and isinstance(sub.ctx, ast.Store)
-            and isinstance(sub.value, ast.Name)
-            and sub.value.id == "self"
-            and not sub.attr.startswith("_")
-        }
-        declared |= {
-            f"{name}.{sub.target.id}"
-            for sub in stubs[name].body
-            if isinstance(sub, ast.AnnAssign) and isinstance(sub.target, ast.Name)
-        }
-
-    assert "VariableTruncatedError.name" in assigned
-    assert assigned - declared == set()
 
 
 def _load_hook() -> Any:

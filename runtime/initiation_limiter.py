@@ -47,6 +47,10 @@ class InitiationLimitError(Exception):
         waited_ms: How long the call waited for a slot (``0`` with ``FAIL_FAST``).
     """
 
+    operation_id: str | None
+    max_in_flight: int
+    waited_ms: int
+
     def __init__(
         self, *, operation_id: str | None, max_in_flight: int, waited_ms: int
     ) -> None:
