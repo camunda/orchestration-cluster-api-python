@@ -56,6 +56,9 @@ class MissingRequiredFieldError(KeyError):
         field: The wire name of the missing field (e.g. ``jobLeaseToken``).
     """
 
+    model: str
+    field: str
+
     def __init__(self, model: str, field: str) -> None:
         super().__init__(field)
         self.model = model
@@ -95,6 +98,12 @@ def _generate_errors_py() -> str:
         "        job_key: The job the operation targeted, for operations that take a job key; else None."
     )
     lines.append('    """')
+    lines.append("")
+    lines.append("    status_code: int")
+    lines.append("    content: bytes")
+    lines.append("    parsed: Any | None")
+    lines.append("    operation_id: str | None")
+    lines.append("    job_key: str | None")
     lines.append("")
     lines.append("    def __init__(")
     lines.append("        self,")

@@ -90,6 +90,10 @@ class JobCommandError(Exception):
     error), as opposed to an error raised by the handler. The worker never answers one of
     these with ``fail_job``: the command may have landed, or the engine is unreachable."""
 
+    command: str
+    job_key: object
+    cause: BaseException
+
     def __init__(
         self, command: str, job_key: object, cause: BaseException, msg: str
     ) -> None:
@@ -113,6 +117,8 @@ class JobCommandRejected(JobCommandError):
 
 class JobCommandRetriesExhausted(JobCommandError):
     """A job command was retried until its budget ran out without a definite outcome."""
+
+    attempts: int
 
     def __init__(
         self, command: str, job_key: object, cause: BaseException, attempts: int
@@ -635,6 +641,10 @@ class _ResolvedWorkerConfig:
 class JobError(Exception):
     """Raise this exception to throw a BPMN error."""
 
+    error_code: str
+    message: str
+    variables: dict[str, Any] | None
+
     def __init__(
         self,
         error_code: str,
@@ -649,6 +659,11 @@ class JobError(Exception):
 
 class JobFailure(Exception):
     """Raise this exception to explicitly fail a job with custom retries/backoff."""
+
+    message: str
+    retries: int | None
+    retry_back_off: int
+    variables: dict[str, Any] | None
 
     def __init__(
         self,
@@ -977,6 +992,14 @@ def _retrieve_task_exception(task: "asyncio.Task[Any]") -> None:
 
 
 class JobWorker:
+    callback: JobHandler
+    config: _ResolvedWorkerConfig
+    client: "CamundaAsyncClient"
+    logger: SdkLogger
+    semaphore: asyncio.Semaphore
+    running: bool
+    polling_task: asyncio.Task[None] | None
+    lock: threading.Lock
     _strategy: _EFFECTIVE_EXECUTION_STRATEGY = "async"
 
     def __init__(

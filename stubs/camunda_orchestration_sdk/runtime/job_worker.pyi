@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import re
 import attrs
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
@@ -28,6 +29,9 @@ DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
 DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
 
 class JobCommandError(Exception):
+    command: str
+    job_key: object
+    cause: BaseException
     def __init__(
         self, command: str, job_key: object, cause: BaseException, msg: str
     ) -> None: ...
@@ -36,6 +40,7 @@ class JobCommandRejected(JobCommandError):
     def __init__(self, command: str, job_key: object, cause: BaseException) -> None: ...
 
 class JobCommandRetriesExhausted(JobCommandError):
+    attempts: int
     def __init__(
         self, command: str, job_key: object, cause: BaseException, attempts: int
     ) -> None: ...
@@ -165,6 +170,9 @@ class _ResolvedWorkerConfig:
     tenant_ids: list[str] | None = None
 
 class JobError(Exception):
+    error_code: str
+    message: str
+    variables: dict[str, Any] | None
     def __init__(
         self,
         error_code: str,
@@ -173,6 +181,10 @@ class JobError(Exception):
     ) -> None: ...
 
 class JobFailure(Exception):
+    message: str
+    retries: int | None
+    retry_back_off: int
+    variables: dict[str, Any] | None
     def __init__(
         self,
         message: str,
@@ -256,6 +268,14 @@ def _execute_task_isolated(
 def _retrieve_task_exception(task: "asyncio.Task[Any]") -> None: ...
 
 class JobWorker:
+    callback: JobHandler
+    config: _ResolvedWorkerConfig
+    client: "CamundaAsyncClient"
+    logger: SdkLogger
+    semaphore: asyncio.Semaphore
+    running: bool
+    polling_task: asyncio.Task[None] | None
+    lock: threading.Lock
     _strategy: _EFFECTIVE_EXECUTION_STRATEGY = "async"
     def __init__(
         self,

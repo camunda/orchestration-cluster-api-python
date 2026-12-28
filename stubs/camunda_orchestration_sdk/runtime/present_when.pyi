@@ -6,6 +6,8 @@ LEASE_COUPLING_KEY = "ActivatedJobResult.jobLeaseToken"
 ENFORCED_COUPLINGS: tuple[str, ...] = (LEASE_COUPLING_KEY,)
 
 class LeaseNotHonoredError(Exception):
+    job_key: str
+    request_flag: str
     def __init__(self, job_key: str, request_flag: str) -> None: ...
 
 def coupling_key(c: PresentWhenCoupling) -> str: ...

@@ -585,6 +585,12 @@ class _AdmissionGate:
 class AsyncPoolAdmission:
     """Client-wide admission permits sized to the pool's wire capacity."""
 
+    capacity: int
+    overflow: PoolOverflowPolicy
+    wait_timeout_s: float | None
+    #: Whether the limit follows negotiated HTTP/2 stream capacity.
+    stream_aware: bool
+
     def __init__(
         self,
         capacity: int,
@@ -596,9 +602,8 @@ class AsyncPoolAdmission:
         if capacity < 1:
             raise ValueError("capacity must be positive")
         self.capacity = capacity
-        self.overflow: PoolOverflowPolicy = overflow
+        self.overflow = overflow
         self.wait_timeout_s = wait_timeout_s
-        #: Whether the limit follows negotiated HTTP/2 stream capacity.
         self.stream_aware = stream_aware
         # Until a response shows what was negotiated, HTTP/2 is serialised.
         self._limit = 1 if stream_aware else capacity
@@ -931,6 +936,11 @@ class _ReleasingStream(httpx.AsyncByteStream):
 class AdmittedTransport(httpx.AsyncBaseTransport):
     """Transport wrapper that admits requests through an :class:`AsyncPoolAdmission`."""
 
+    inner: httpx.AsyncBaseTransport
+    admission: AsyncPoolAdmission
+    #: Whether this transport's bound follows negotiated HTTP/2 streams.
+    stream_aware: bool
+
     def __init__(
         self,
         inner: httpx.AsyncBaseTransport,
@@ -940,7 +950,6 @@ class AdmittedTransport(httpx.AsyncBaseTransport):
     ) -> None:
         self.inner = inner
         self.admission = admission
-        #: Whether this transport's bound follows negotiated HTTP/2 streams.
         self.stream_aware = (
             admission.stream_aware if stream_aware is None else stream_aware
         )

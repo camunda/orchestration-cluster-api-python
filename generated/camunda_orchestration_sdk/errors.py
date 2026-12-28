@@ -16,6 +16,12 @@ class ApiError(Exception):
         job_key: The job the operation targeted, for operations that take a job key; else None.
     """
 
+    status_code: int
+    content: bytes
+    parsed: Any | None
+    operation_id: str | None
+    job_key: str | None
+
     def __init__(
         self,
         *,
@@ -73,6 +79,9 @@ class MissingRequiredFieldError(KeyError):
         model: The model being decoded (e.g. ``ActivatedJobResult``).
         field: The wire name of the missing field (e.g. ``jobLeaseToken``).
     """
+
+    model: str
+    field: str
 
     def __init__(self, model: str, field: str) -> None:
         super().__init__(field)
