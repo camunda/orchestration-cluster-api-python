@@ -38,6 +38,9 @@ class LeaseNotHonoredError(Exception):
     caller asked for fencing and would not be getting it, which is worth failing over.
     """
 
+    job_key: str
+    request_flag: str
+
     def __init__(self, job_key: str, request_flag: str) -> None:
         super().__init__(
             f"activation for job {job_key} set {request_flag!r} but the server returned no "

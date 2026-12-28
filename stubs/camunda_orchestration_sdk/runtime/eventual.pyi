@@ -10,6 +10,10 @@ _DEFAULT_POLL_INTERVAL_MS: int = 500
 _MIN_POLL_INTERVAL_MS: int = 10
 
 class EventualConsistencyTimeoutError(Exception):
+    attempts: int
+    elapsed_ms: int
+    last_status: int | None
+    operation_id: str | None
     def __init__(
         self,
         *,

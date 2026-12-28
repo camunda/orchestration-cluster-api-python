@@ -3,6 +3,11 @@ from __future__ import annotations
 from typing import Any
 
 class ApiError(Exception):
+    status_code: int
+    content: bytes
+    parsed: Any | None
+    operation_id: str | None
+    job_key: str | None
     def __init__(
         self,
         *,
@@ -25,6 +30,8 @@ class UnexpectedStatus(ApiError):
     ) -> None: ...
 
 class MissingRequiredFieldError(KeyError):
+    model: str
+    field: str
     def __init__(self, model: str, field: str) -> None: ...
     def __str__(self) -> str: ...
 

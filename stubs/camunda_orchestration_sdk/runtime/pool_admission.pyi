@@ -106,6 +106,10 @@ class _AdmissionGate:
     def _wake(self) -> None: ...
 
 class AsyncPoolAdmission:
+    capacity: int
+    overflow: PoolOverflowPolicy
+    wait_timeout_s: float | None
+    stream_aware: bool
     def __init__(
         self,
         capacity: int,
@@ -173,6 +177,9 @@ class _ReleasingStream(httpx.AsyncByteStream):
     async def aclose(self) -> None: ...
 
 class AdmittedTransport(httpx.AsyncBaseTransport):
+    inner: httpx.AsyncBaseTransport
+    admission: AsyncPoolAdmission
+    stream_aware: bool
     def __init__(
         self,
         inner: httpx.AsyncBaseTransport,
