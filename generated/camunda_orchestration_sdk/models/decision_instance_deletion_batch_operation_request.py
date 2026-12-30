@@ -22,7 +22,8 @@ class DecisionInstanceDeletionBatchOperationRequest:
     """The decision instance filter that defines which decision instances should be deleted.
 
     Attributes:
-        filter_ (DecisionInstanceDeletionBatchOperationRequestFilter): The decision instance filter.
+        filter_ (DecisionInstanceDeletionBatchOperationRequestFilter): The decision instance filter. At least one
+            property must be set.
             A property whose `$in` or `$notIn` list contains `null`, or that has no usable value
             at all (for example, `{"$in": []}`), is rejected with a `400 Bad Request` error
             rather than being silently ignored.
