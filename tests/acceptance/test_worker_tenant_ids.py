@@ -119,6 +119,7 @@ def test_every_worker_config_field_survives_resolution() -> None:
         "job_command_retry_unfenced_fail_and_error": "within-lease",
         "job_command_retry_lease_margin_ms": 99,
         "tenant_ids": ["x"],
+        "tenant_filter": "ASSIGNED",
     }
     assert set(values) == {f.name for f in dataclasses.fields(WorkerConfig)}
     resolved = resolve_worker_config(WorkerConfig(**values), MagicMock())
@@ -126,6 +127,18 @@ def test_every_worker_config_field_survives_resolution() -> None:
     assert dataclasses.asdict(JobWorker(MagicMock(), lambda job: {}, resolved).config) == values
 
 
-def test_tenant_ids_is_the_last_field() -> None:
-    """Positional construction of the earlier fields keeps working."""
-    assert dataclasses.fields(WorkerConfig)[-1].name == "tenant_ids"
+def test_worker_config_field_order_is_append_only() -> None:
+    """Positional construction of the earlier fields keeps working: new fields go last."""
+    assert [f.name for f in dataclasses.fields(WorkerConfig)] == [
+        "job_type",
+        "job_timeout_milliseconds",
+        "request_timeout_milliseconds",
+        "max_concurrent_jobs",
+        "fetch_variables",
+        "worker_name",
+        "with_lease",
+        "job_command_retry_unfenced_fail_and_error",
+        "job_command_retry_lease_margin_ms",
+        "tenant_ids",
+        "tenant_filter",
+    ]

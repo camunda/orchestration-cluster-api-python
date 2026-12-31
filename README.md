@@ -743,6 +743,7 @@ The SDK's acceptance tests guard these properties (`tests/acceptance/test_proces
 | `job_command_retry_unfenced_fail_and_error` | env / `"off"` | `"off"` or `"within-lease"`. See [Job Command Retries](#job-command-retries) |
 | `job_command_retry_lease_margin_ms` | env / `2000` | With `within-lease`, unfenced fail / throw-error retries after an unknown outcome stop at the job deadline minus this margin |
 | `tenant_ids` | `None` | Tenants to activate jobs for. See [Worker Tenants](#worker-tenants) |
+| `tenant_filter` | `None` | `"PROVIDED"` or `"ASSIGNED"` (all tenants assigned to the worker's credentials). `None` leaves it to the server, which uses `PROVIDED`. See [Worker Tenants](#worker-tenants) |
 
 The following are keyword-only arguments on `create_job_worker`, not part of `WorkerConfig`:
 
@@ -833,6 +834,20 @@ client.create_job_worker(
 ```
 
 An empty list means the same as `None`: the worker uses the client's tenants. It does not mean "no tenants" or "all tenants".
+
+To activate jobs for every tenant assigned to the client's credentials, set `tenant_filter="ASSIGNED"` (Camunda 8.9 or later). The SDK then does not send the client's default tenants, and the server ignores `tenant_ids`:
+
+<!-- snippet-source: examples/readme.py | regions: ReadmeWorkerAssignedTenants -->
+```python
+client.create_job_worker(
+    config=WorkerConfig(
+        job_type="payment-service",
+        job_timeout_milliseconds=30_000,
+        tenant_filter="ASSIGNED",
+    ),
+    callback=handle_payment,
+)
+```
 
 ### Job Command Retries
 

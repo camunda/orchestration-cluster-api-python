@@ -495,6 +495,17 @@ async def readme_worker_tenants() -> None:
         )
         # endregion ReadmeWorkerTenants
 
+        # region ReadmeWorkerAssignedTenants
+        client.create_job_worker(
+            config=WorkerConfig(
+                job_type="payment-service",
+                job_timeout_milliseconds=30_000,
+                tenant_filter="ASSIGNED",
+            ),
+            callback=handle_payment,
+        )
+        # endregion ReadmeWorkerAssignedTenants
+
 
 # ---------- Job Corrections ----------
 
