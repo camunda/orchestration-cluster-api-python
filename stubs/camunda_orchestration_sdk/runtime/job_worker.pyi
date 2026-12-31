@@ -12,6 +12,9 @@ import httpx
 from .clock import Clock
 from .random_source import RandomSource
 from .logging import SdkLogger, NullLogger
+from camunda_orchestration_sdk.models.job_activation_request_tenant_filter import (
+    JobActivationRequestTenantFilter,
+)
 from camunda_orchestration_sdk.models.activated_job_result import ActivatedJobResult
 from camunda_orchestration_sdk.models.job_completion_request import JobCompletionRequest
 from . import contract_kernel as kernel
@@ -25,6 +28,7 @@ _PRE_SEND_TRANSPORT_ERRORS: tuple[type[BaseException], ...] = (
     httpx.UnsupportedProtocol,
 )
 UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
+TenantFilter = Literal["PROVIDED", "ASSIGNED"]
 DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
 DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
 
@@ -154,6 +158,7 @@ class WorkerConfig:
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry | None = None
     job_command_retry_lease_margin_ms: int | None = None
     tenant_ids: list[str] | None = None
+    tenant_filter: JobActivationRequestTenantFilter | TenantFilter | None = None
 
 def resolve_worker_config(config: WorkerConfig, configuration: Any) -> WorkerConfig: ...
 @dataclass
@@ -168,6 +173,11 @@ class _ResolvedWorkerConfig:
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
     job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
     tenant_ids: list[str] | None = None
+    tenant_filter: JobActivationRequestTenantFilter | None = None
+
+def _parse_tenant_filter(
+    value: JobActivationRequestTenantFilter | TenantFilter | None,
+) -> JobActivationRequestTenantFilter | None: ...
 
 class JobError(Exception):
     error_code: str

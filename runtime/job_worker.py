@@ -25,6 +25,9 @@ from .pool_admission import admission_deadline, is_pool_overflow
 from .random_source import RandomSource
 from .logging import SdkLogger, NullLogger, create_logger
 from camunda_orchestration_sdk.models.job_activation_request import JobActivationRequest
+from camunda_orchestration_sdk.models.job_activation_request_tenant_filter import (
+    JobActivationRequestTenantFilter,
+)
 from camunda_orchestration_sdk.models.activated_job_result import (
     ActivatedJobResult,
 )
@@ -80,6 +83,9 @@ UnfencedFailAndErrorRetry = Literal["off", "within-lease"]
 """Retry policy for ``fail_job`` / ``throw_job_error`` sent WITHOUT a job lease token after
 an unknown outcome (issue #501). ``"off"`` never retries them; ``"within-lease"`` retries
 them only until the job's deadline minus the lease margin."""
+
+TenantFilter = Literal["PROVIDED", "ASSIGNED"]
+"""String form of ``JobActivationRequestTenantFilter``, accepted by ``WorkerConfig``."""
 
 DEFAULT_UNFENCED_FAIL_AND_ERROR_RETRY: UnfencedFailAndErrorRetry = "off"
 DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS = 2000
@@ -535,6 +541,11 @@ class WorkerConfig:
     only. ``None`` or an empty list uses the client default, as for a direct
     ``activate_jobs`` call: ``CAMUNDA_TENANT_IDS``, then ``[CAMUNDA_TENANT_ID]``, then
     ``["<default>"]``."""
+    tenant_filter: JobActivationRequestTenantFilter | TenantFilter | None = None
+    """Which tenants the server activates jobs for. ``"PROVIDED"`` uses ``tenant_ids`` (or
+    the client default). ``"ASSIGNED"`` uses every tenant assigned to the authenticated
+    principal; the server then ignores ``tenant_ids``. ``None`` sends no filter, which the
+    server treats as ``"PROVIDED"``. Requires Camunda 8.9 or later."""
 
 
 def resolve_worker_config(
@@ -595,6 +606,7 @@ def resolve_worker_config(
             DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS,
         ),
         tenant_ids=config.tenant_ids,
+        tenant_filter=config.tenant_filter,
     )
 
 
@@ -612,6 +624,20 @@ class _ResolvedWorkerConfig:
     job_command_retry_unfenced_fail_and_error: UnfencedFailAndErrorRetry = "off"
     job_command_retry_lease_margin_ms: int = DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
     tenant_ids: list[str] | None = None
+    tenant_filter: JobActivationRequestTenantFilter | None = None
+
+
+def _parse_tenant_filter(
+    value: JobActivationRequestTenantFilter | TenantFilter | None,
+) -> JobActivationRequestTenantFilter | None:
+    if value is None:
+        return None
+    try:
+        return JobActivationRequestTenantFilter(value)
+    except ValueError:
+        raise ValueError(
+            f"tenant_filter must be 'PROVIDED' or 'ASSIGNED', got {value!r}"
+        ) from None
 
 
 class JobError(Exception):
@@ -1002,6 +1028,7 @@ class JobWorker:
                 else DEFAULT_JOB_COMMAND_RETRY_LEASE_MARGIN_MS
             ),
             tenant_ids=config.tenant_ids,
+            tenant_filter=_parse_tenant_filter(config.tenant_filter),
         )
         if resolved.job_command_retry_unfenced_fail_and_error not in ("off", "within-lease"):
             raise ValueError(
@@ -1612,8 +1639,12 @@ class JobWorker:
                 else UNSET,
                 worker=self.config.worker_name,
                 with_lease=True if self.config.with_lease else UNSET,
-                # Unset or empty: activate_jobs injects the client's default tenants.
+                # Unset or empty: activate_jobs injects the client's default tenants,
+                # except with the ASSIGNED filter.
                 tenant_ids=self.config.tenant_ids if self.config.tenant_ids else UNSET,
+                tenant_filter=self.config.tenant_filter
+                if self.config.tenant_filter is not None
+                else UNSET,
             )
         )
         # A lease requested but not returned means the server does not support leases, so
